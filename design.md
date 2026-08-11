@@ -1,735 +1,1098 @@
-# Habits — Full Design System & Multi-Page Layout Document
+# Habit Tracker — Design System
 
-> A habit tracker built to sell. Visual language derived from the Operator UI panel.  
-> Audience: adults 22–40 who want to build lasting routines. Goal: convert visitors to paid subscribers.
+## 1. Design Direction
 
----
+The Habit Tracker should feel like a **calm, focused productivity workspace**.
 
-## 1. Brand Identity
+The visual language is inspired by tools like **Notion**:
 
-**Product name:** Habits  
-**Tagline:** *Build the life you keep.*  
-**Voice:** Direct, warm, evidence-aware. Never preachy. Talks like a sharp friend, not a wellness app.  
-**Aesthetic:** Clean data-forward UI — the Operator panel's precision and white-on-dark confidence, extended into a full product identity.
+* Minimal
+* Clean
+* Spacious
+* Content-first
+* Functional
+* Quiet
+* Professional
+* Easy to scan
 
-**Signature element:** A live "streak ring" — a circular progress arc that animates on scroll, used as the hero visual, favicon, and loading state. It's the one thing this site will be remembered for.
+The interface should **never feel like a gamified fitness app**.
 
----
+Avoid:
 
-## 2. Color System
+* Heavy gradients
+* Glassmorphism
+* Large shadows
+* Excessive rounded cards
+* Bright colors everywhere
+* Huge illustrations
+* Overly animated interfaces
+* Decorative UI that doesn't provide value
 
-### Base Palette
+The design principle is:
 
-| Token | Hex | Usage |
-|---|---|---|
-| `--color-bg` | `#F7F6F3` | Page background (warm off-white, NOT the AI-default cream) |
-| `--color-surface` | `#FFFFFF` | Cards, panels, modals |
-| `--color-surface-raised` | `#F0EFF C` | Hover states, subtle depth |
-| `--color-ink` | `#0F0F0F` | Primary text, headings |
-| `--color-ink-secondary` | `#6B6B6B` | Sub-labels, captions, muted copy |
-| `--color-ink-tertiary` | `#ADADAD` | Placeholders, disabled states |
-| `--color-border` | `#E5E4E0` | Dividers, card borders |
-| `--color-border-strong` | `#C8C7C2` | Input borders, emphasis dividers |
-
-### Brand Accent (derived from Operator panel)
-
-| Token | Hex | Usage |
-|---|---|---|
-| `--color-accent` | `#F5A623` | Primary CTA, streak ring fill, active states |
-| `--color-accent-light` | `#FEF3DC` | Accent tint backgrounds, badges |
-| `--color-accent-dark` | `#C27D0E` | Hover state on accent buttons |
-
-### Habit Category Colors (from Operator channel palette)
-
-| Token | Hex | Category |
-|---|---|---|
-| `--habit-health` | `#22C49A` | Health & fitness |
-| `--habit-mind` | `#29C6E0` | Learning & mindfulness |
-| `--habit-work` | `#E8522A` | Work & focus |
-| `--habit-social` | `#E91E8C` | Relationships |
-| `--habit-custom` | `#7C5CFC` | User-defined (new, not in Operator) |
-
-### Semantic Colors
-
-| Token | Hex | Usage |
-|---|---|---|
-| `--color-success` | `#22C49A` | Completed streaks, positive states |
-| `--color-warning` | `#F5A623` | At-risk streaks (reuses accent) |
-| `--color-error` | `#E8522A` | Broken streaks, error states |
-| `--color-info` | `#29C6E0` | Tooltips, informational banners |
+> **The user's habits are the interface. Everything else stays out of the way.**
 
 ---
 
-## 3. Typography
+# 2. Design Principles
 
-**Design decision:** Pair a geometric display face with a humanist body. The data-heavy UI needs a third utility face for numbers and labels.
+### Content First
 
-| Role | Family | Weight | Size (desktop) | Size (mobile) | Line Height |
-|---|---|---|---|---|---|
-| Display / Hero | `Syne` (Google Fonts) | 800 | 64–80 px | 40–48 px | 1.05 |
-| H1 | `Syne` | 700 | 48 px | 32 px | 1.1 |
-| H2 | `Syne` | 700 | 36 px | 26 px | 1.15 |
-| H3 | `Syne` | 600 | 24 px | 20 px | 1.2 |
-| H4 | `Syne` | 600 | 18 px | 17 px | 1.3 |
-| Body large | `Inter` | 400 | 18 px | 16 px | 1.65 |
-| Body | `Inter` | 400 | 15–16 px | 14–15 px | 1.6 |
-| Body small | `Inter` | 400 | 13 px | 13 px | 1.5 |
-| Data / Labels | `JetBrains Mono` | 500 | 13–15 px | 12–13 px | 1.4 |
-| Button | `Inter` | 600 | 14 px | 14 px | 1 |
-| Caption | `Inter` | 400 | 12 px | 11 px | 1.4 |
+The most important information should always be immediately visible.
 
-**Why Syne:** Geometric but with personality — the wide, confident letterforms read as "built for data people" without being cold. Not a default choice.  
-**Why JetBrains Mono for data:** Monospaced numerals keep streak counts, percentages, and stats vertically aligned. Signals precision.
+For the dashboard:
 
-### Type Scale (CSS)
+**Habit → completion → streak**
+
+Everything else is secondary.
+
+### Minimal Chrome
+
+Use as little UI framing as possible.
+
+Prefer:
+
+```text
+Text
+Icon
+Divider
+Whitespace
+```
+
+over:
+
+```text
+Card
+Card
+Card
+Card
+```
+
+### Visual Hierarchy
+
+Users should instantly understand:
+
+1. Where they are
+2. What they need to do
+3. What they've already completed
+4. How they're progressing
+
+### Consistency
+
+Buttons, typography, spacing, icons and controls should behave consistently across the entire application.
+
+---
+
+# 3. Color System
+
+The default theme is **light mode**.
+
+## Primary
 
 ```css
---text-display: clamp(48px, 6vw, 80px);
---text-h1: clamp(32px, 4vw, 48px);
---text-h2: clamp(26px, 3vw, 36px);
---text-h3: clamp(20px, 2.5vw, 24px);
---text-h4: 18px;
---text-body-lg: 18px;
---text-body: 15px;
---text-body-sm: 13px;
---text-mono: 14px;
---text-caption: 12px;
+--background: #ffffff;
+--foreground: #191919;
 ```
+
+## Secondary
+
+```css
+--text-secondary: #787878;
+--text-muted: #9b9b9b;
+```
+
+## Surfaces
+
+```css
+--surface: #f7f7f5;
+--surface-hover: #f1f1ef;
+```
+
+## Borders
+
+```css
+--border: #e9e9e7;
+--border-strong: #dcdcd9;
+```
+
+## Semantic colors
+
+Use semantic colors very sparingly.
+
+```css
+--success: #4d8b5f;
+--warning: #b8893d;
+--danger: #c65b5b;
+```
+
+The application should not become colorful simply because semantic colors exist.
+
+## Habit Colors
+
+Users may assign a color to a habit.
+
+Recommended palette:
+
+```text
+Gray
+Red
+Orange
+Yellow
+Green
+Blue
+Purple
+Pink
+```
+
+Habit colors should be muted rather than neon.
 
 ---
 
-## 4. Spacing System
+# 4. Typography
 
-8-point grid throughout.
+Use a clean modern sans-serif.
 
-```
---space-1:  4px
---space-2:  8px
---space-3:  12px
---space-4:  16px
---space-5:  20px
---space-6:  24px
---space-8:  32px
---space-10: 40px
---space-12: 48px
---space-16: 64px
---space-20: 80px
---space-24: 96px
---space-32: 128px
+Preferred stack:
+
+```css
+font-family:
+  Inter,
+  ui-sans-serif,
+  system-ui,
+  -apple-system,
+  BlinkMacSystemFont,
+  "Segoe UI",
+  sans-serif;
 ```
 
-**Section vertical padding:** `--space-24` (96px) desktop, `--space-16` (64px) mobile.  
-**Container max-width:** `1160px`, centered, `--space-6` horizontal padding on mobile.  
-**Column gutter:** `--space-6` (24px).
+## Type Scale
+
+### Page Title
+
+```text
+28px
+font-weight: 600
+line-height: 1.2
+```
+
+### Section Title
+
+```text
+18px
+font-weight: 600
+```
+
+### Habit Name
+
+```text
+15px
+font-weight: 500
+```
+
+### Body
+
+```text
+14px
+font-weight: 400
+```
+
+### Secondary Text
+
+```text
+13px
+color: var(--text-secondary)
+```
+
+### Small Metadata
+
+```text
+12px
+color: var(--text-muted)
+```
+
+Avoid excessively large typography inside the application.
 
 ---
 
-## 5. Border Radius
+# 5. Spacing
 
+Use a consistent spacing system based on 4px.
+
+```text
+4px
+8px
+12px
+16px
+20px
+24px
+32px
+40px
+48px
+64px
 ```
---radius-sm:   6px   → Tags, badges, inputs
---radius-md:   10px  → Buttons, small cards
---radius-lg:   16px  → Feature cards, modals
---radius-xl:   24px  → Hero cards, large panels
---radius-full: 999px → Pill buttons, avatars, streak rings
+
+Primary content should generally use:
+
+```text
+16px — compact spacing
+24px — normal spacing
+32px — section spacing
+48px — major section spacing
 ```
+
+Whitespace is an important part of the visual design.
 
 ---
 
-## 6. Shadows
+# 6. Border Radius
 
+Keep corners subtle.
+
+```text
+Small controls: 6px
+Buttons:        6px
+Inputs:         6px
+Cards:          8px
+Dialogs:        10px
 ```
---shadow-sm:  0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
---shadow-md:  0 4px 12px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.04);
---shadow-lg:  0 12px 32px rgba(0,0,0,0.10), 0 4px 12px rgba(0,0,0,0.06);
---shadow-xl:  0 24px 48px rgba(0,0,0,0.12), 0 8px 16px rgba(0,0,0,0.06);
-```
+
+Avoid highly rounded pill-shaped interfaces unless the component specifically requires it.
 
 ---
 
-## 7. Component Library
+# 7. Shadows
 
-### 7.1 Buttons
+The interface should use very little shadow.
 
-**Primary (filled)**
-```
-background: var(--color-ink)
-color: #FFFFFF
-border-radius: var(--radius-full)
-padding: 12px 24px
-font: 600 14px Inter
-hover: background var(--color-accent), color var(--color-ink)
-transition: 200ms ease
+Default:
+
+```css
+box-shadow: none;
 ```
 
-**Accent (CTA)**
-```
-background: var(--color-accent)
-color: var(--color-ink)
-border-radius: var(--radius-full)
-padding: 12px 24px
-font: 600 14px Inter
-hover: background var(--color-accent-dark)
+For floating elements:
+
+```css
+box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
 ```
 
-**Ghost**
+Shadows should communicate elevation, not decoration.
+
+---
+
+# 8. Layout
+
+Desktop layout:
+
+```text
+┌─────────────────────────────────────────────────────────┐
+│ Sidebar             │ Main Content                       │
+│                     │                                    │
+│ Habit Tracker       │ Page title                         │
+│                     │ Description                        │
+│ Today               │                                    │
+│ Habits              │ Content                            │
+│ Calendar            │                                    │
+│ Statistics          │                                    │
+│                     │                                    │
+│                     │                                    │
+│ Settings            │                                    │
+└─────────────────────────────────────────────────────────┘
 ```
+
+Recommended dimensions:
+
+```text
+Sidebar width: 240px
+Main max-width: 900px
+Main horizontal padding: 32px
+```
+
+On very wide screens, keep the content constrained instead of stretching it across the entire viewport.
+
+---
+
+# 9. Sidebar
+
+The sidebar should be quiet and functional.
+
+```text
+Habit Tracker
+
+Today
+Habits
+Calendar
+Statistics
+
+──────────────
+
+Categories
+
+Health
+Fitness
+Learning
+Personal
+
+──────────────
+
+Settings
+```
+
+## Sidebar behavior
+
+Active navigation item:
+
+```text
+background: #f1f1ef
+color: #191919
+```
+
+Inactive:
+
+```text
 background: transparent
-border: 1.5px solid var(--color-border-strong)
-color: var(--color-ink)
-border-radius: var(--radius-full)
-hover: border-color var(--color-ink)
+color: #787878
 ```
 
-**Sizes:** `sm` (8px 16px), `md` (12px 24px), `lg` (16px 32px)
+Hover:
+
+```text
+background: #f7f7f5
+```
+
+Navigation items:
+
+```text
+height: 34px
+padding: 6px 10px
+border-radius: 6px
+```
+
+Icons should be subtle and small.
 
 ---
 
-### 7.2 Input Fields
+# 10. Dashboard
 
-```
-height: 44px
-border: 1.5px solid var(--color-border)
-border-radius: var(--radius-md)
-padding: 0 14px
-font: 400 15px Inter, color var(--color-ink)
-background: var(--color-surface)
-focus: border-color var(--color-ink), box-shadow 0 0 0 3px rgba(245,166,35,0.15)
-placeholder: var(--color-ink-tertiary)
-```
+The dashboard is the primary screen.
 
----
+## Header
 
-### 7.3 Streak Ring
+```text
+Wednesday, August 12
 
-The signature component. A circular SVG arc:
-
-```
-Outer diameter:  120px (hero: 200px)
-Track color:     var(--color-border)
-Fill color:      var(--color-accent)
-Stroke width:    8px (hero: 12px)
-Cap:             round
-Animation:       stroke-dashoffset 800ms cubic-bezier(0.34,1.56,0.64,1)
-Center label:    streak count in JetBrains Mono 700
-Sub-label:       "day streak" in Inter 400 12px muted
+2 of 5 habits completed
 ```
 
-Used in: hero section, dashboard preview, pricing cards, habit card.
+The title should be prominent but not oversized.
 
----
+Example:
 
-### 7.4 Habit Card
+```text
+Today
+Wednesday, August 12
 
-Derived directly from the Operator data card:
-
-```
-background: var(--color-surface)
-border: 1px solid var(--color-border)
-border-radius: var(--radius-lg)
-padding: var(--space-6)
-shadow: var(--shadow-sm)
-
-Structure:
-┌─────────────────────────────────┐
-│  ● [Category dot]  Habit name   │  ← Header row
-│                      [⋯ menu]  │
-│                                 │
-│  [Progress bar — full width]    │  ← 6px tall, rounded
-│                                 │
-│  🔥 12 day streak               │  ← Mono font, accent color
-│  Last done: Today               │  ← Muted caption
-│                                 │
-│  [Check in]          [Stats →] │  ← Footer actions
-└─────────────────────────────────┘
+2 of 5 completed
 ```
 
 ---
 
-### 7.5 Navigation Bar
+# 11. Habit List
 
+The default presentation should be a **simple list**, not a grid of cards.
+
+Example:
+
+```text
+TODAY
+
+○  Drink Water                    🔥 7
+☑  Read 20 minutes               🔥 12
+○  Workout                       🔥 4
+☑  Journal                       🔥 18
+○  Study Java                    🔥 3
 ```
-height: 60px
-background: rgba(255,255,255,0.85)
-backdrop-filter: blur(12px)
-border-bottom: 1px solid var(--color-border)
-position: sticky, top: 0
-z-index: 100
 
-Left:   Logo (Syne 700, 18px) + wordmark
-Center: Nav links (Inter 500 14px, 5 items max)
-Right:  Ghost button "Sign in" + Accent button "Start free"
+Each row:
+
+```text
+min-height: 48px
+padding: 10px 8px
+border-radius: 6px
 ```
 
-Mobile: Hamburger → full-screen slide-in drawer.
+Hover:
 
----
-
-### 7.6 Footer
-
-```
-background: var(--color-ink)
-color: #FFFFFF
-padding: var(--space-16) 0 var(--space-8)
-
-4-column grid:
-Col 1: Logo + tagline + social icons
-Col 2: Product links
-Col 3: Company links
-Col 4: Newsletter signup (input + button inline)
-
-Bottom bar: copyright + legal links, border-top: 1px solid rgba(255,255,255,0.1)
+```text
+background: #f7f7f5
 ```
 
 ---
 
-### 7.7 Badge / Tag
+# 12. Completion Interaction
 
-```
-display: inline-flex, align-items: center, gap: 4px
-padding: 4px 10px
-border-radius: var(--radius-sm)
-font: 500 12px Inter
-background: var(--color-accent-light)
-color: var(--color-accent-dark)
+The completion control should be extremely simple.
 
-Variants: success (--habit-health tint), info (--habit-mind tint), error (--color-error tint)
+Unchecked:
+
+```text
+○
 ```
 
----
+Checked:
 
-### 7.8 Pricing Card
-
+```text
+✓
 ```
-border: 1px solid var(--color-border)
-border-radius: var(--radius-xl)
-padding: var(--space-8)
 
-Featured card:
-  border: 2px solid var(--color-accent)
-  shadow: var(--shadow-lg)
-  badge: "Most popular" — top-right, accent background
+The transition may have a subtle animation.
 
-Structure:
-  Plan name (H4)
-  Price (Display size, Syne 800) + /mo label
-  One-line description
-  Divider
-  Feature list (checkmarks in --color-success)
-  Streak ring (small, decorative) showing example data
-  CTA button (full width)
+Do not use large animated checkmarks.
+
+When completed:
+
+* Checkbox becomes selected
+* Habit name becomes slightly muted or struck through
+* Completion remains visually recognizable
+* Streak remains visible
+
+Example:
+
+```text
+✓  Read 20 minutes        🔥 12
 ```
 
 ---
 
-### 7.9 Testimonial Card
+# 13. Habit Row Information
 
+Primary:
+
+```text
+Habit name
 ```
-background: var(--color-surface)
-border: 1px solid var(--color-border)
-border-radius: var(--radius-lg)
-padding: var(--space-6)
 
-Structure:
-  Star rating (5 stars, amber)
-  Quote body (Body 15px, italic)
-  Author row: Avatar (40px circle) + Name (500) + handle (muted)
-  Habit badge: "127 day streak 🔥" in mono
+Secondary:
+
+```text
+Schedule
+```
+
+Optional metadata:
+
+```text
+🔥 Current streak
+```
+
+Example:
+
+```text
+○  Read 20 minutes
+   Every day                         🔥 12
+```
+
+Keep secondary information visually quiet.
+
+---
+
+# 14. Add Habit
+
+Primary CTA:
+
+```text
++ New habit
+```
+
+It should be a simple text/button rather than a giant colorful CTA.
+
+Habit creation modal/page:
+
+```text
+New habit
+
+Name
+[ Read 20 minutes ]
+
+Description
+[ ... ]
+
+Icon
+[ 📚 ]
+
+Color
+[ ● ● ● ● ● ]
+
+Schedule
+[ Every day ]
+
+             Cancel    Create habit
 ```
 
 ---
 
-### 7.10 Toast / Notification
+# 15. Habit Detail Page
 
+Example:
+
+```text
+← Habits
+
+📚 Read 20 minutes
+
+Every day
+
+🔥 12 day streak
+
+────────────────────────────
+
+Current streak
+12 days
+
+Best streak
+37 days
+
+Completion rate
+86%
+
+────────────────────────────
+
+History
+
+August 2026
+
+● ● ● ○ ● ● ●
+● ● ● ● ○ ● ●
+
+────────────────────────────
+
+Edit habit
 ```
-background: var(--color-ink)
-color: #FFFFFF
-border-radius: var(--radius-md)
-padding: 12px 16px
-shadow: var(--shadow-lg)
-max-width: 320px
-position: fixed, bottom-right
 
-Left icon: colored dot (semantic color)
-Message: Inter 400 14px
-Action link: Inter 600 14px, accent color
-Dismiss: × icon
-Animation: slide up + fade in 250ms, auto-dismiss 4s
+Statistics should use whitespace and typography rather than excessive cards.
+
+---
+
+# 16. Calendar
+
+The calendar should be minimal.
+
+```text
+August 2026
+
+MON TUE WED THU FRI SAT SUN
+
+        1   2
+3   4   5   6   7   8   9
+10  11  12  13  14  15  16
+17  18  19  20  21  22  23
+24  25  26  27  28  29  30
+31
+```
+
+Daily completion can be represented using subtle background states:
+
+```text
+Complete
+Partial
+Missed
+No activity
+```
+
+Avoid turning the calendar into a colorful heatmap.
+
+---
+
+# 17. Statistics
+
+Statistics should feel analytical but simple.
+
+Example:
+
+```text
+Statistics
+
+Overall completion
+82%
+
+This week
+86%
+
+This month
+82%
+
+Best streak
+31 days
+```
+
+Charts should be:
+
+* Minimal
+* Thin
+* Easy to read
+* Properly labeled
+
+Do not overload the page with graphs.
+
+---
+
+# 18. Empty States
+
+Empty states should be simple and useful.
+
+Example:
+
+```text
+No habits yet
+
+Start building your routine by creating
+your first habit.
+
++ Create your first habit
+```
+
+Avoid giant illustrations.
+
+---
+
+# 19. Loading States
+
+Prefer skeletons or subtle placeholders.
+
+Example:
+
+```text
+Habit Tracker
+
+Today
+
+████████████████
+████████████████
+████████████
+```
+
+Avoid full-screen loading spinners wherever possible.
+
+---
+
+# 20. Dialogs
+
+Dialogs should be compact and focused.
+
+Example:
+
+```text
+Delete habit?
+
+This will remove the habit from your
+active list. Your historical completions
+will remain available.
+
+Cancel        Delete
+```
+
+Destructive actions should require deliberate confirmation.
+
+---
+
+# 21. Buttons
+
+## Primary
+
+```text
+background: #191919
+color: #ffffff
+```
+
+Example:
+
+```text
+Create habit
+```
+
+## Secondary
+
+```text
+background: #f7f7f5
+color: #191919
+border: 1px solid #e9e9e7
+```
+
+## Ghost
+
+```text
+background: transparent
+color: #787878
+```
+
+Buttons should generally be:
+
+```text
+Height: 36px
+Padding: 0 14px
+Radius: 6px
+Font size: 14px
 ```
 
 ---
 
-## 8. Motion Tokens
+# 22. Inputs
 
-```
---ease-default:  cubic-bezier(0.4, 0, 0.2, 1)
---ease-out:      cubic-bezier(0, 0, 0.2, 1)
---ease-spring:   cubic-bezier(0.34, 1.56, 0.64, 1)
---ease-in:       cubic-bezier(0.4, 0, 1, 1)
+Inputs should be understated.
 
---duration-fast:   150ms
---duration-base:   250ms
---duration-slow:   400ms
---duration-crawl:  700ms
+```text
+height: 38px
+padding: 0 12px
+border: 1px solid #dededb
+border-radius: 6px
 ```
 
-**Scroll animations:** Fade + translate Y(16px) → Y(0), triggered at 20% viewport entry. Stagger sibling elements by 60ms.  
-**Streak ring fill:** Spring easing on mount, 800ms.  
-**Page transitions:** Opacity fade 200ms (Next.js route change).  
-**Reduced motion:** All animations off when `prefers-reduced-motion: reduce`.
+Focus:
+
+```text
+border: #191919
+```
+
+Avoid heavy glowing focus states.
 
 ---
 
-## 9. Grid System
+# 23. Icons
 
-```
-Columns:  12
-Gutter:   24px
-Margin:   auto (max-width 1160px)
+Use a consistent icon library.
 
-Breakpoints:
-  --bp-sm:  480px   (mobile landscape)
-  --bp-md:  768px   (tablet)
-  --bp-lg:  1024px  (desktop)
-  --bp-xl:  1280px  (large desktop)
+Recommended:
 
-Column spans by breakpoint:
-  Hero text:       7 cols lg / 12 cols md / 12 cols sm
-  Feature card:    4 cols lg / 6 cols md / 12 cols sm
-  Pricing card:    4 cols lg / 12 cols md / 12 cols sm
-  Testimonial:     4 cols lg / 6 cols md / 12 cols sm
-  Blog card:       4 cols lg / 6 cols md / 12 cols sm
+**Lucide**
+
+Icons should generally be:
+
+```text
+16px
+18px
+20px
 ```
 
----
+Avoid mixing multiple icon styles.
 
-## 10. Page Inventory (10+ Pages)
+Emoji may be used for habit identities.
 
-### Page 01 — Home (Marketing)
-**Goal:** Convert cold visitors → free trial signup.
+Example:
 
-```
-┌────────────────────────────────────────────┐
-│  NAV: Logo | Links | Sign in | Start free  │
-├────────────────────────────────────────────┤
-│  HERO                                      │
-│  ┌──────────────────┐  ┌────────────────┐  │
-│  │ H1: Build the   │  │  Streak Ring   │  │
-│  │ life you keep.  │  │  (200px, anim) │  │
-│  │                 │  │                │  │
-│  │ Body copy       │  │  Dashboard     │  │
-│  │ (2 lines max)   │  │  preview card  │  │
-│  │                 │  │                │  │
-│  │ [Start free]    │  │                │  │
-│  │ [Watch demo ▷]  │  │                │  │
-│  └──────────────────┘  └────────────────┘  │
-├────────────────────────────────────────────┤
-│  SOCIAL PROOF BAR                          │
-│  "Trusted by 50,000+ people" + logos/stats │
-├────────────────────────────────────────────┤
-│  FEATURES (3-col grid)                     │
-│  Icon + H3 + body, alternating layout      │
-├────────────────────────────────────────────┤
-│  PRODUCT PREVIEW                           │
-│  Full-width dashboard screenshot / mockup  │
-├────────────────────────────────────────────┤
-│  HOW IT WORKS (3 steps, horizontal)        │
-│  Step → habit input → streak ring → insight│
-├────────────────────────────────────────────┤
-│  TESTIMONIALS (3-col carousel)             │
-├────────────────────────────────────────────┤
-│  PRICING (teaser — 3 cards)                │
-│  CTA: "See full pricing →"                 │
-├────────────────────────────────────────────┤
-│  FINAL CTA BANNER                          │
-│  Dark background, big H2, one button       │
-├────────────────────────────────────────────┤
-│  FOOTER                                    │
-└────────────────────────────────────────────┘
+```text
+📚 Read
+💪 Workout
+💧 Water
+🧘 Meditation
 ```
 
 ---
 
-### Page 02 — Features
-**Goal:** Help evaluators understand every capability.
+# 24. Motion
 
+Animations should be subtle.
+
+Use animation for:
+
+* Checkbox completion
+* Modal open/close
+* Sidebar transitions
+* Hover states
+* Page transitions
+
+Avoid:
+
+* Confetti
+* Large streak animations
+* Bouncing buttons
+* Excessive entrance animations
+
+Suggested timing:
+
+```text
+100ms — micro interaction
+150ms — hover
+200ms — component transition
+250ms — modal
 ```
-HERO: H1 + sub + category tab bar (Health / Mind / Work / Social)
-FEATURE GRID: 2-col alternating image + copy blocks per category
-COMPARISON TABLE: Habits vs. competitors (feature matrix)
-CTA BANNER
-FOOTER
+
+Use ease-out transitions.
+
+---
+
+# 25. Responsive Design
+
+The application must be mobile-first.
+
+## Desktop
+
+```text
+Sidebar + content
+```
+
+## Tablet
+
+Sidebar becomes narrower.
+
+## Mobile
+
+Use:
+
+```text
+Top header
+Main content
+Bottom navigation
+```
+
+Example:
+
+```text
+┌──────────────────────┐
+│ Today                │
+│ Aug 12               │
+│                      │
+│ ○ Drink Water        │
+│ ✓ Read               │
+│ ○ Workout            │
+│ ✓ Journal            │
+│                      │
+│ + New habit          │
+│                      │
+├──────────────────────┤
+│ Today  Habits  Stats │
+└──────────────────────┘
+```
+
+Touch targets should be at least approximately 44px.
+
+---
+
+# 26. Dark Mode
+
+Dark mode should be supported after the initial light-mode implementation.
+
+Suggested palette:
+
+```css
+--background: #191919;
+--foreground: #ffffff;
+
+--surface: #232323;
+--surface-hover: #2a2a2a;
+
+--border: #333333;
+
+--text-secondary: #a5a5a5;
+--text-muted: #777777;
+```
+
+Do not simply invert the light theme.
+
+---
+
+# 27. Accessibility
+
+The application should support:
+
+* Keyboard navigation
+* Visible focus states
+* Semantic HTML
+* Accessible labels
+* Screen-reader friendly controls
+* Sufficient text contrast
+* Large enough touch targets
+* Reduced-motion preference
+
+Checkboxes and icon-only buttons must always have accessible labels.
+
+---
+
+# 28. Design Tokens
+
+Centralize design values.
+
+Example:
+
+```css
+:root {
+  --background: #ffffff;
+  --foreground: #191919;
+
+  --text-secondary: #787878;
+  --text-muted: #9b9b9b;
+
+  --surface: #f7f7f5;
+  --surface-hover: #f1f1ef;
+
+  --border: #e9e9e7;
+  --border-strong: #dcdcd9;
+
+  --success: #4d8b5f;
+  --warning: #b8893d;
+  --danger: #c65b5b;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+
+  --sidebar-width: 240px;
+  --content-width: 900px;
+}
 ```
 
 ---
 
-### Page 03 — Pricing
-**Goal:** Remove friction from the purchase decision.
+# 29. Component Architecture
 
+Suggested component structure:
+
+```text
+components/
+
+├── layout/
+│   ├── Sidebar
+│   ├── MobileNav
+│   ├── PageContainer
+│   └── Header
+│
+├── habits/
+│   ├── HabitList
+│   ├── HabitRow
+│   ├── HabitCheckbox
+│   ├── HabitForm
+│   ├── HabitMenu
+│   └── StreakBadge
+│
+├── calendar/
+│   ├── Calendar
+│   ├── CalendarDay
+│   └── CalendarHeader
+│
+├── statistics/
+│   ├── Stat
+│   ├── CompletionChart
+│   └── HabitStats
+│
+└── ui/
+    ├── Button
+    ├── Input
+    ├── Modal
+    ├── Dropdown
+    ├── Tooltip
+    └── EmptyState
 ```
-HERO: H1 "Simple pricing, serious results" + toggle (Monthly / Annual)
-PRICING CARDS: 3 plans (Free / Pro / Team)
-  Each card: streak ring showing example streak data
-FAQ ACCORDION: 8 most common pricing questions
-TESTIMONIAL ROW: 3 cards (subscription-specific)
-ENTERPRISE CTA: Dark card, "Need 50+ seats? Talk to us"
-FOOTER
-```
 
-**Plan structure:**
-
-| | Free | Pro ($9/mo) | Team ($6/seat/mo) |
-|---|---|---|---|
-| Habits | 3 | Unlimited | Unlimited |
-| Streak analytics | Basic | Advanced | Advanced + shared |
-| AI suggestions | — | ✓ | ✓ |
-| Export | — | CSV / PDF | CSV / PDF / API |
-| Team boards | — | — | ✓ |
+Components should remain reusable and composable.
 
 ---
 
-### Page 04 — Dashboard (App — logged in)
-**Goal:** Primary app surface. Show streak health at a glance.
+# 30. Dashboard Layout Specification
 
+The default desktop dashboard should follow this structure:
+
+```text
+Sidebar
+│
+├── Today
+├── Habits
+├── Calendar
+├── Statistics
+│
+└── Settings
+
+
+Main
+│
+├── Page header
+│   ├── Today
+│   └── Date / completion summary
+│
+├── Habit section
+│   ├── Habit row
+│   ├── Habit row
+│   ├── Habit row
+│   └── Habit row
+│
+└── New habit button
 ```
-LEFT SIDEBAR (240px):
-  Logo + user avatar
-  Nav: Today / Habits / Insights / Goals / Settings
-  Streak ring (small) for each active habit
 
-MAIN CONTENT:
-  ┌─────────────────────────────────────────┐
-  │  Good morning, Vichu.  Today: Aug 5     │
-  │  3 habits due today                     │
-  ├─────────────────────────────────────────┤
-  │  HABIT CARDS (grid, 3 col)              │
-  │  Each: progress bar + streak ring + CTA │
-  ├─────────────────────────────────────────┤
-  │  WEEKLY OVERVIEW                        │
-  │  Stacked bar chart (Operator style)     │
-  │  by category: Health / Mind / Work etc. │
-  ├─────────────────────────────────────────┤
-  │  STREAK AT RISK                         │
-  │  Warning card: amber border, 1 habit    │
-  └─────────────────────────────────────────┘
-
-RIGHT PANEL (320px, collapsible):
-  AI Operator panel (from screenshot)
-  Ask: "Show me my performance this week"
-```
+The dashboard should feel **closer to a Notion page than a traditional SaaS dashboard**.
 
 ---
 
-### Page 05 — Habit Detail
-**Goal:** Deep view of one habit's history and trends.
+# 31. UX Rules
 
-```
-BREADCRUMB: Dashboard / Habits / Morning Run
-HEADER: Habit name + category badge + streak ring (large) + edit button
+### Rule 1
 
-TABS: Overview | Calendar | Insights | Settings
+A user should be able to mark a habit complete with **one tap/click**.
 
-Overview tab:
-  Stats row: Current streak | Longest | Completion rate | Total check-ins
-  Completion calendar (GitHub-style heatmap, amber fill)
-  Line chart: streak over last 30 days
-  Notes / journal (last 5 entries)
+### Rule 2
 
-Calendar tab:
-  Full month grid, each day: ✓ or ✗, tap for note
+Creating a habit should take **less than 30 seconds**.
 
-Insights tab:
-  Best day of week (bar chart)
-  Best time of day (filled clock chart)
-  Correlation: "You complete this habit 89% more on days you also complete Meditation"
-```
+### Rule 3
 
----
+The dashboard should be understandable without a tutorial.
 
-### Page 06 — Onboarding (Multi-step)
-**Goal:** Get a new user to their first check-in.
+### Rule 4
 
-```
-Progress bar at top (4 steps)
+Do not hide important actions behind unnecessary menus.
 
-Step 1: "What do you want to build?"
-  Category tiles (Health / Mind / Work / Social / Custom)
+### Rule 5
 
-Step 2: "Pick your first habit"
-  Suggested habits per category + "Create custom" input
+Never sacrifice usability to make the interface look "minimal."
 
-Step 3: "When will you do it?"
-  Time picker + day-of-week toggles + reminder toggle
+### Rule 6
 
-Step 4: "You're ready."
-  Streak ring (0/1) + first check-in button + "Add another habit" link
-```
+Use color as a signal, not decoration.
+
+### Rule 7
+
+Whitespace is part of the interface.
 
 ---
 
-### Page 07 — Insights / Analytics
-**Goal:** Show users the value of their data (upgrade hook for Free users).
+# 32. Product Personality
 
+The product should feel:
+
+```text
+Calm
+Focused
+Reliable
+Personal
+Minimal
+Intelligent
 ```
-HEADER: "Your habits at a glance" + date range picker
-SUMMARY STATS ROW: Total streaks | Best week | Habits active | Days logged
-CATEGORY BREAKDOWN: Stacked bar (Operator-style) by category
-CALENDAR HEATMAP: Full year view
-BEST HABITS TABLE: Sortable — name | streak | completion % | category
-UPGRADE PROMPT (Free users): Blurred data below fold + "Unlock full insights"
+
+It should **not** feel:
+
+```text
+Corporate
+Gamified
+Noisy
+Over-designed
+Childish
+Competitive
 ```
+
+The overall emotional goal is:
+
+> **"Open the app and immediately know what I need to do today."**
 
 ---
 
-### Page 08 — Blog / Resources
-**Goal:** SEO + authority building.
+# 33. Visual Reference
 
-```
-HEADER: H1 "Build better habits" + search bar + category filter pills
-FEATURED POST: Large card, full-width, image + title + excerpt
-ARTICLE GRID: 3-col, each: category badge + title + excerpt + reading time + author
-SIDEBAR (desktop only): Popular posts + newsletter signup
-PAGINATION
-FOOTER
-```
+The design language should sit somewhere between:
 
----
-
-### Page 09 — Blog Post (Article)
-**Goal:** Deliver value, build trust, soft CTA.
-
-```
-BREADCRUMB
-ARTICLE HEADER: Category badge | H1 | Author + date + reading time
-HERO IMAGE
-ARTICLE BODY: Max-width 680px, centered
-  Drop cap on first paragraph
-  Pull quotes in accent color
-  In-article habit card (interactive demo)
-RELATED POSTS: 3-col grid
-BOTTOM CTA: "Try Habits free for 14 days"
-FOOTER
+```text
+Notion
++
+Linear
++
+Apple Reminders
 ```
 
----
+But with its own identity.
 
-### Page 10 — About
-**Goal:** Build trust and brand connection.
-
-```
-HERO: "We built Habits because we kept failing at habit apps."
-  Founder photo + short honest paragraph
-MISSION SECTION: 2-col, text + stat cards
-TEAM GRID: Avatar + name + role + fun habit fact
-TIMELINE: Company milestones (horizontal scroll on mobile)
-VALUES: 3-col icon + text
-PRESS MENTIONS: Logo bar
-FOOTER
-```
-
----
-
-### Page 11 — Sign Up / Login
-**Goal:** Frictionless account creation.
-
-```
-Split layout:
-LEFT (50%): Product screenshot / animated streak ring + social proof quote
-RIGHT (50%): Form panel
-  Sign up: Email + Password + Name fields
-  Social: "Continue with Google" button
-  Toggle: "Already have an account? Sign in"
-  Legal: checkbox + privacy / terms links
-
-Error states: inline under each field, red border + message
-Success: redirect to onboarding (Page 06)
-```
-
----
-
-### Page 12 — Settings (App)
-**Goal:** Give users control without confusion.
-
-```
-SIDEBAR: Profile | Notifications | Habits | Billing | Integrations | Danger zone
-
-Profile tab:
-  Avatar upload + name + email + timezone
-
-Notifications tab:
-  Toggle list per habit (time + days)
-  Email digest toggle
-
-Billing tab:
-  Current plan card + streak ring (usage visual)
-  Upgrade / downgrade buttons
-  Invoice history table
-
-Integrations tab:
-  Connect tiles: Apple Health, Google Fit, Notion, Zapier
-```
-
----
-
-### Page 13 — 404 / Error
-**Goal:** Recover the visitor, not embarrass the product.
-
-```
-CENTER LAYOUT:
-  Broken streak ring (animated, arc incomplete)
-  H2: "This page broke its streak."
-  Body: "Looks like this page doesn't exist."
-  Buttons: [Go home] [View your habits]
-```
-
----
-
-## 11. Responsive Behaviour Summary
-
-| Element | Desktop | Tablet | Mobile |
-|---|---|---|---|
-| Nav | Full links | Full links | Hamburger drawer |
-| Hero | 2-col split | 2-col split | 1-col, ring below text |
-| Feature grid | 3-col | 2-col | 1-col |
-| Pricing cards | 3-col | 1-col scroll | 1-col scroll |
-| Dashboard | Sidebar + main + right panel | Sidebar collapsed + main | Bottom tab nav + full-width main |
-| Habit cards | 3-col | 2-col | 1-col |
-| Blog grid | 3-col | 2-col | 1-col |
-| Footer | 4-col | 2-col | 1-col stacked |
-
----
-
-## 12. Accessibility Checklist
-
-- All text: minimum 4.5:1 contrast on background
-- Focus rings: 3px solid `var(--color-accent)`, visible on all interactive elements
-- Streak ring: `role="img"` + `aria-label="X day streak"` always present
-- Color never the sole differentiator — always paired with label or icon
-- Habit category colors paired with text labels throughout
-- Form inputs: `<label>` elements always present (not just placeholder text)
-- Keyboard navigation: full tab order, no focus traps except modals
-- Modals: `role="dialog"`, `aria-modal="true"`, focus locked inside, `Escape` closes
-- Charts: table fallback for screen readers
-- Animations: all respect `prefers-reduced-motion`
-- Images: meaningful `alt` text; decorative images `alt=""`
-
----
-
-## 13. Tech Stack Recommendations
-
-| Layer | Recommendation | Why |
-|---|---|---|
-| Framework | Next.js 14 (App Router) | SSR for SEO, fast page transitions |
-| Styling | Tailwind CSS + CSS variables | Matches your existing stack |
-| Animation | Framer Motion | Spring physics for streak ring; matches your stack |
-| Charts | Recharts or Nivo | Operator-style stacked bars |
-| Icons | Lucide React | Clean, consistent |
-| Fonts | `next/font` (Google Fonts) | Syne + Inter + JetBrains Mono |
-| Auth | NextAuth.js | Google OAuth + email |
-| Backend | FastAPI + MySQL on AWS EC2 | Your existing stack |
-| Payments | Stripe | Pricing page + billing settings |
-
----
-
-*Design system v1.0 — expanded from Operator UI panel screenshot.*  
-*Ready to implement page by page. Start with Home → Sign Up → Onboarding → Dashboard.*
+The final interface should feel like a **small, beautifully designed personal workspace**, not a generic habit-tracking template.
