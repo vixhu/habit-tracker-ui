@@ -33,10 +33,13 @@ const HABITS = [
 function LogoMark() {
   return (
     <div className={styles.logoMark} aria-hidden="true">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/icon.png"
-        alt="Purple Logo"
-        style={{ width: '100%', height: '100%', borderRadius: 'inherit', objectFit: 'cover' }}
+        src="/icon1.png"
+        alt=""
+        className={styles.logoIcon}
+        width={72}
+        height={72}
       />
     </div>
   );

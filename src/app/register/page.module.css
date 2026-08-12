@@ -240,16 +240,12 @@
 
 .logoMark {
   position: relative;
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: linear-gradient(145deg, #60a5fa 0%, #2563eb 55%, #1d4ed8 100%);
+  width: 72px;
+  height: 72px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
-  color: #ffffff;
-  animation: logoFloat 4.5s ease-in-out infinite;
+  background: transparent;
 }
 
 .logoRing {
@@ -262,9 +258,10 @@
 }
 
 .logoIcon {
-  width: 20px;
-  height: 20px;
+  width: 72px;
+  height: 72px;
   display: block;
+  object-fit: contain;
   position: relative;
   z-index: 1;
 }
@@ -878,14 +875,13 @@
   }
 
   .logoMark {
-    width: 40px;
-    height: 40px;
-    border-radius: 11px;
+    width: 84px;
+    height: 84px;
   }
 
   .logoIcon {
-    width: 22px;
-    height: 22px;
+    width: 84px;
+    height: 84px;
   }
 
   .brandName {
