@@ -316,9 +316,9 @@
 }
 
 .brandName {
-  font-size: 22px;
+  font-size: 36px;
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.04em;
   color: #0f172a;
   line-height: 1;
 }
@@ -545,7 +545,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 104px 36px 40px;
+  padding: 140px 36px 40px;
   background:
     radial-gradient(ellipse 80% 50% at 100% 0%, rgba(219, 234, 254, 0.55), transparent 60%),
     linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
