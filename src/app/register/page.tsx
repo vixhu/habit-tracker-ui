@@ -3,6 +3,45 @@
 import React, { useState } from 'react';
 import styles from './page.module.css';
 
+const HABITS = [
+  {
+    name: 'Morning walk',
+    schedule: 'Daily',
+    streak: 12,
+    days: [true, true, true, true, true, false, false], // 12-day streak ending Friday
+  },
+  {
+    name: 'Read 20 min',
+    schedule: 'Weekdays',
+    streak: 2,
+    days: [true, true, false, true, true, false, false], // Missed Wed, streak is Thu-Fri (2)
+  },
+  {
+    name: 'No screens after 10',
+    schedule: 'Daily',
+    streak: 3,
+    days: [true, false, true, true, true, false, false], // Missed Tue, streak is Wed-Fri (3)
+  },
+  {
+    name: 'Drink 2L water',
+    schedule: 'Daily',
+    streak: 21,
+    days: [true, true, true, true, true, false, false], // 21-day streak ending Friday
+  },
+] as const;
+
+function LogoMark() {
+  return (
+    <div className={styles.logoMark} aria-hidden="true">
+      <img 
+        src="/icon.png" 
+        alt="Purple Logo" 
+        style={{ width: '100%', height: '100%', borderRadius: 'inherit', objectFit: 'cover' }} 
+      />
+    </div>
+  );
+}
+
 export default function RegisterPage() {
   const [isSuccess, setIsSuccess] = useState(false);
   const [formData, setFormData] = useState({ username: '', email: '' });
@@ -18,98 +57,70 @@ export default function RegisterPage() {
 
   return (
     <div className={styles.page}>
+      <div className={styles.motionLayer} aria-hidden="true">
+        <span className={`${styles.orb} ${styles.orbA}`} />
+        <span className={`${styles.orb} ${styles.orbB}`} />
+        <span className={`${styles.orb} ${styles.orbC}`} />
+        <span className={styles.mesh} />
+      </div>
+
       <div className={styles.shell}>
-        <aside className={styles.brandPanel} aria-hidden={false}>
-          <div className={styles.brandTop}>
-            <div className={styles.logoMark} aria-hidden="true">
-              <svg
-                className={styles.logoIcon}
-                viewBox="0 0 24 24"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M8 3.5h8a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                />
-                <path
-                  d="M9.5 10.5 11.2 12.2 14.5 8.5"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M9.5 15.5h5"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
+        <aside className={styles.brandPanel}>
+          <div className={`${styles.brandTop} ${styles.reveal} ${styles.delay1}`}>
+            <LogoMark />
             <span className={styles.brandName}>Purple</span>
           </div>
 
-          <div className={styles.brandCopy}>
+          <div className={`${styles.brandCopy} ${styles.reveal} ${styles.delay2}`}>
             <h2 className={styles.brandHeadline}>
-              Build better days, one quiet check-in at a time.
+              A habit tracker built for people who play to win.
             </h2>
             <p className={styles.brandSubtext}>
-              A minimal habit tracker that stays out of your way so consistency
-              feels natural, not forced.
+              Motivation fades. Systems don't. Build yours with Purple
             </p>
           </div>
 
-          <div className={styles.previewCard}>
+          <div className={`${styles.previewCard} ${styles.reveal} ${styles.delay3}`}>
             <div className={styles.previewHeader}>
               <span className={styles.previewLabel}>This week</span>
-              <span className={styles.previewStreak}>12-day streak</span>
+              <span className={styles.previewStreak}>
+                <span className={styles.streakPulse} />
+                12-day streak
+              </span>
             </div>
             <div className={styles.habitList}>
-              <div className={styles.habitRow}>
-                <span className={styles.habitName}>Morning walk</span>
-                <div className={styles.dots}>
-                  <span className={`${styles.dot} ${styles.dotDone}`} />
-                  <span className={`${styles.dot} ${styles.dotDone}`} />
-                  <span className={`${styles.dot} ${styles.dotDone}`} />
-                  <span className={`${styles.dot} ${styles.dotDone}`} />
-                  <span className={`${styles.dot} ${styles.dotDone}`} />
-                  <span className={styles.dot} />
-                  <span className={styles.dot} />
+              {HABITS.map((habit, rowIndex) => (
+                <div key={habit.name} className={styles.habitRow}>
+                  <div className={styles.habitInfo}>
+                    <span className={styles.habitName}>{habit.name}</span>
+                    <span className={styles.habitMeta}>
+                      {habit.schedule} &middot; 🔥 {habit.streak}
+                    </span>
+                  </div>
+                  <div className={styles.dots}>
+                    {habit.days.map((done, dayIndex) => (
+                      <span
+                        key={dayIndex}
+                        className={`${styles.dot} ${done ? styles.dotDone : ''}`}
+                        style={
+                          done
+                            ? {
+                              animationDelay: `${0.55 + rowIndex * 0.12 + dayIndex * 0.06}s`,
+                            }
+                            : undefined
+                        }
+                      />
+                    ))}
+                  </div>
                 </div>
-              </div>
-              <div className={styles.habitRow}>
-                <span className={styles.habitName}>Read 20 min</span>
-                <div className={styles.dots}>
-                  <span className={`${styles.dot} ${styles.dotDone}`} />
-                  <span className={`${styles.dot} ${styles.dotDone}`} />
-                  <span className={styles.dot} />
-                  <span className={`${styles.dot} ${styles.dotDone}`} />
-                  <span className={`${styles.dot} ${styles.dotDone}`} />
-                  <span className={styles.dot} />
-                  <span className={styles.dot} />
-                </div>
-              </div>
-              <div className={styles.habitRow}>
-                <span className={styles.habitName}>No screens after 10</span>
-                <div className={styles.dots}>
-                  <span className={`${styles.dot} ${styles.dotDone}`} />
-                  <span className={styles.dot} />
-                  <span className={`${styles.dot} ${styles.dotDone}`} />
-                  <span className={`${styles.dot} ${styles.dotDone}`} />
-                  <span className={`${styles.dot} ${styles.dotDone}`} />
-                  <span className={styles.dot} />
-                  <span className={styles.dot} />
-                </div>
-              </div>
+              ))}
             </div>
           </div>
 
-          <ul className={styles.perks}>
-            <li>Private by default</li>
-            <li>No noisy streaks pressure</li>
-            <li>Designed for daily calm</li>
+          <ul className={`${styles.perks} ${styles.reveal} ${styles.delay4}`}>
+            <li>Compete with your circle</li>
+            <li>Streaks with stakes</li>
+            <li>Built-in accountability</li>
           </ul>
         </aside>
 
@@ -118,8 +129,10 @@ export default function RegisterPage() {
             {isSuccess ? (
               <div className={styles.successCard} role="status">
                 <div className={styles.successIcon} aria-hidden="true">
+                  <span className={styles.successBurst} />
                   <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
                     <path
+                      className={styles.successCheck}
                       d="M5 12.5l4.5 4.5L19 7.5"
                       stroke="currentColor"
                       strokeWidth="2.2"
@@ -138,47 +151,23 @@ export default function RegisterPage() {
               </div>
             ) : (
               <>
-                <div className={styles.mobileBrand}>
-                  <div className={styles.logoMark} aria-hidden="true">
-                    <svg
-                      className={styles.logoIcon}
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <path
-                        d="M8 3.5h8a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"
-                        stroke="currentColor"
-                        strokeWidth="1.75"
-                      />
-                      <path
-                        d="M9.5 10.5 11.2 12.2 14.5 8.5"
-                        stroke="currentColor"
-                        strokeWidth="1.75"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                      <path
-                        d="M9.5 15.5h5"
-                        stroke="currentColor"
-                        strokeWidth="1.75"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                  </div>
+                <div className={`${styles.mobileBrand} ${styles.reveal} ${styles.delay1}`}>
+                  <LogoMark />
                   <span className={styles.brandName}>Purple</span>
                 </div>
 
-                <header className={styles.formHeader}>
-                  <p className={styles.eyebrow}>Waitlist</p>
-                  <h1 className={styles.pageTitle}>Join the waitlist</h1>
+                <header className={`${styles.formHeader} ${styles.reveal} ${styles.delay2}`}>
+                  <h1 className={styles.pageTitle}>Join early access</h1>
                   <p className={styles.pageDescription}>
-                    A minimal habit tracker that stays out of your way so
-                    consistency feels natural, not forced.
+                    Get in before everyone else.
                   </p>
                 </header>
 
-                <form onSubmit={handleSubmit} className={styles.form} noValidate>
+                <form
+                  onSubmit={handleSubmit}
+                  className={`${styles.form} ${styles.reveal} ${styles.delay3}`}
+                  noValidate
+                >
                   <div className={styles.formGroup}>
                     <label htmlFor="username" className={styles.label}>
                       Username
@@ -191,7 +180,7 @@ export default function RegisterPage() {
                       value={formData.username}
                       onChange={handleChange}
                       required
-                      placeholder="johndoe"
+                      placeholder="trisha"
                       autoComplete="username"
                     />
                   </div>
@@ -208,12 +197,13 @@ export default function RegisterPage() {
                       value={formData.email}
                       onChange={handleChange}
                       required
-                      placeholder="you@example.com"
+                      placeholder="trisha@gmail.com"
                       autoComplete="email"
                     />
                   </div>
 
                   <button type="submit" className={styles.button}>
+                    <span className={styles.buttonSheen} aria-hidden="true" />
                     Join the waitlist
                     <span className={styles.buttonArrow} aria-hidden="true">
                       →
