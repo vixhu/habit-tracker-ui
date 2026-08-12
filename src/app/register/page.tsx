@@ -33,10 +33,10 @@ const HABITS = [
 function LogoMark() {
   return (
     <div className={styles.logoMark} aria-hidden="true">
-      <img 
-        src="/icon.png" 
-        alt="Purple Logo" 
-        style={{ width: '100%', height: '100%', borderRadius: 'inherit', objectFit: 'cover' }} 
+      <img
+        src="/icon.png"
+        alt="Purple Logo"
+        style={{ width: '100%', height: '100%', borderRadius: 'inherit', objectFit: 'cover' }}
       />
     </div>
   );
@@ -180,7 +180,7 @@ export default function RegisterPage() {
                       value={formData.username}
                       onChange={handleChange}
                       required
-                      placeholder="trisha"
+                      placeholder="vichu"
                       autoComplete="username"
                     />
                   </div>
@@ -197,7 +197,7 @@ export default function RegisterPage() {
                       value={formData.email}
                       onChange={handleChange}
                       required
-                      placeholder="trisha@gmail.com"
+                      placeholder="vichu@gmail.com"
                       autoComplete="email"
                     />
                   </div>
