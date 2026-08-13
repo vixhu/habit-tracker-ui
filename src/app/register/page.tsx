@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import styles from './page.module.css';
 
 const HABITS = [
@@ -51,6 +51,33 @@ export default function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({ username: '', email: '' });
 
+  // Username availability check
+  type UsernameStatus = 'idle' | 'checking' | 'available' | 'taken' | 'error';
+  const [usernameStatus, setUsernameStatus] = useState<UsernameStatus>('idle');
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const username = formData.username.trim();
+    if (username.length < 3) {
+      setUsernameStatus('idle');
+      return;
+    }
+    setUsernameStatus('checking');
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(async () => {
+      try {
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+        const res = await fetch(`${apiUrl}/auth/check-username/${encodeURIComponent(username)}`);
+        if (!res.ok) { setUsernameStatus('error'); return; }
+        const data: { available: boolean } = await res.json();
+        setUsernameStatus(data.available ? 'available' : 'taken');
+      } catch {
+        setUsernameStatus('error');
+      }
+    }, 500);
+    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+  }, [formData.username]);
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
@@ -58,6 +85,12 @@ export default function RegisterPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (usernameStatus === 'taken') {
+      setError('That username is already taken. Please choose another.');
+      return;
+    }
+
     setIsLoading(true);
 
     try {
@@ -89,6 +122,7 @@ export default function RegisterPage() {
       setIsLoading(false);
     }
   };
+
 
   return (
     <div className={styles.page}>
@@ -224,6 +258,21 @@ export default function RegisterPage() {
                       placeholder="vichu"
                       autoComplete="username"
                     />
+                    {usernameStatus === 'checking' && (
+                      <p style={{ marginTop: '6px', fontSize: '12px', color: 'rgba(255,255,255,0.45)' }}>
+                        Checking…
+                      </p>
+                    )}
+                    {usernameStatus === 'available' && (
+                      <p style={{ marginTop: '6px', fontSize: '12px', color: '#4ade80' }}>
+                        ✓ Available
+                      </p>
+                    )}
+                    {usernameStatus === 'taken' && (
+                      <p style={{ marginTop: '6px', fontSize: '12px', color: '#f87171' }}>
+                        ✗ Username taken
+                      </p>
+                    )}
                   </div>
 
                   <div className={styles.formGroup}>
