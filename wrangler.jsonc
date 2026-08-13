@@ -3,6 +3,9 @@
   "name": "habits",
   "main": "worker.js",
   "compatibility_date": "2024-08-06",
+  "vars": {
+    "NEXT_PUBLIC_API_URL": "https://habits-api.vichu.xyz"
+  },
   "assets": {
     "directory": "./out",
     "binding": "ASSETS"

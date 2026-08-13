@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import styles from './page.module.css';
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
+
 const HABITS = [
   {
     name: 'Morning walk',
@@ -66,8 +68,7 @@ export default function RegisterPage() {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(async () => {
       try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-        const res = await fetch(`${apiUrl}/auth/check-username/${encodeURIComponent(username)}`);
+        const res = await fetch(`${API_URL}/auth/check-username/${encodeURIComponent(username)}`);
         if (!res.ok) { setUsernameStatus('error'); return; }
         const data: { available: boolean } = await res.json();
         setUsernameStatus(data.available ? 'available' : 'taken');
@@ -94,8 +95,7 @@ export default function RegisterPage() {
     setIsLoading(true);
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-      const response = await fetch(`${apiUrl}/auth/register`, {
+      const response = await fetch(`${API_URL}/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
