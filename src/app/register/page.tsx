@@ -139,7 +139,9 @@ export default function RegisterPage() {
   }, [formData.email]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const value =
+      e.target.name === 'username' ? e.target.value.toLowerCase() : e.target.value;
+    setFormData({ ...formData, [e.target.name]: value });
     setError(null);
     if (e.target.name === 'email') {
       setEmailStatus((current) => (current === 'taken' ? 'idle' : current));
@@ -346,7 +348,7 @@ export default function RegisterPage() {
                       type="text"
                       id="username"
                       name="username"
-                      className={`${styles.input} ${usernameStatus === 'available'
+                      className={`${styles.input} ${styles.usernameInput} ${usernameStatus === 'available'
                         ? styles.inputAvailable
                         : usernameStatus === 'taken' || usernameStatus === 'tooShort' || usernameStatus === 'tooLong'
                           ? styles.inputTaken

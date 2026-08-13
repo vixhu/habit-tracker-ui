@@ -648,6 +648,17 @@
   color: #94a3b8;
 }
 
+.usernameInput {
+  text-transform: lowercase;
+  font-variant: small-caps;
+  letter-spacing: 0.03em;
+}
+
+.usernameInput::placeholder {
+  font-variant: normal;
+  letter-spacing: normal;
+}
+
 .inputAvailable {
   border-color: #4d8b5f;
   box-shadow: 0 0 0 3px rgba(77, 139, 95, 0.14);
@@ -689,6 +700,8 @@
 .usernameHint strong {
   font-weight: 600;
   color: inherit;
+  font-variant: small-caps;
+  letter-spacing: 0.03em;
 }
 
 .usernameHintAvailable {
