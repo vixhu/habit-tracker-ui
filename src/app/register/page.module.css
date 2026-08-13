@@ -626,6 +626,109 @@
   color: #94a3b8;
 }
 
+.inputAvailable {
+  border-color: #4d8b5f;
+  box-shadow: 0 0 0 3px rgba(77, 139, 95, 0.14);
+}
+
+.inputAvailable:focus {
+  border-color: #3f7a50;
+  box-shadow: 0 0 0 3px rgba(77, 139, 95, 0.2);
+}
+
+.inputTaken {
+  border-color: #c65b5b;
+  box-shadow: 0 0 0 3px rgba(198, 91, 91, 0.14);
+}
+
+.inputTaken:focus {
+  border-color: #b14e4e;
+  box-shadow: 0 0 0 3px rgba(198, 91, 91, 0.2);
+}
+
+.usernameHint {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  padding: 5px 10px 5px 6px;
+  width: fit-content;
+  max-width: 100%;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #64748b;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  animation: hintIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.usernameHint strong {
+  font-weight: 600;
+  color: inherit;
+}
+
+.usernameHintAvailable {
+  color: #2f6b40;
+  background: #edf7f0;
+  border-color: rgba(77, 139, 95, 0.28);
+}
+
+.usernameHintTaken {
+  color: #9d3f3f;
+  background: #fdf2f2;
+  border-color: rgba(198, 91, 91, 0.28);
+}
+
+.hintIcon {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.usernameHintAvailable .hintIcon {
+  color: #3f7a50;
+  background: rgba(77, 139, 95, 0.16);
+}
+
+.usernameHintTaken .hintIcon {
+  color: #c65b5b;
+  background: rgba(198, 91, 91, 0.16);
+}
+
+.hintSpinner {
+  width: 12px;
+  height: 12px;
+  margin: 3px;
+  flex-shrink: 0;
+  border: 1.5px solid #cbd5e1;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: hintSpin 0.7s linear infinite;
+}
+
+@keyframes hintIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hintSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .button {
   position: relative;
   height: 44px;
@@ -945,6 +1048,10 @@
   .button {
     height: 46px;
   }
+
+  .usernameHint {
+    font-size: 12px;
+  }
 }
 
 @media (max-width: 400px) {
@@ -994,7 +1101,9 @@
   .successCheck,
   .brandPanel,
   .buttonArrow,
-  .input {
+  .input,
+  .usernameHint,
+  .hintSpinner {
     animation: none !important;
     transition: none !important;
   }

@@ -251,26 +251,68 @@ export default function RegisterPage() {
                       type="text"
                       id="username"
                       name="username"
-                      className={styles.input}
+                      className={`${styles.input} ${usernameStatus === 'available'
+                        ? styles.inputAvailable
+                        : usernameStatus === 'taken'
+                          ? styles.inputTaken
+                          : ''
+                        }`}
                       value={formData.username}
                       onChange={handleChange}
                       required
                       placeholder="vichu"
                       autoComplete="username"
+                      aria-describedby={
+                        usernameStatus !== 'idle' ? 'username-status' : undefined
+                      }
                     />
                     {usernameStatus === 'checking' && (
-                      <p style={{ marginTop: '6px', fontSize: '12px', color: 'rgba(255,255,255,0.45)' }}>
-                        Checking…
+                      <p id="username-status" className={styles.usernameHint} role="status">
+                        <span className={styles.hintSpinner} aria-hidden="true" />
+                        Checking availability…
                       </p>
                     )}
                     {usernameStatus === 'available' && (
-                      <p style={{ marginTop: '6px', fontSize: '12px', color: '#4ade80' }}>
-                        ✓ Available
+                      <p
+                        id="username-status"
+                        className={`${styles.usernameHint} ${styles.usernameHintAvailable}`}
+                        role="status"
+                      >
+                        <span className={styles.hintIcon} aria-hidden="true">
+                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                            <path
+                              d="M2.4 6.2 4.7 8.5 9.6 3.5"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </span>
+                        <span>
+                          <strong>@{formData.username.trim()}</strong> is available
+                        </span>
                       </p>
                     )}
                     {usernameStatus === 'taken' && (
-                      <p style={{ marginTop: '6px', fontSize: '12px', color: '#f87171' }}>
-                        ✗ Username taken
+                      <p
+                        id="username-status"
+                        className={`${styles.usernameHint} ${styles.usernameHintTaken}`}
+                        role="status"
+                      >
+                        <span className={styles.hintIcon} aria-hidden="true">
+                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                            <path
+                              d="M3.2 3.2 8.8 8.8M8.8 3.2 3.2 8.8"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                              strokeLinecap="round"
+                            />
+                          </svg>
+                        </span>
+                        <span>
+                          <strong>@{formData.username.trim()}</strong> is taken
+                        </span>
                       </p>
                     )}
                   </div>
