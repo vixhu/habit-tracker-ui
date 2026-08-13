@@ -61,7 +61,7 @@ export default function RegisterPage() {
     setIsLoading(true);
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8080';
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL;
       const response = await fetch(`${apiUrl}/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -197,7 +197,7 @@ export default function RegisterPage() {
                     Get in before everyone else.
                   </p>
                 </header>
-                
+
                 {error && (
                   <div className={`${styles.reveal} ${styles.delay3}`} style={{ color: '#ff6b6b', marginBottom: '16px', fontSize: '14px', background: 'rgba(255, 107, 107, 0.1)', padding: '12px', borderRadius: '8px', border: '1px solid rgba(255, 107, 107, 0.2)' }}>
                     {error}
