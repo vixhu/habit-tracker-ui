@@ -21,6 +21,7 @@
   from {
     background-position: 0% 0%, 0% 0%, 0% 0%, 0% 40%;
   }
+
   to {
     background-position: 0% 0%, 0% 0%, 0% 0%, 100% 60%;
   }
@@ -82,33 +83,40 @@
 }
 
 @keyframes floatA {
+
   0%,
   100% {
     transform: translate3d(0, 0, 0) scale(1);
   }
+
   50% {
     transform: translate3d(40px, 30px, 0) scale(1.08);
   }
 }
 
 @keyframes floatB {
+
   0%,
   100% {
     transform: translate3d(0, 0, 0) scale(1);
   }
+
   50% {
     transform: translate3d(-50px, -25px, 0) scale(1.1);
   }
 }
 
 @keyframes floatC {
+
   0%,
   100% {
     transform: translate3d(0, 0, 0);
   }
+
   33% {
     transform: translate3d(-30px, 20px, 0);
   }
+
   66% {
     transform: translate3d(20px, -25px, 0);
   }
@@ -118,6 +126,7 @@
   from {
     transform: translate3d(0, 0, 0);
   }
+
   to {
     transform: translate3d(36px, 24px, 0);
   }
@@ -147,6 +156,7 @@
     opacity: 0;
     transform: translateY(18px) scale(0.98);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -180,6 +190,7 @@
     opacity: 0;
     transform: translateY(14px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -206,6 +217,7 @@
   from {
     background-position: 0% 0%, 0% 100%, 0% 0%;
   }
+
   to {
     background-position: 0% 0%, 100% 0%, 0% 0%;
   }
@@ -233,7 +245,7 @@
 .brandTop {
   display: flex;
   align-items: center;
-  gap: 0;
+  gap: 7px;
   position: relative;
   z-index: 1;
 }
@@ -288,11 +300,13 @@
 }
 
 @keyframes logoFloat {
+
   0%,
   100% {
     transform: translateY(0);
     box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
   }
+
   50% {
     transform: translateY(-3px);
     box-shadow: 0 8px 20px rgba(37, 99, 235, 0.45);
@@ -304,6 +318,7 @@
     transform: scale(0.85);
     opacity: 0.7;
   }
+
   100% {
     transform: scale(1.45);
     opacity: 0;
@@ -376,10 +391,12 @@
 }
 
 @keyframes cardFloat {
+
   0%,
   100% {
     transform: translateY(0);
   }
+
   50% {
     transform: translateY(-5px);
   }
@@ -425,9 +442,11 @@
   0% {
     box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.55);
   }
+
   70% {
     box-shadow: 0 0 0 8px rgba(59, 130, 246, 0);
   }
+
   100% {
     box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
   }
@@ -495,10 +514,12 @@
     opacity: 0;
     transform: scale(0.4);
   }
+
   70% {
     opacity: 1;
     transform: scale(1.15);
   }
+
   100% {
     opacity: 1;
     transform: scale(1);
@@ -560,7 +581,7 @@
 .mobileBrand {
   display: none;
   align-items: center;
-  gap: 0;
+  gap: 8px;
   margin-bottom: 28px;
 }
 
@@ -718,6 +739,7 @@
     opacity: 0;
     transform: translateY(-4px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -760,32 +782,34 @@
   left: -40%;
   width: 40%;
   height: 100%;
-  background: linear-gradient(
-    100deg,
-    transparent,
-    rgba(255, 255, 255, 0.35),
-    transparent
-  );
+  background: linear-gradient(100deg,
+      transparent,
+      rgba(255, 255, 255, 0.35),
+      transparent);
   transform: skewX(-20deg);
   animation: sheen 3.2s ease-in-out infinite;
 }
 
 @keyframes sheen {
+
   0%,
   55% {
     left: -40%;
   }
+
   100% {
     left: 140%;
   }
 }
 
 @keyframes buttonGlow {
+
   0%,
   100% {
     background-position: 0% 50%;
     box-shadow: 0 4px 14px rgba(37, 99, 235, 0.28);
   }
+
   50% {
     background-position: 100% 50%;
     box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
@@ -840,6 +864,7 @@
     opacity: 0;
     transform: translateY(10px) scale(0.96);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -879,6 +904,7 @@
     transform: scale(0.6);
     opacity: 0;
   }
+
   to {
     transform: scale(1);
     opacity: 1;
@@ -890,6 +916,7 @@
     transform: scale(0.7);
     opacity: 0.8;
   }
+
   to {
     transform: scale(1.35);
     opacity: 0;
@@ -975,7 +1002,7 @@
   }
 
   .brandTop {
-    gap: 0;
+    gap: 5px;
   }
 
   .logoMark {
@@ -1081,6 +1108,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .page,
   .shell,
   .orb,

@@ -90,7 +90,7 @@ export default function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({ username: '', email: '' });
 
-  type UsernameStatus = 'idle' | 'tooShort' | 'checking' | 'available' | 'taken' | 'error';
+  type UsernameStatus = 'idle' | 'tooShort' | 'tooLong' | 'checking' | 'available' | 'taken' | 'error';
   type EmailStatus = 'idle' | 'invalid' | 'taken';
   const [usernameStatus, setUsernameStatus] = useState<UsernameStatus>('idle');
   const [emailStatus, setEmailStatus] = useState<EmailStatus>('idle');
@@ -104,6 +104,10 @@ export default function RegisterPage() {
     }
     if (username.length < 3) {
       setUsernameStatus('tooShort');
+      return;
+    }
+    if (username.length > 30) {
+      setUsernameStatus('tooLong');
       return;
     }
     setUsernameStatus('checking');
@@ -151,6 +155,11 @@ export default function RegisterPage() {
 
     if (username.length === 0 || username.length < 3) {
       setUsernameStatus('tooShort');
+      return;
+    }
+
+    if (username.length > 30) {
+      setUsernameStatus('tooLong');
       return;
     }
 
@@ -339,7 +348,7 @@ export default function RegisterPage() {
                       name="username"
                       className={`${styles.input} ${usernameStatus === 'available'
                         ? styles.inputAvailable
-                        : usernameStatus === 'taken' || usernameStatus === 'tooShort'
+                        : usernameStatus === 'taken' || usernameStatus === 'tooShort' || usernameStatus === 'tooLong'
                           ? styles.inputTaken
                           : ''
                         }`}
@@ -347,11 +356,13 @@ export default function RegisterPage() {
                       onChange={handleChange}
                       required
                       minLength={3}
-                      maxLength={32}
+                      maxLength={30}
                       placeholder="vichu"
                       autoComplete="username"
                       aria-invalid={
-                        usernameStatus === 'taken' || usernameStatus === 'tooShort'
+                        usernameStatus === 'taken' ||
+                        usernameStatus === 'tooShort' ||
+                        usernameStatus === 'tooLong'
                       }
                       aria-describedby={
                         usernameStatus !== 'idle' ? 'username-status' : undefined
@@ -371,6 +382,16 @@ export default function RegisterPage() {
                       >
                         <HintCross />
                         <span>Usernames need at least <strong>3 characters</strong></span>
+                      </p>
+                    )}
+                    {usernameStatus === 'tooLong' && (
+                      <p
+                        id="username-status"
+                        className={`${styles.usernameHint} ${styles.usernameHintTaken}`}
+                        role="status"
+                      >
+                        <HintCross />
+                        <span>Usernames can be at most <strong>30 characters</strong></span>
                       </p>
                     )}
                     {usernameStatus === 'available' && (
