@@ -91,7 +91,7 @@ export default function RegisterPage() {
   const [formData, setFormData] = useState({ username: '', email: '' });
 
   type UsernameStatus = 'idle' | 'tooShort' | 'checking' | 'available' | 'taken' | 'error';
-  type EmailStatus = 'idle' | 'invalid' | 'valid';
+  type EmailStatus = 'idle' | 'invalid' | 'taken';
   const [usernameStatus, setUsernameStatus] = useState<UsernameStatus>('idle');
   const [emailStatus, setEmailStatus] = useState<EmailStatus>('idle');
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -127,12 +127,19 @@ export default function RegisterPage() {
       setEmailStatus('idle');
       return;
     }
-    setEmailStatus(isValidEmail(email) ? 'valid' : 'invalid');
+    if (!isValidEmail(email)) {
+      setEmailStatus('invalid');
+      return;
+    }
+    setEmailStatus((current) => (current === 'invalid' ? 'idle' : current));
   }, [formData.email]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
     setError(null);
+    if (e.target.name === 'email') {
+      setEmailStatus((current) => (current === 'taken' ? 'idle' : current));
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -142,39 +149,33 @@ export default function RegisterPage() {
     const username = formData.username.trim();
     const email = formData.email.trim();
 
-    if (username.length === 0) {
+    if (username.length === 0 || username.length < 3) {
       setUsernameStatus('tooShort');
-      setError('Choose a username of at least 3 characters.');
       return;
     }
 
-    if (username.length < 3) {
-      setUsernameStatus('tooShort');
-      setError('Usernames must be at least 3 characters.');
-      return;
-    }
-
-    if (usernameStatus === 'taken') {
-      setError('That username is already taken. Please choose another.');
-      return;
-    }
-
-    if (usernameStatus === 'checking') {
-      setError('Hang on — still checking that username.');
+    if (usernameStatus === 'taken' || usernameStatus === 'checking') {
       return;
     }
 
     if (!isValidEmail(email)) {
       setEmailStatus('invalid');
-      setError(email.length === 0
-        ? 'Enter a valid email address.'
-        : 'That email does not look valid. Check the format and try again.');
       return;
     }
 
     setIsLoading(true);
 
     try {
+      const checkRes = await fetch(`${API_URL}/auth/check-email/${encodeURIComponent(email)}`);
+      if (checkRes.ok) {
+        const checkData: { available: boolean } = await checkRes.json();
+        if (!checkData.available) {
+          setEmailStatus('taken');
+          setIsLoading(false);
+          return;
+        }
+      }
+
       const response = await fetch(`${API_URL}/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -192,7 +193,12 @@ export default function RegisterPage() {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.detail || 'Failed to join waitlist');
+        const detail = String(errorData.detail ?? '');
+        if (/email/i.test(detail) && /already|registered|exist/i.test(detail)) {
+          setEmailStatus('taken');
+          return;
+        }
+        throw new Error(detail || 'Failed to join waitlist');
       }
 
       setIsSuccess(true);
@@ -331,13 +337,12 @@ export default function RegisterPage() {
                       type="text"
                       id="username"
                       name="username"
-                      className={`${styles.input} ${
-                        usernameStatus === 'available'
-                          ? styles.inputAvailable
-                          : usernameStatus === 'taken' || usernameStatus === 'tooShort'
-                            ? styles.inputTaken
-                            : ''
-                      }`}
+                      className={`${styles.input} ${usernameStatus === 'available'
+                        ? styles.inputAvailable
+                        : usernameStatus === 'taken' || usernameStatus === 'tooShort'
+                          ? styles.inputTaken
+                          : ''
+                        }`}
                       value={formData.username}
                       onChange={handleChange}
                       required
@@ -403,11 +408,9 @@ export default function RegisterPage() {
                       id="email"
                       name="email"
                       className={`${styles.input} ${
-                        emailStatus === 'valid'
-                          ? styles.inputAvailable
-                          : emailStatus === 'invalid'
-                            ? styles.inputTaken
-                            : ''
+                        emailStatus === 'invalid' || emailStatus === 'taken'
+                          ? styles.inputTaken
+                          : ''
                       }`}
                       value={formData.email}
                       onChange={handleChange}
@@ -415,9 +418,13 @@ export default function RegisterPage() {
                       placeholder="vichu@gmail.com"
                       autoComplete="email"
                       inputMode="email"
-                      aria-invalid={emailStatus === 'invalid'}
+                      aria-invalid={
+                        emailStatus === 'invalid' || emailStatus === 'taken'
+                      }
                       aria-describedby={
-                        emailStatus !== 'idle' ? 'email-status' : undefined
+                        emailStatus === 'invalid' || emailStatus === 'taken'
+                          ? 'email-status'
+                          : undefined
                       }
                     />
                     {emailStatus === 'invalid' && (
@@ -430,14 +437,14 @@ export default function RegisterPage() {
                         <span>Enter a valid email, like <strong>you@example.com</strong></span>
                       </p>
                     )}
-                    {emailStatus === 'valid' && (
+                    {emailStatus === 'taken' && (
                       <p
                         id="email-status"
-                        className={`${styles.usernameHint} ${styles.usernameHintAvailable}`}
+                        className={`${styles.usernameHint} ${styles.usernameHintTaken}`}
                         role="status"
                       >
-                        <HintCheck />
-                        <span>Looks like a valid email</span>
+                        <HintCross />
+                        <span>Email already registered</span>
                       </p>
                     )}
                   </div>

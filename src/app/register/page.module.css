@@ -233,7 +233,7 @@
 .brandTop {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 0;
   position: relative;
   z-index: 1;
 }
@@ -246,6 +246,7 @@
   place-items: center;
   flex-shrink: 0;
   background: transparent;
+  margin-right: -18px;
 }
 
 .logoRing {
@@ -559,7 +560,7 @@
 .mobileBrand {
   display: none;
   align-items: center;
-  gap: 12px;
+  gap: 0;
   margin-bottom: 28px;
 }
 
@@ -974,12 +975,13 @@
   }
 
   .brandTop {
-    gap: 12px;
+    gap: 0;
   }
 
   .logoMark {
     width: 84px;
     height: 84px;
+    margin-right: -22px;
   }
 
   .logoIcon {
