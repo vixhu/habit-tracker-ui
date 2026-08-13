@@ -5,6 +5,43 @@ import styles from './page.module.css';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function isValidEmail(value: string) {
+  return EMAIL_PATTERN.test(value.trim());
+}
+
+function HintCheck() {
+  return (
+    <span className={styles.hintIcon} aria-hidden="true">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+        <path
+          d="M2.4 6.2 4.7 8.5 9.6 3.5"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
+function HintCross() {
+  return (
+    <span className={styles.hintIcon} aria-hidden="true">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+        <path
+          d="M3.2 3.2 8.8 8.8M8.8 3.2 3.2 8.8"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
 const HABITS = [
   {
     name: 'Morning walk',
@@ -53,15 +90,20 @@ export default function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({ username: '', email: '' });
 
-  // Username availability check
-  type UsernameStatus = 'idle' | 'checking' | 'available' | 'taken' | 'error';
+  type UsernameStatus = 'idle' | 'tooShort' | 'checking' | 'available' | 'taken' | 'error';
+  type EmailStatus = 'idle' | 'invalid' | 'valid';
   const [usernameStatus, setUsernameStatus] = useState<UsernameStatus>('idle');
+  const [emailStatus, setEmailStatus] = useState<EmailStatus>('idle');
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const username = formData.username.trim();
-    if (username.length < 3) {
+    if (username.length === 0) {
       setUsernameStatus('idle');
+      return;
+    }
+    if (username.length < 3) {
+      setUsernameStatus('tooShort');
       return;
     }
     setUsernameStatus('checking');
@@ -79,16 +121,54 @@ export default function RegisterPage() {
     return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
   }, [formData.username]);
 
+  useEffect(() => {
+    const email = formData.email.trim();
+    if (email.length === 0) {
+      setEmailStatus('idle');
+      return;
+    }
+    setEmailStatus(isValidEmail(email) ? 'valid' : 'invalid');
+  }, [formData.email]);
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+    setError(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
+    const username = formData.username.trim();
+    const email = formData.email.trim();
+
+    if (username.length === 0) {
+      setUsernameStatus('tooShort');
+      setError('Choose a username of at least 3 characters.');
+      return;
+    }
+
+    if (username.length < 3) {
+      setUsernameStatus('tooShort');
+      setError('Usernames must be at least 3 characters.');
+      return;
+    }
+
     if (usernameStatus === 'taken') {
       setError('That username is already taken. Please choose another.');
+      return;
+    }
+
+    if (usernameStatus === 'checking') {
+      setError('Hang on — still checking that username.');
+      return;
+    }
+
+    if (!isValidEmail(email)) {
+      setEmailStatus('invalid');
+      setError(email.length === 0
+        ? 'Enter a valid email address.'
+        : 'That email does not look valid. Check the format and try again.');
       return;
     }
 
@@ -251,17 +331,23 @@ export default function RegisterPage() {
                       type="text"
                       id="username"
                       name="username"
-                      className={`${styles.input} ${usernameStatus === 'available'
-                        ? styles.inputAvailable
-                        : usernameStatus === 'taken'
-                          ? styles.inputTaken
-                          : ''
-                        }`}
+                      className={`${styles.input} ${
+                        usernameStatus === 'available'
+                          ? styles.inputAvailable
+                          : usernameStatus === 'taken' || usernameStatus === 'tooShort'
+                            ? styles.inputTaken
+                            : ''
+                      }`}
                       value={formData.username}
                       onChange={handleChange}
                       required
+                      minLength={3}
+                      maxLength={32}
                       placeholder="vichu"
                       autoComplete="username"
+                      aria-invalid={
+                        usernameStatus === 'taken' || usernameStatus === 'tooShort'
+                      }
                       aria-describedby={
                         usernameStatus !== 'idle' ? 'username-status' : undefined
                       }
@@ -272,23 +358,23 @@ export default function RegisterPage() {
                         Checking availability…
                       </p>
                     )}
+                    {usernameStatus === 'tooShort' && (
+                      <p
+                        id="username-status"
+                        className={`${styles.usernameHint} ${styles.usernameHintTaken}`}
+                        role="status"
+                      >
+                        <HintCross />
+                        <span>Usernames need at least <strong>3 characters</strong></span>
+                      </p>
+                    )}
                     {usernameStatus === 'available' && (
                       <p
                         id="username-status"
                         className={`${styles.usernameHint} ${styles.usernameHintAvailable}`}
                         role="status"
                       >
-                        <span className={styles.hintIcon} aria-hidden="true">
-                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                            <path
-                              d="M2.4 6.2 4.7 8.5 9.6 3.5"
-                              stroke="currentColor"
-                              strokeWidth="1.8"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        </span>
+                        <HintCheck />
                         <span>
                           <strong>@{formData.username.trim()}</strong> is available
                         </span>
@@ -300,16 +386,7 @@ export default function RegisterPage() {
                         className={`${styles.usernameHint} ${styles.usernameHintTaken}`}
                         role="status"
                       >
-                        <span className={styles.hintIcon} aria-hidden="true">
-                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                            <path
-                              d="M3.2 3.2 8.8 8.8M8.8 3.2 3.2 8.8"
-                              stroke="currentColor"
-                              strokeWidth="1.8"
-                              strokeLinecap="round"
-                            />
-                          </svg>
-                        </span>
+                        <HintCross />
                         <span>
                           <strong>@{formData.username.trim()}</strong> is taken
                         </span>
@@ -325,13 +402,44 @@ export default function RegisterPage() {
                       type="email"
                       id="email"
                       name="email"
-                      className={styles.input}
+                      className={`${styles.input} ${
+                        emailStatus === 'valid'
+                          ? styles.inputAvailable
+                          : emailStatus === 'invalid'
+                            ? styles.inputTaken
+                            : ''
+                      }`}
                       value={formData.email}
                       onChange={handleChange}
                       required
                       placeholder="vichu@gmail.com"
                       autoComplete="email"
+                      inputMode="email"
+                      aria-invalid={emailStatus === 'invalid'}
+                      aria-describedby={
+                        emailStatus !== 'idle' ? 'email-status' : undefined
+                      }
                     />
+                    {emailStatus === 'invalid' && (
+                      <p
+                        id="email-status"
+                        className={`${styles.usernameHint} ${styles.usernameHintTaken}`}
+                        role="status"
+                      >
+                        <HintCross />
+                        <span>Enter a valid email, like <strong>you@example.com</strong></span>
+                      </p>
+                    )}
+                    {emailStatus === 'valid' && (
+                      <p
+                        id="email-status"
+                        className={`${styles.usernameHint} ${styles.usernameHintAvailable}`}
+                        role="status"
+                      >
+                        <HintCheck />
+                        <span>Looks like a valid email</span>
+                      </p>
+                    )}
                   </div>
 
                   <button type="submit" className={styles.button} disabled={isLoading}>
