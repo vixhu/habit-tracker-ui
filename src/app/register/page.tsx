@@ -47,15 +47,47 @@ function LogoMark() {
 
 export default function RegisterPage() {
   const [isSuccess, setIsSuccess] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({ username: '', email: '' });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSuccess(true);
+    setError(null);
+    setIsLoading(true);
+
+    try {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8080';
+      const response = await fetch(`${apiUrl}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: formData.username,
+          email: formData.email,
+          fullname: '',
+          password: '',
+          gender: '',
+          dob: '',
+          avatar_url: '',
+          bio: ''
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || 'Failed to join waitlist');
+      }
+
+      setIsSuccess(true);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -165,6 +197,12 @@ export default function RegisterPage() {
                     Get in before everyone else.
                   </p>
                 </header>
+                
+                {error && (
+                  <div className={`${styles.reveal} ${styles.delay3}`} style={{ color: '#ff6b6b', marginBottom: '16px', fontSize: '14px', background: 'rgba(255, 107, 107, 0.1)', padding: '12px', borderRadius: '8px', border: '1px solid rgba(255, 107, 107, 0.2)' }}>
+                    {error}
+                  </div>
+                )}
 
                 <form
                   onSubmit={handleSubmit}
@@ -205,9 +243,9 @@ export default function RegisterPage() {
                     />
                   </div>
 
-                  <button type="submit" className={styles.button}>
+                  <button type="submit" className={styles.button} disabled={isLoading}>
                     <span className={styles.buttonSheen} aria-hidden="true" />
-                    Join the waitlist
+                    {isLoading ? 'Joining...' : 'Join the waitlist'}
                     <span className={styles.buttonArrow} aria-hidden="true">
                       →
                     </span>
