@@ -141,15 +141,7 @@ export default function RegisterPage() {
     setIsLoading(true);
 
     try {
-      const checkRes = await fetch(`${API_URL}/auth/check-email/${encodeURIComponent(email)}`);
-      if (checkRes.ok) {
-        const checkData: { available: boolean } = await checkRes.json();
-        if (!checkData.available) {
-          setEmailStatus('taken');
-          setIsLoading(false);
-          return;
-        }
-      }
+
 
       const response = await fetch(`${API_URL}/auth/register`, {
         method: 'POST',
