@@ -46,7 +46,7 @@ export default function HabitCard({ habit, onToggleStatus, index }: HabitCardPro
     }
   };
 
-  const cardVariants = {
+  const cardVariants: any = {
     hidden: { opacity: 0, y: 20 },
     visible: (i: number) => ({
       opacity: 1,
