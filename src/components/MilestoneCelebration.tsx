@@ -37,14 +37,18 @@ export default function MilestoneCelebration() {
   }, []);
 
   // Simple Confetti using Framer Motion
-  const confettiPieces = Array.from({ length: 50 }).map((_, i) => ({
-    id: i,
-    x: (Math.random() - 0.5) * window.innerWidth,
-    y: (Math.random() - 0.5) * window.innerHeight,
-    rotation: Math.random() * 360,
-    scale: Math.random() * 1.5 + 0.5,
-    color: ['#3b82f6', '#8b5cf6', '#ec4899', '#10b981', '#f59e0b'][Math.floor(Math.random() * 5)]
-  }));
+  const confettiPieces = Array.from({ length: 50 }).map((_, i) => {
+    const width = typeof window !== 'undefined' ? window.innerWidth : 1000;
+    const height = typeof window !== 'undefined' ? window.innerHeight : 800;
+    return {
+      id: i,
+      x: (Math.random() - 0.5) * width,
+      y: (Math.random() - 0.5) * height,
+      rotation: Math.random() * 360,
+      scale: Math.random() * 1.5 + 0.5,
+      color: ['#3b82f6', '#8b5cf6', '#ec4899', '#10b981', '#f59e0b'][Math.floor(Math.random() * 5)]
+    };
+  });
 
   return (
     <AnimatePresence>
