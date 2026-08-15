@@ -140,7 +140,7 @@ Orange
 Yellow
 Green
 Blue
-Purple
+Blue
 Pink
 ```
 

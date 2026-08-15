@@ -219,10 +219,10 @@ export default function RegisterPage() {
 
       const successData = await response.json();
       if (successData.token) {
-          setToken(successData.token);
+        setToken(successData.token);
       }
       if (successData.dev_otp_code) {
-          setDevOtp(successData.dev_otp_code);
+        setDevOtp(successData.dev_otp_code);
       }
       setIsSuccess(true);
     } catch (err: any) {
@@ -269,7 +269,7 @@ export default function RegisterPage() {
         <aside className={styles.brandPanel}>
           <div className={`${styles.brandTop} ${styles.reveal} ${styles.delay1}`}>
             <LogoMark />
-            <span className={styles.brandName}>Purple</span>
+            <span className={styles.brandName}>Blue</span>
           </div>
 
           <div className={`${styles.brandCopy} ${styles.reveal} ${styles.delay2}`}>
@@ -277,7 +277,7 @@ export default function RegisterPage() {
               A habit tracker built for people who play to win.
             </h2>
             <p className={styles.brandSubtext}>
-              Motivation fades. Systems don't. Build yours with Purple
+              Motivation fades. Systems don't. Build yours with Blue
             </p>
           </div>
 
@@ -391,7 +391,7 @@ export default function RegisterPage() {
               <>
                 <div className={`${styles.mobileBrand} ${styles.reveal} ${styles.delay1}`}>
                   <LogoMark />
-                  <span className={styles.brandName}>Purple</span>
+                  <span className={styles.brandName}>Blue</span>
                 </div>
 
                 <header className={`${styles.formHeader} ${styles.reveal} ${styles.delay2}`}>
@@ -502,11 +502,10 @@ export default function RegisterPage() {
                       type="email"
                       id="email"
                       name="email"
-                      className={`${styles.input} ${
-                        emailStatus === 'invalid' || emailStatus === 'taken'
+                      className={`${styles.input} ${emailStatus === 'invalid' || emailStatus === 'taken'
                           ? styles.inputTaken
                           : ''
-                      }`}
+                        }`}
                       value={formData.email}
                       onChange={handleChange}
                       required
