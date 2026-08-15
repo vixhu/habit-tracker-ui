@@ -24,7 +24,7 @@ function LogoMark() {
 export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [formData, setFormData] = useState({ username: '', password: '' });
+  const [formData, setFormData] = useState({ email: '', password: '' });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -41,7 +41,7 @@ export default function LoginPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({
-          username: formData.username,
+          username: formData.email,
           password: formData.password,
         }),
       });
@@ -97,19 +97,19 @@ export default function LoginPage() {
               noValidate
             >
               <div className={styles.formGroup}>
-                <label htmlFor="username" className={styles.label}>
-                  Username or Email
+                <label htmlFor="email" className={styles.label}>
+                  Email
                 </label>
                 <input
-                  type="text"
-                  id="username"
-                  name="username"
+                  type="email"
+                  id="email"
+                  name="email"
                   className={styles.input}
-                  value={formData.username}
+                  value={formData.email}
                   onChange={handleChange}
                   required
-                  placeholder="vichu"
-                  autoComplete="username"
+                  placeholder="you@example.com"
+                  autoComplete="email"
                 />
               </div>
 

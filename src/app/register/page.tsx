@@ -89,48 +89,15 @@ export default function RegisterPage() {
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [formData, setFormData] = useState({ username: '', email: '' });
+  const [formData, setFormData] = useState({ email: '', password: '' });
   const [token, setToken] = useState<string | null>(null);
   const [devOtp, setDevOtp] = useState<string | null>(null);
   const [otpCode, setOtpCode] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
   const [isFullyVerified, setIsFullyVerified] = useState(false);
 
-
-  type UsernameStatus = 'idle' | 'tooShort' | 'tooLong' | 'checking' | 'available' | 'taken' | 'error';
   type EmailStatus = 'idle' | 'invalid' | 'taken';
-  const [usernameStatus, setUsernameStatus] = useState<UsernameStatus>('idle');
   const [emailStatus, setEmailStatus] = useState<EmailStatus>('idle');
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    const username = formData.username.trim();
-    if (username.length === 0) {
-      setUsernameStatus('idle');
-      return;
-    }
-    if (username.length < 3) {
-      setUsernameStatus('tooShort');
-      return;
-    }
-    if (username.length > 30) {
-      setUsernameStatus('tooLong');
-      return;
-    }
-    setUsernameStatus('checking');
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(async () => {
-      try {
-        const res = await fetch(`${API_URL}/auth/check-username/${encodeURIComponent(username)}`);
-        if (!res.ok) { setUsernameStatus('error'); return; }
-        const data: { available: boolean } = await res.json();
-        setUsernameStatus(data.available ? 'available' : 'taken');
-      } catch {
-        setUsernameStatus('error');
-      }
-    }, 500);
-    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
-  }, [formData.username]);
 
   useEffect(() => {
     const email = formData.email.trim();
@@ -158,20 +125,11 @@ export default function RegisterPage() {
     e.preventDefault();
     setError(null);
 
-    const username = formData.username.trim();
     const email = formData.email.trim();
+    const password = formData.password;
 
-    if (username.length === 0 || username.length < 3) {
-      setUsernameStatus('tooShort');
-      return;
-    }
-
-    if (username.length > 30) {
-      setUsernameStatus('tooLong');
-      return;
-    }
-
-    if (usernameStatus === 'taken' || usernameStatus === 'checking') {
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters');
       return;
     }
 
@@ -197,10 +155,10 @@ export default function RegisterPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          username: formData.username,
+          username: `${formData.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_-]/g, '')}${Math.floor(Math.random() * 10000)}`.substring(0, 30),
           email: formData.email,
           fullname: '',
-          password: '',
+          password: formData.password,
           gender: '',
           dob: '',
           avatar_url: '',
@@ -413,87 +371,7 @@ export default function RegisterPage() {
                   className={`${styles.form} ${styles.reveal} ${styles.delay3}`}
                   noValidate
                 >
-                  <div className={styles.formGroup}>
-                    <label htmlFor="username" className={styles.label}>
-                      Username
-                    </label>
-                    <input
-                      type="text"
-                      id="username"
-                      name="username"
-                      className={`${styles.input} ${styles.usernameInput} ${usernameStatus === 'available'
-                        ? styles.inputAvailable
-                        : usernameStatus === 'taken' || usernameStatus === 'tooShort' || usernameStatus === 'tooLong'
-                          ? styles.inputTaken
-                          : ''
-                        }`}
-                      value={formData.username}
-                      onChange={handleChange}
-                      required
-                      minLength={3}
-                      maxLength={30}
-                      placeholder="vichu"
-                      autoComplete="username"
-                      aria-invalid={
-                        usernameStatus === 'taken' ||
-                        usernameStatus === 'tooShort' ||
-                        usernameStatus === 'tooLong'
-                      }
-                      aria-describedby={
-                        usernameStatus !== 'idle' ? 'username-status' : undefined
-                      }
-                    />
-                    {usernameStatus === 'checking' && (
-                      <p id="username-status" className={styles.usernameHint} role="status">
-                        <span className={styles.hintSpinner} aria-hidden="true" />
-                        Checking availability…
-                      </p>
-                    )}
-                    {usernameStatus === 'tooShort' && (
-                      <p
-                        id="username-status"
-                        className={`${styles.usernameHint} ${styles.usernameHintTaken}`}
-                        role="status"
-                      >
-                        <HintCross />
-                        <span>Usernames need at least <strong>3 characters</strong></span>
-                      </p>
-                    )}
-                    {usernameStatus === 'tooLong' && (
-                      <p
-                        id="username-status"
-                        className={`${styles.usernameHint} ${styles.usernameHintTaken}`}
-                        role="status"
-                      >
-                        <HintCross />
-                        <span>Usernames can be at most <strong>30 characters</strong></span>
-                      </p>
-                    )}
-                    {usernameStatus === 'available' && (
-                      <p
-                        id="username-status"
-                        className={`${styles.usernameHint} ${styles.usernameHintAvailable}`}
-                        role="status"
-                      >
-                        <HintCheck />
-                        <span>
-                          <strong>@{formData.username.trim()}</strong> is available
-                        </span>
-                      </p>
-                    )}
-                    {usernameStatus === 'taken' && (
-                      <p
-                        id="username-status"
-                        className={`${styles.usernameHint} ${styles.usernameHintTaken}`}
-                        role="status"
-                      >
-                        <HintCross />
-                        <span>
-                          <strong>@{formData.username.trim()}</strong> is taken
-                        </span>
-                      </p>
-                    )}
-                  </div>
+
 
                   <div className={styles.formGroup}>
                     <label htmlFor="email" className={styles.label}>
@@ -542,6 +420,23 @@ export default function RegisterPage() {
                         <span>Email already registered</span>
                       </p>
                     )}
+                  </div>
+
+                  <div className={styles.formGroup}>
+                    <label htmlFor="password" className={styles.label}>
+                      Password
+                    </label>
+                    <input
+                      type="password"
+                      id="password"
+                      name="password"
+                      className={styles.input}
+                      value={formData.password}
+                      onChange={handleChange}
+                      required
+                      placeholder="••••••••"
+                      autoComplete="new-password"
+                    />
                   </div>
 
                   <button type="submit" className={styles.button} disabled={isLoading}>
