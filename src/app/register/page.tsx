@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import styles from './page.module.css';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -553,6 +554,10 @@ export default function RegisterPage() {
 
                   <p className={styles.finePrint}>
                     By signing up, you agree to our Terms of Service and Privacy Policy.
+                  </p>
+                  
+                  <p className={styles.finePrint} style={{ textAlign: 'center', marginTop: '16px' }}>
+                    Already have an account? <Link href="/login" style={{ color: '#2563eb', fontWeight: 600, textDecoration: 'none' }}>Log in</Link>
                   </p>
                 </form>
               </>
