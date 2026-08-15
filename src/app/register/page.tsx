@@ -155,14 +155,8 @@ export default function RegisterPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          username: `${formData.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_-]/g, '')}${Math.floor(Math.random() * 10000)}`.substring(0, 30),
           email: formData.email,
-          fullname: '',
-          password: formData.password,
-          gender: '',
-          dob: '',
-          avatar_url: '',
-          bio: ''
+          password: formData.password
         }),
       });
 
