@@ -298,7 +298,7 @@ export default function RegisterPage() {
                   </div>
                   <h1 className={styles.successTitle}>Email verified</h1>
                   <p className={styles.successMessage}>
-                    Awesome, <strong>{formData.username}</strong>! Your account is ready to go.
+                    Awesome, <strong>{formData.email.split('@')[0]}</strong>! Your account is ready to go.
                   </p>
                   <button className={styles.button} onClick={() => window.location.href = '/dashboard'}>
                     Go to Dashboard
