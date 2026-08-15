@@ -648,15 +648,17 @@
   color: #94a3b8;
 }
 
+.otpInput {
+  text-align: center;
+  font-size: 18px;
+  letter-spacing: 0.2em;
+  font-weight: 600;
+}
+
 .usernameInput {
-  text-transform: lowercase;
-  font-variant: small-caps;
-  letter-spacing: 0.03em;
 }
 
 .usernameInput::placeholder {
-  font-variant: normal;
-  letter-spacing: normal;
 }
 
 .inputAvailable {
@@ -700,8 +702,6 @@
 .usernameHint strong {
   font-weight: 600;
   color: inherit;
-  font-variant: small-caps;
-  letter-spacing: 0.03em;
 }
 
 .usernameHintAvailable {
@@ -1119,6 +1119,34 @@
     height: 9px;
   }
 }
+
+
+.otpForm {
+  margin-top: 24px;
+  width: 100%;
+}
+
+.otpInput {
+  text-align: center;
+  letter-spacing: 0.5em;
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.errorBanner {
+  color: #ff6b6b;
+  margin-bottom: 16px;
+  font-size: 14px;
+  background: rgba(255, 107, 107, 0.1);
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 107, 107, 0.2);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 
 @media (prefers-reduced-motion: reduce) {
 

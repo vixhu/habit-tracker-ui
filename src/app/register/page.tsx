@@ -89,6 +89,12 @@ export default function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({ username: '', email: '' });
+  const [token, setToken] = useState<string | null>(null);
+  const [devOtp, setDevOtp] = useState<string | null>(null);
+  const [otpCode, setOtpCode] = useState('');
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [isFullyVerified, setIsFullyVerified] = useState(false);
+
 
   type UsernameStatus = 'idle' | 'tooShort' | 'tooLong' | 'checking' | 'available' | 'taken' | 'error';
   type EmailStatus = 'idle' | 'invalid' | 'taken';
@@ -139,8 +145,7 @@ export default function RegisterPage() {
   }, [formData.email]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value =
-      e.target.name === 'username' ? e.target.value.toLowerCase() : e.target.value;
+    const value = e.target.value;
     setFormData({ ...formData, [e.target.name]: value });
     setError(null);
     if (e.target.name === 'email') {
@@ -209,9 +214,16 @@ export default function RegisterPage() {
           setEmailStatus('taken');
           return;
         }
-        throw new Error(detail || 'Failed to join waitlist');
+        throw new Error(detail || 'Failed to sign up');
       }
 
+      const successData = await response.json();
+      if (successData.token) {
+          setToken(successData.token);
+      }
+      if (successData.dev_otp_code) {
+          setDevOtp(successData.dev_otp_code);
+      }
       setIsSuccess(true);
     } catch (err: any) {
       setError(err.message);
@@ -220,6 +232,29 @@ export default function RegisterPage() {
     }
   };
 
+
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setIsVerifying(true);
+    try {
+      const res = await fetch(`${API_URL}/auth/verify-email`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: token, otp_code: otpCode })
+      });
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.detail || 'Invalid OTP');
+      }
+      setIsFullyVerified(true);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setIsVerifying(false);
+    }
+  };
 
   return (
     <div className={styles.page}>
@@ -293,28 +328,65 @@ export default function RegisterPage() {
         <main className={styles.formPanel}>
           <div className={styles.formInner}>
             {isSuccess ? (
-              <div className={styles.successCard} role="status">
-                <div className={styles.successIcon} aria-hidden="true">
-                  <span className={styles.successBurst} />
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
-                    <path
-                      className={styles.successCheck}
-                      d="M5 12.5l4.5 4.5L19 7.5"
-                      stroke="currentColor"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
+              isFullyVerified ? (
+                <div className={styles.successCard} role="status">
+                  <div className={styles.successIcon} aria-hidden="true">
+                    <span className={styles.successBurst} />
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                      <path
+                        className={styles.successCheck}
+                        d="M5 12.5l4.5 4.5L19 7.5"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </div>
+                  <h1 className={styles.successTitle}>Email verified</h1>
+                  <p className={styles.successMessage}>
+                    Awesome, <strong>{formData.username}</strong>! Your account is ready to go.
+                  </p>
+                  <button className={styles.button} onClick={() => window.location.href = '/dashboard'}>
+                    Go to Dashboard
+                  </button>
                 </div>
-                <h1 className={styles.successTitle}>You&apos;re on the list</h1>
-                <p className={styles.successMessage}>
-                  Thanks, <strong>{formData.username}</strong>. We&apos;ve reserved
-                  your spot and will email you at{' '}
-                  <strong>{formData.email}</strong> when early access opens.
-                </p>
-                <p className={styles.successHint}>No spam just the invite.</p>
-              </div>
+              ) : (
+                <div className={styles.successCard} role="status">
+                  <h1 className={styles.successTitle}>Verify your email</h1>
+                  <p className={styles.successMessage}>
+                    We&apos;ve sent a verification code to{' '}
+                    <strong>{formData.email}</strong>.
+                  </p>
+                  {error && (
+                    <div className={styles.errorBanner}>
+                      {error}
+                    </div>
+                  )}
+                  <form onSubmit={handleVerifyOtp} className={styles.form}>
+                    <div className={styles.formGroup}>
+                      <input
+                        type="text"
+                        name="otpCode"
+                        className={`${styles.input} ${styles.otpInput}`}
+                        value={otpCode}
+                        onChange={(e) => setOtpCode(e.target.value)}
+                        placeholder="Enter 6-digit code"
+                        required
+                        maxLength={6}
+                        autoComplete="one-time-code"
+                      />
+                    </div>
+                    <button type="submit" className={styles.button} disabled={isVerifying || otpCode.length < 6}>
+                      <span className={styles.buttonSheen} aria-hidden="true" />
+                      {isVerifying ? 'Verifying...' : 'Verify Email'}
+                      <span className={styles.buttonArrow} aria-hidden="true">
+                        →
+                      </span>
+                    </button>
+                  </form>
+                </div>
+              )
             ) : (
               <>
                 <div className={`${styles.mobileBrand} ${styles.reveal} ${styles.delay1}`}>
@@ -323,9 +395,9 @@ export default function RegisterPage() {
                 </div>
 
                 <header className={`${styles.formHeader} ${styles.reveal} ${styles.delay2}`}>
-                  <h1 className={styles.pageTitle}>Join early access</h1>
+                  <h1 className={styles.pageTitle}>Create an account</h1>
                   <p className={styles.pageDescription}>
-                    Get in before everyone else.
+                    Start tracking your habits today.
                   </p>
                 </header>
 
@@ -474,14 +546,14 @@ export default function RegisterPage() {
 
                   <button type="submit" className={styles.button} disabled={isLoading}>
                     <span className={styles.buttonSheen} aria-hidden="true" />
-                    {isLoading ? 'Joining...' : 'Join the waitlist'}
+                    {isLoading ? 'Signing up...' : 'Sign up'}
                     <span className={styles.buttonArrow} aria-hidden="true">
                       →
                     </span>
                   </button>
 
                   <p className={styles.finePrint}>
-                    We&apos;ll only use your email for early access updates.
+                    By signing up, you agree to our Terms of Service and Privacy Policy.
                   </p>
                 </form>
               </>
