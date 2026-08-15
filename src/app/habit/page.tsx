@@ -1,17 +1,22 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, Suspense } from 'react';
 import { motion } from 'framer-motion';
-import { useParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
-export default function HabitDetailPage() {
-  const { id } = useParams();
+function HabitDetailContent() {
+  const searchParams = useSearchParams();
+  const id = searchParams.get('id');
   const [habit, setHabit] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    if (!id) {
+      setIsLoading(false);
+      return;
+    }
     fetch(`${API_URL}/habits/${id}?user_id=1`)
       .then(res => res.json())
       .then(data => {
@@ -35,7 +40,7 @@ export default function HabitDetailPage() {
           <button className="bg-slate-200 text-slate-700 px-4 py-2 rounded-xl font-medium hover:bg-slate-300">Edit Settings</button>
         </header>
 
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
           className="bg-white rounded-3xl p-8 shadow-sm border border-slate-100 flex gap-6 items-center"
         >
@@ -57,7 +62,7 @@ export default function HabitDetailPage() {
         </motion.div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
             className="bg-white p-6 rounded-3xl shadow-sm border border-slate-100"
           >
@@ -71,7 +76,7 @@ export default function HabitDetailPage() {
             )}
           </motion.div>
 
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
             className="bg-white p-6 rounded-3xl shadow-sm border border-slate-100"
           >
@@ -82,7 +87,7 @@ export default function HabitDetailPage() {
           </motion.div>
         </div>
 
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
           className="bg-white p-8 rounded-3xl shadow-sm border border-slate-100"
         >
@@ -103,5 +108,13 @@ export default function HabitDetailPage() {
         </motion.div>
       </div>
     </div>
+  );
+}
+
+export default function HabitDetailPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-slate-50 flex justify-center items-center">Loading...</div>}>
+      <HabitDetailContent />
+    </Suspense>
   );
 }
