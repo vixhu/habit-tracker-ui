@@ -1,25 +1,24 @@
-"use client";
+'use client';
 
-import { FormEvent, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import AuthCard from "@/components/AuthCard";
-import Button from "@/components/ui/Button";
-import ErrorNote from "@/components/ui/ErrorNote";
-import { api } from "@/lib/api";
+import { FormEvent, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import AuthFrame from '@/components/AuthFrame';
+import styles from '@/components/AuthFrame.module.css';
+import { api } from '@/lib/api';
 
 export default function VerifyPage() {
   const router = useRouter();
-  const [token, setToken] = useState("");
-  const [digits, setDigits] = useState(["", "", "", "", "", ""]);
+  const [token, setToken] = useState('');
+  const [otpCode, setOtpCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const inputs = useRef<Array<HTMLInputElement | null>>([]);
+  const [verified, setVerified] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     async function readToken() {
-      const value = new URLSearchParams(window.location.search).get("token") ?? "";
+      const value = new URLSearchParams(window.location.search).get('token') ?? '';
       if (!cancelled) setToken(value);
     }
     void readToken();
@@ -28,42 +27,27 @@ export default function VerifyPage() {
     };
   }, []);
 
-  function applyDigits(next: string[]) {
-    setDigits(next.slice(0, 6));
-  }
-
-  function onPaste(event: React.ClipboardEvent<HTMLInputElement>) {
-    const text = event.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
-    if (!text) return;
-    event.preventDefault();
-    const next = text.split("");
-    while (next.length < 6) next.push("");
-    applyDigits(next);
-    inputs.current[Math.min(text.length, 5)]?.focus();
-  }
-
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    const code = digits.join("");
     if (!token) {
-      setError("Open the verification link from your email so we have a token.");
+      setError('Open the verification link from your email so we have a token.');
       return;
     }
-    if (code.length !== 6) {
-      setError("Enter the 6-digit code");
+    if (otpCode.trim().length !== 6) {
+      setError('Enter the 6-digit code');
       return;
     }
     setPending(true);
     setError(null);
     try {
-      await api("/auth/verify-email", {
-        method: "POST",
+      await api('/auth/verify-email', {
+        method: 'POST',
         auth: false,
-        body: JSON.stringify({ token, otp_code: code }),
+        body: JSON.stringify({ token, otp_code: otpCode.trim() }),
       });
-      router.push("/login");
+      setVerified(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not verify");
+      setError(err instanceof Error ? err.message : 'Could not verify');
     } finally {
       setPending(false);
     }
@@ -72,60 +56,106 @@ export default function VerifyPage() {
   async function resend() {
     setError(null);
     setInfo(null);
+    if (!token) {
+      setError('Open the verification link from your email before resending.');
+      return;
+    }
     try {
-      const body = token ? { token } : { email: "" };
-      if (!token) {
-        setError("Open the verification link from your email before resending.");
-        return;
-      }
-      await api("/auth/resend-otp", { method: "POST", auth: false, body: JSON.stringify(body) });
-      setInfo("A new code is on its way.");
+      await api('/auth/resend-otp', {
+        method: 'POST',
+        auth: false,
+        body: JSON.stringify({ token }),
+      });
+      setInfo('A new code is on its way.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not resend");
+      setError(err instanceof Error ? err.message : 'Could not resend');
     }
   }
 
-  return (
-    <AuthCard title="Verify email" alternate={{ href: "/login", text: "Already verified?", label: "Sign in" }}>
-      <form onSubmit={onSubmit} className="grid gap-4">
-        <ErrorNote>{error}</ErrorNote>
-        {info ? <p className="text-[14px] text-text">{info}</p> : null}
-        <p className="text-[14px] text-text">Enter the 6-digit code from your email.</p>
-        <input type="hidden" value={token} readOnly />
-        <div className="flex gap-2">
-          {digits.map((digit, index) => (
-            <input
-              key={index}
-              ref={(node) => {
-                inputs.current[index] = node;
-              }}
-              inputMode="numeric"
-              autoComplete={index === 0 ? "one-time-code" : "off"}
-              aria-label={`Digit ${index + 1}`}
-              value={digit}
-              maxLength={1}
-              onPaste={onPaste}
-              onChange={(event) => {
-                const value = event.target.value.replace(/\D/g, "").slice(-1);
-                const next = [...digits];
-                next[index] = value;
-                applyDigits(next);
-                if (value) inputs.current[index + 1]?.focus();
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Backspace" && !digits[index]) inputs.current[index - 1]?.focus();
-              }}
-              className="h-11 w-11 border border-border text-center font-mono text-[14px]"
-            />
-          ))}
+  if (verified) {
+    return (
+      <AuthFrame title="Account ready" description="Your email has been verified. Welcome to habit tracker.">
+        <div className={styles.statusBlock} role="status">
+          <div className={styles.statusMark} aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </div>
+          <p className={styles.statusText}>Your email is verified. You can sign in now.</p>
+          <button type="button" className={styles.submit} onClick={() => router.push('/login')}>
+            Sign in
+          </button>
         </div>
-        <Button type="submit" disabled={pending} className="w-full">
-          {pending ? "Checking" : "Verify"}
-        </Button>
-        <Button type="button" variant="ghost" onClick={resend} className="w-full">
-          Resend code
-        </Button>
+      </AuthFrame>
+    );
+  }
+
+  return (
+    <AuthFrame
+      title="Verify your email"
+      description="Enter the 6-digit confirmation code we just sent you."
+      alternate={{ href: '/login', label: 'Sign in', text: 'Already verified?' }}
+    >
+      <form onSubmit={onSubmit} className={styles.form}>
+        {error && (
+          <div className={styles.alert} role="alert">
+            <svg className={styles.alertIcon} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <span>{error}</span>
+          </div>
+        )}
+
+        {info ? <p className={styles.sentTo}>{info}</p> : null}
+
+        <div className={styles.formGroup}>
+          <label htmlFor="otpCode" className={styles.label}>
+            Verification code
+          </label>
+          <input
+            type="text"
+            id="otpCode"
+            name="otpCode"
+            className={`${styles.field} ${styles.otp}`}
+            placeholder="000000"
+            value={otpCode}
+            onChange={(event) => setOtpCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+            onPaste={(event) => {
+              const text = event.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+              if (!text) return;
+              event.preventDefault();
+              setOtpCode(text);
+            }}
+            required
+            maxLength={6}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            autoFocus
+          />
+        </div>
+
+        <button type="submit" className={styles.submit} disabled={pending || otpCode.length < 6}>
+          {pending ? (
+            <>
+              <svg className={styles.spinner} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <circle cx="12" cy="12" r="10" strokeOpacity="0.25" />
+                <path d="M12 2a10 10 0 0 1 10 10" strokeLinecap="round" />
+              </svg>
+              <span>Verifying...</span>
+            </>
+          ) : (
+            'Confirm code'
+          )}
+        </button>
+
+        <p className={styles.finePrint}>
+          <button type="button" className={styles.alternateLink} onClick={() => void resend()}>
+            Resend code
+          </button>
+        </p>
       </form>
-    </AuthCard>
+    </AuthFrame>
   );
 }
