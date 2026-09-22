@@ -1,0 +1,53 @@
+import { getTimezone } from "./preferences";
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+export function todayISO(timeZone = getTimezone()): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const year = parts.find((part) => part.type === "year")?.value ?? "1970";
+  const month = parts.find((part) => part.type === "month")?.value ?? "01";
+  const day = parts.find((part) => part.type === "day")?.value ?? "01";
+  return `${year}-${month}-${day}`;
+}
+
+export function addDays(iso: string, amount: number): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  date.setUTCDate(date.getUTCDate() + amount);
+  return date.toISOString().slice(0, 10);
+}
+
+export function formatDisplayDate(iso: string): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return `${WEEKDAYS[date.getUTCDay()]}, ${day} ${MONTHS[month - 1]}`;
+}
+
+export function formatShortDate(iso: string): string {
+  const [, month, day] = iso.split("-").map(Number);
+  return `${day} ${MONTHS[month - 1]}`;
+}
+
+export function weekdayIndex(iso: string): number {
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+}
+
+export function monthGrid(anchorISO: string, weekStart: 0 | 1): { iso: string; inMonth: boolean }[] {
+  const [year, month] = anchorISO.split("-").map(Number);
+  const first = `${year}-${String(month).padStart(2, "0")}-01`;
+  const firstWeekday = weekdayIndex(first);
+  const leading = (firstWeekday - weekStart + 7) % 7;
+  const start = addDays(first, -leading);
+  const days = 42;
+  return Array.from({ length: days }, (_, index) => {
+    const iso = addDays(start, index);
+    return { iso, inMonth: Number(iso.slice(5, 7)) === month };
+  });
+}

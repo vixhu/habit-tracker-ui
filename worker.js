@@ -17,6 +17,21 @@ export default {
       
       // If not found, and it's a clean URL without an extension (like /register)
       // Next.js static export generates .html files, so we try appending .html
+      const habitEdit = url.pathname.match(/^\/habits\/\d+\/edit\/?$/);
+      const habitDetail = url.pathname.match(/^\/habits\/\d+\/?$/);
+      if ((habitEdit || habitDetail) && response.status === 404) {
+        const candidates = habitEdit
+          ? ["/habits/_/edit.html", "/habits/_/edit/index.html"]
+          : ["/habits/_.html", "/habits/_/index.html"];
+        for (const candidate of candidates) {
+          const rewritten = await env.ASSETS.fetch(new Request(new URL(candidate, url.origin), request));
+          if (rewritten.status === 200) {
+            response = rewritten;
+            break;
+          }
+        }
+      }
+
       if (response.status === 404 && !url.pathname.includes('.')) {
         let cleanPath = url.pathname;
         if (cleanPath.endsWith('/')) {
