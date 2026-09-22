@@ -9,6 +9,7 @@ import ErrorNote from "@/components/ui/ErrorNote";
 import { Input, Textarea } from "@/components/ui/Input";
 import Label from "@/components/ui/Label";
 import { api, asList } from "@/lib/api";
+import { todayISO } from "@/lib/dates";
 import {
   COLORS,
   FREQUENCY_TYPES,
@@ -112,7 +113,7 @@ function payload(state: FormState): FormState {
     quantity_unit: quantity ? state.quantity_unit : null,
     target_count: quantity ? 1 : Math.max(1, state.target_count || 1),
     journal_prompt: state.journal_prompt || null,
-    start_date: state.start_date || null,
+    start_date: state.start_date || todayISO(),
     end_date: state.end_date || null,
     reminder_time: state.reminder_enabled ? state.reminder_time : null,
   };
