@@ -100,7 +100,7 @@ export default function RoutinesPage() {
         {routines.map((routine) => {
           const count = parseHabitIds(routine.habit_ids).length;
           return (
-            <li key={routine.id} className="flex items-center justify-between border border-border p-4">
+            <li key={routine.id} className="flex items-center justify-between rounded-xl border border-[#e5e3df] bg-white p-4">
               <div>
                 <p className="text-[14px]">{routine.name}</p>
                 <p className="mt-1 font-mono text-[12px] text-text-muted">{count} habits</p>
@@ -122,14 +122,14 @@ export default function RoutinesPage() {
           );
         })}
       </ul>
-      <form onSubmit={onSubmit} className="mt-8 max-w-[560px] border border-border p-4">
-        <h2 className="text-[19px] tracking-[-0.48px]">{editing ? "Edit routine" : "New routine"}</h2>
+      <form onSubmit={onSubmit} className="mt-8 max-w-[560px] rounded-xl border border-[#e5e3df] bg-white p-5">
+        <h2 className="text-lg font-semibold">{editing ? "Edit routine" : "New routine"}</h2>
         <Label htmlFor="routine-name" className="mt-4">Name</Label>
         <Input id="routine-name" value={name} onChange={(event) => setName(event.target.value)} required />
         <p className="mb-2 mt-4 text-[14px]">Habits</p>
         <div className="grid gap-2">
           {habits.map((habit) => (
-            <label key={habit.id} className="flex min-h-11 items-center gap-2 border border-border px-3 text-[14px]">
+            <label key={habit.id} className="flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-[15px]">
               <input type="checkbox" checked={selected.includes(habit.id)} onChange={() => toggle(habit.id)} />
               {habit.name}
             </label>

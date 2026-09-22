@@ -11,6 +11,11 @@ const PATHS: Record<string, string> = {
   coffee: "M6 8h10v6a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4zM16 10h2a2 2 0 0 1 0 4h-2M8 4v2M12 4v2",
   heart: "M12 19s-7-4.4-7-9a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 4.6-7 9-7 9z",
   bed: "M3 18V8M21 18V12H3M7 12V9h4v3M3 18h18",
+  flame: "M12 2c-.5 2.5-2 4.5-4 6-2 1.5-3 3.5-3 6 0 4 3 7 7 7s7-3 7-7c0-3.5-2.5-6-4.5-8-.5 2-1.5 3-2.5 3 0-2 .5-4.5 0-7z",
+  target: "M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 6a4 4 0 1 0 4 4 4 4 0 0 0-4-4z",
+  zap: "M13 2L3 14h8l-1 8 11-12h-8l1-8z",
+  sparkles: "M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z",
+  clock: "M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 5v5l3.5 2",
 };
 
 export default function HabitMark({
@@ -28,7 +33,7 @@ export default function HabitMark({
     <span
       aria-hidden="true"
       className="inline-flex shrink-0 items-center justify-center border border-border"
-      style={{ width: size, height: size, background, borderRadius: 2, color: color || "#262626" }}
+      style={{ width: size, height: size, background, borderRadius: 8, color: color || "#262626" }}
     >
       <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
         <path d={PATHS[key]} />

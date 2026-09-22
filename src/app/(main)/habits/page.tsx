@@ -97,8 +97,8 @@ export default function HabitsPage() {
             key={item}
             type="button"
             onClick={() => setFilter(item)}
-            className={`min-h-11 border px-3 text-[14px] capitalize ${
-              filter === item ? "border-primary text-text" : "border-border text-text-muted"
+            className={`min-h-11 rounded-full border px-4 text-[15px] font-medium capitalize ${
+              filter === item ? "border-primary bg-primary text-white" : "border-[#f0f0f0] text-text"
             }`}
           >
             {item}
@@ -129,7 +129,7 @@ export default function HabitsPage() {
                 </span>
               </span>
             </a>
-            <span className="border border-border px-2 py-1 text-[12px] text-text-muted">
+            <span className="rounded-full border border-[#f0f0f0] px-3 py-1 text-[13px] text-text-muted">
               {habit.is_archived ? "archived" : habit.frequency_type}
             </span>
             <div className="relative">
@@ -137,7 +137,7 @@ export default function HabitsPage() {
                 More
               </button>
               {menuId === habit.id ? (
-                <div className="absolute right-0 z-10 w-36 border border-border bg-white">
+                <div className="absolute right-0 z-10 w-40 overflow-hidden rounded-xl border border-[#e5e3df] bg-white shadow-sm">
                   <a href={`/habits/${habit.id}/edit`} className="block min-h-11 px-3 py-3 text-[14px]">
                     Edit
                   </a>

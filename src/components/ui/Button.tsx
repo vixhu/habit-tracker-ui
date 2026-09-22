@@ -15,8 +15,8 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const classNameFor = (variant: keyof typeof variants, className?: string) =>
   [
-    "inline-flex items-center justify-center gap-2 border px-4 text-[14px] leading-none",
-    "min-h-10 rounded-[2px] transition-colors duration-150 max-md:min-h-11",
+    "inline-flex items-center justify-center gap-2 border px-5 text-[15px] font-medium leading-none",
+    "min-h-10 rounded-full transition-colors duration-150 max-md:min-h-11",
     "disabled:cursor-not-allowed disabled:opacity-50",
     variants[variant],
     className,

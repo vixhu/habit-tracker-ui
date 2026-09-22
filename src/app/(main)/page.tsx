@@ -189,7 +189,7 @@ export default function TodayPage() {
       {loading ? (
         <div className="mt-6 grid gap-3">
           {Array.from({ length: 4 }, (_, index) => (
-            <div key={index} className="h-11 rounded-[2px] bg-surface-2" />
+            <div key={index} className="h-11 rounded-lg bg-surface-2" />
           ))}
         </div>
       ) : null}
@@ -206,7 +206,7 @@ export default function TodayPage() {
                 key={key}
                 type="button"
                 onClick={() => void createTemplate(key as keyof typeof TEMPLATES)}
-                className="min-h-11 border border-border bg-white px-3 py-4 text-left"
+                className="min-h-11 rounded-xl border border-[#e5e3df] bg-white px-4 py-4 text-left"
               >
                 <span className="block text-[14px] text-text">{title}</span>
                 <span className="mt-1 block font-mono text-[12px] text-text-muted">{detail}</span>
@@ -224,7 +224,7 @@ export default function TodayPage() {
         ? data.slots.map((slot) => (
             <section key={slot.time_slot} className="mt-8">
               <div className="mb-2 flex items-baseline justify-between">
-                <h2 className="text-[19px] capitalize leading-[1.2] tracking-[-0.48px]">{slot.time_slot}</h2>
+                <h2 className="text-lg font-semibold capitalize">{slot.time_slot}</h2>
                 <span className="font-mono text-[12px] text-text-muted">{slot.habits.length}</span>
               </div>
               <Divider />
@@ -276,7 +276,7 @@ export default function TodayPage() {
           <textarea
             value={note}
             onChange={(event) => setNote(event.target.value)}
-            className="min-h-28 w-full rounded-[2px] border border-border p-3 text-[14px]"
+            className="min-h-28 w-full rounded-lg border border-border p-3 text-[14px]"
           />
           <div className="mt-4 flex justify-end gap-2">
             <Button

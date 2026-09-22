@@ -1,22 +1,22 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Google_Sans } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({
+const googleSans = Google_Sans({
   subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-google",
 });
 
 export const metadata: Metadata = {
-  title: "Habits",
-  description: "A light habit tracker for daily check-ins.",
+  title: "Habit Tracker",
+  description: "A minimal habit tracker to build and maintain routines that stick.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={inter.variable}>
-      <body>{children}</body>
+    <html lang="en" className={googleSans.variable}>
+      <body className={googleSans.className}>{children}</body>
     </html>
   );
 }

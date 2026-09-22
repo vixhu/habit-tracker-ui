@@ -137,7 +137,7 @@ export default function HabitDetail() {
         ))}
       </div>
       <section className="mt-8 overflow-x-auto">
-        <h2 className="mb-3 text-[19px] tracking-[-0.48px]">Last 16 weeks</h2>
+        <h2 className="mb-3 text-lg font-semibold">Last 16 weeks</h2>
         <div className="flex min-w-max gap-[3px]">
           {weeks.map((week, index) => (
             <div key={index} className="grid gap-[3px]">
@@ -160,7 +160,7 @@ export default function HabitDetail() {
       </section>
       {habit?.quantity_target ? (
         <section className="mt-8">
-          <h2 className="mb-3 text-[19px] tracking-[-0.48px]">30 days</h2>
+          <h2 className="mb-3 text-lg font-semibold">30 days</h2>
           <svg viewBox={`0 0 ${Math.max(quantity.length, 1) * 8} 80`} className="h-24 w-full" role="img" aria-label="Quantity">
             {quantity.map((point, index) => {
               const height = (point.value / maxQuantity) * 72;
@@ -170,7 +170,7 @@ export default function HabitDetail() {
         </section>
       ) : null}
       <section className="mt-8">
-        <h2 className="mb-3 text-[19px] tracking-[-0.48px]">Journal</h2>
+        <h2 className="mb-3 text-lg font-semibold">Journal</h2>
         {journals.length === 0 ? <p className="text-[14px] text-text-muted">No notes yet.</p> : null}
         {journals.map((row) => (
           <div key={row.id} className="border-b border-border py-3">
@@ -179,8 +179,8 @@ export default function HabitDetail() {
           </div>
         ))}
       </section>
-      <section className="mt-10 border border-border p-4">
-        <h2 className="text-[19px] tracking-[-0.48px]">Danger zone</h2>
+      <section className="mt-10 rounded-xl border border-[#e5e3df] p-5">
+        <h2 className="text-lg font-semibold">Danger zone</h2>
         <div className="mt-3 flex gap-2">
           <Button variant="ghost" onClick={() => setConfirming("archive")}>Archive</Button>
           <Button variant="danger" onClick={() => setConfirming("delete")}>Delete</Button>

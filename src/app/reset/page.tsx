@@ -2,11 +2,8 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import AuthCard from "@/components/AuthCard";
-import Button from "@/components/ui/Button";
-import ErrorNote from "@/components/ui/ErrorNote";
-import { Input } from "@/components/ui/Input";
-import Label from "@/components/ui/Label";
+import AuthFrame from "@/components/AuthFrame";
+import styles from "@/components/AuthFrame.module.css";
 import { api } from "@/lib/api";
 
 export default function ResetPage() {
@@ -14,6 +11,7 @@ export default function ResetPage() {
   const [token, setToken] = useState("");
   const [otp, setOtp] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -56,21 +54,60 @@ export default function ResetPage() {
   }
 
   return (
-    <AuthCard title="Reset password" alternate={{ href: "/login", text: "Back to", label: "Sign in" }}>
-      <form onSubmit={onSubmit} className="grid gap-4">
-        <ErrorNote>{error}</ErrorNote>
-        <div>
-          <Label htmlFor="otp">Code</Label>
-          <Input id="otp" inputMode="numeric" value={otp} onChange={(event) => setOtp(event.target.value)} required />
+    <AuthFrame
+      title="Reset password"
+      description="Enter the code from your email and choose a new password."
+      alternate={{ href: "/login", label: "Sign in", text: "Back to" }}
+    >
+      <form onSubmit={onSubmit} className={styles.form}>
+        {error && (
+          <div className={styles.alert} role="alert">
+            <span>{error}</span>
+          </div>
+        )}
+        <div className={styles.formGroup}>
+          <label htmlFor="otp" className={styles.label}>
+            Reset code
+          </label>
+          <input
+            id="otp"
+            inputMode="numeric"
+            className={`${styles.field} ${styles.otp}`}
+            placeholder="000000"
+            value={otp}
+            onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))}
+            required
+          />
         </div>
-        <div>
-          <Label htmlFor="password">New password</Label>
-          <Input id="password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+        <div className={styles.formGroup}>
+          <label htmlFor="password" className={styles.label}>
+            New password
+          </label>
+          <div className={styles.inputWrapper}>
+            <input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              className={`${styles.field} ${styles.fieldWithIcon}`}
+              placeholder="At least 8 characters"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+              autoComplete="new-password"
+            />
+            <button
+              type="button"
+              className={styles.toggleBtn}
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? "Hide" : "Show"}
+            </button>
+          </div>
         </div>
-        <Button type="submit" disabled={pending} className="w-full">
-          {pending ? "Saving" : "Save password"}
-        </Button>
+        <button type="submit" className={styles.submit} disabled={pending}>
+          {pending ? "Saving..." : "Save password"}
+        </button>
       </form>
-    </AuthCard>
+    </AuthFrame>
   );
 }

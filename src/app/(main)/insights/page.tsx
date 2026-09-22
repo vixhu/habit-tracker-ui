@@ -53,7 +53,7 @@ export default function InsightsPage() {
                 key={range}
                 type="button"
                 onClick={() => setDays(range)}
-                className={`min-h-11 border px-3 font-mono text-[12px] ${days === range ? "border-primary text-text" : "border-border text-text-muted"}`}
+                className={`min-h-11 rounded-full border px-4 font-medium text-[14px] ${days === range ? "border-primary bg-primary text-white" : "border-[#f0f0f0] text-text"}`}
               >
                 {range}
               </button>
@@ -73,14 +73,14 @@ export default function InsightsPage() {
               ["Best streak", summary.best_streak ?? 0],
               ["Mood avg", summary.mood_avg == null ? "—" : summary.mood_avg.toFixed(1)],
             ].map(([label, value]) => (
-              <div key={String(label)} className="border border-border p-4">
+              <div key={String(label)} className="rounded-xl border border-[#e5e3df] bg-white p-4">
                 <p className="font-mono text-[32px] leading-none tracking-[-0.8px]">{value}</p>
                 <p className="mt-2 text-[14px] text-text-muted">{label}</p>
               </div>
             ))}
           </div>
           <section className="mt-8">
-            <h2 className="mb-3 text-[19px] tracking-[-0.48px]">Daily completion</h2>
+            <h2 className="mb-3 text-lg font-semibold">Daily completion</h2>
             <div className="flex h-36 items-end gap-1">
               {daysRows.map((day, index) => {
                 const height = day.due > 0 ? Math.max((day.done / day.due) * 100, day.done > 0 ? 8 : 0) : 0;
@@ -98,7 +98,7 @@ export default function InsightsPage() {
             </div>
           </section>
           <section className="mt-8 overflow-x-auto">
-            <h2 className="mb-3 text-[19px] tracking-[-0.48px]">Habits</h2>
+            <h2 className="mb-3 text-lg font-semibold">Habits</h2>
             <table className="w-full border-collapse text-left">
               <thead>
                 <tr className="border-b border-border text-[14px] text-text-muted">
@@ -126,7 +126,7 @@ export default function InsightsPage() {
           </section>
           {moodPoints.length ? (
             <section className="mt-8">
-              <h2 className="mb-3 text-[19px] tracking-[-0.48px]">Mood and energy</h2>
+              <h2 className="mb-3 text-lg font-semibold">Mood and energy</h2>
               <svg viewBox={`0 0 ${Math.max(daysRows.length - 1, 1) * 16} 80`} className="h-24 w-full">
                 <polyline
                   fill="none"

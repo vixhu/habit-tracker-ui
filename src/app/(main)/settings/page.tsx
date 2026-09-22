@@ -3,33 +3,33 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
-import Divider from "@/components/ui/Divider";
-import ErrorNote from "@/components/ui/ErrorNote";
-import Label from "@/components/ui/Label";
 import PageHeader from "@/components/ui/PageHeader";
 import { api } from "@/lib/api";
 import { clearSession, getStoredEmail } from "@/lib/auth";
 import { getPreferences, savePreferences, timezoneOptions, type Preferences } from "@/lib/preferences";
 import type { Me } from "@/lib/types";
+import styles from "./settings.module.css";
 
 export default function SettingsPage() {
   const router = useRouter();
   const [email, setEmail] = useState("Unknown");
   const [prefs, setPrefs] = useState<Preferences>({ timezone: "Asia/Kolkata", weekStart: 1 });
-  const [error, setError] = useState<string | null>(null);
   const zones = timezoneOptions();
 
   useEffect(() => {
     let cancelled = false;
     async function run() {
-      if (cancelled) return;
-      setPrefs(getPreferences());
-      setEmail(getStoredEmail() || "Unknown");
+      const stored = getPreferences();
+      const knownEmail = getStoredEmail() || "Unknown";
+      if (!cancelled) {
+        setPrefs(stored);
+        setEmail(knownEmail);
+      }
       try {
         const me = await api<Me>("/auth/me");
-        if (!cancelled) setEmail(me.email || "Unknown");
+        if (!cancelled && me.email) setEmail(me.email);
       } catch {
-        /* email from login is enough until /auth/me is deployed */
+        /* the address saved at login is enough until /auth/me is deployed */
       }
     }
     void run();
@@ -47,63 +47,84 @@ export default function SettingsPage() {
     try {
       await api("/auth/logout", { method: "POST", auth: false });
     } catch {
-      /* local logout still clears the session */
+      /* clearing the session locally still signs the user out */
     }
     clearSession();
     router.replace("/login");
   }
 
+  const initial = email && email !== "Unknown" ? email.slice(0, 1).toUpperCase() : "H";
+
   return (
-    <div className="max-w-[560px]">
+    <div className={styles.page}>
       <PageHeader title="Settings" />
-      <ErrorNote>{error}</ErrorNote>
-      <section>
-        <h2 className="text-[19px] tracking-[-0.48px]">Account</h2>
-        <Divider className="my-3" />
-        <p className="text-[14px] text-text-muted">Email</p>
-        <p className="mt-1 text-[14px]">{email}</p>
-        <div className="mt-4">
+      <p className={styles.intro}>Your account, calendar, and how the app looks.</p>
+
+      <div className={styles.grid}>
+        <section className={`${styles.card} ${styles.account}`}>
+          <div className={styles.identity}>
+            <div className={styles.avatar} aria-hidden="true">{initial}</div>
+            <div>
+              <p className={styles.kicker}>Account</p>
+              <p className={styles.email}>{email}</p>
+              <p className={styles.hint}>Signed in on this device</p>
+            </div>
+          </div>
           <Button variant="ghost" onClick={() => void logout()}>Log out</Button>
-        </div>
-      </section>
-      <section className="mt-8">
-        <h2 className="text-[19px] tracking-[-0.48px]">Preferences</h2>
-        <Divider className="my-3" />
-        <Label htmlFor="timezone">Timezone</Label>
-        <select
-          id="timezone"
-          value={prefs.timezone}
-          onChange={(event) => update({ ...prefs, timezone: event.target.value })}
-          className="h-10 w-full rounded-[2px] border border-border bg-white px-3"
-        >
-          {zones.map((zone) => (
-            <option key={zone} value={zone}>{zone}</option>
-          ))}
-        </select>
-        <Label htmlFor="week" className="mt-4">Start of week</Label>
-        <select
-          id="week"
-          value={prefs.weekStart}
-          onChange={(event) => update({ ...prefs, weekStart: Number(event.target.value) === 0 ? 0 : 1 })}
-          className="h-10 w-full rounded-[2px] border border-border bg-white px-3"
-        >
-          <option value={1}>Monday</option>
-          <option value={0}>Sunday</option>
-        </select>
-      </section>
-      <section className="mt-8">
-        <h2 className="text-[19px] tracking-[-0.48px]">Appearance</h2>
-        <Divider className="my-3" />
-        <p className="text-[14px]">Light only. Dark mode not offered.</p>
-      </section>
-      <section className="mt-8">
-        <h2 className="text-[19px] tracking-[-0.48px]">Danger</h2>
-        <Divider className="my-3" />
-        <Button variant="ghost" disabled onClick={() => setError("Coming later")}>
-          Delete account
-        </Button>
-        <p className="mt-2 text-[14px] text-text-muted">Coming later</p>
-      </section>
+        </section>
+
+        <section className={styles.card}>
+          <h2 className={styles.heading}>Preferences</h2>
+          <p className={styles.copy}>Dates follow this timezone. Today uses it instead of UTC.</p>
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor="timezone">Timezone</label>
+            <select
+              id="timezone"
+              className={styles.select}
+              value={prefs.timezone}
+              onChange={(event) => update({ ...prefs, timezone: event.target.value })}
+            >
+              {zones.map((zone) => (
+                <option key={zone} value={zone}>{zone.replaceAll("_", " ")}</option>
+              ))}
+            </select>
+          </div>
+          <div className={styles.field}>
+            <span className={styles.label} id="week-label">Week starts</span>
+            <div className={styles.segment} role="group" aria-labelledby="week-label">
+              <button type="button" aria-pressed={prefs.weekStart === 1} onClick={() => update({ ...prefs, weekStart: 1 })}>
+                Monday
+              </button>
+              <button type="button" aria-pressed={prefs.weekStart === 0} onClick={() => update({ ...prefs, weekStart: 0 })}>
+                Sunday
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section className={styles.card}>
+          <h2 className={styles.heading}>Appearance</h2>
+          <p className={styles.copy}>A white canvas with a single orange accent.</p>
+          <div className={styles.swatch}>
+            <div className={styles.preview} aria-hidden="true">
+              <div className={styles.previewBar} />
+              <span className={styles.previewDot} />
+            </div>
+            <div>
+              <strong>Light</strong>
+              <span>Dark mode is not offered</span>
+            </div>
+          </div>
+        </section>
+
+        <section className={`${styles.card} ${styles.danger}`}>
+          <div>
+            <h2 className={styles.heading}>Delete account</h2>
+            <p className={styles.copy}>Coming later. Your habits stay until this is available.</p>
+          </div>
+          <Button variant="ghost" disabled>Delete account</Button>
+        </section>
+      </div>
     </div>
   );
 }

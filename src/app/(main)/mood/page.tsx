@@ -131,7 +131,7 @@ export default function MoodPage() {
                   key={cell.iso}
                   type="button"
                   onClick={() => choose(cell.iso)}
-                  className={`min-h-11 border px-1 py-1 text-left ${cell.iso === selected ? "border-primary" : "border-border"} ${cell.inMonth ? "" : "opacity-40"}`}
+                  className={`min-h-11 rounded-lg border px-1 py-1 text-left ${cell.iso === selected ? "border-primary bg-[#fff5f0]" : "border-border"} ${cell.inMonth ? "" : "opacity-40"}`}
                 >
                   <span className="block font-mono text-[12px]">{Number(cell.iso.slice(8))}</span>
                   <span className="mt-2 block h-[2px] w-full" style={{ background: log ? MOOD_COLORS[log.mood] : "#f0f0f0" }} />
@@ -140,7 +140,7 @@ export default function MoodPage() {
             })}
           </div>
         </div>
-        <aside className="border border-border p-4">
+        <aside className="rounded-xl border border-[#e5e3df] bg-white p-5">
           <p className="text-[14px] text-text-muted">30-day mood</p>
           <p className="mt-2 font-mono text-[32px] leading-none">{moodAvg == null ? "—" : moodAvg.toFixed(1)}</p>
           <p className="mt-4 text-[14px] text-text-muted">30-day energy</p>

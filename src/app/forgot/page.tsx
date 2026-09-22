@@ -1,11 +1,8 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import AuthCard from "@/components/AuthCard";
-import Button from "@/components/ui/Button";
-import ErrorNote from "@/components/ui/ErrorNote";
-import { Input } from "@/components/ui/Input";
-import Label from "@/components/ui/Label";
+import AuthFrame from "@/components/AuthFrame";
+import styles from "@/components/AuthFrame.module.css";
 import { api } from "@/lib/api";
 
 export default function ForgotPage() {
@@ -33,23 +30,40 @@ export default function ForgotPage() {
   }
 
   return (
-    <AuthCard title="Forgot password" alternate={{ href: "/login", text: "Remembered it?", label: "Sign in" }}>
+    <AuthFrame
+      title="Forgot password"
+      description="We will email you a code and a link to choose a new password."
+      alternate={{ href: "/login", label: "Sign in", text: "Remembered it?" }}
+    >
       {sent ? (
-        <p className="text-[14px] text-text">
-          Check your email. The reset link opens this site with your code.
-        </p>
+        <p className={styles.sentTo}>Check your email. The reset link opens this site with your code.</p>
       ) : (
-        <form onSubmit={onSubmit} className="grid gap-4">
-          <ErrorNote>{error}</ErrorNote>
-          <div>
-            <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+        <form onSubmit={onSubmit} className={styles.form}>
+          {error && (
+            <div className={styles.alert} role="alert">
+              <span>{error}</span>
+            </div>
+          )}
+          <div className={styles.formGroup}>
+            <label htmlFor="email" className={styles.label}>
+              Email address
+            </label>
+            <input
+              id="email"
+              type="email"
+              className={styles.field}
+              placeholder="name@example.com"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+              autoComplete="email"
+            />
           </div>
-          <Button type="submit" disabled={pending} className="w-full">
-            {pending ? "Sending" : "Send reset email"}
-          </Button>
+          <button type="submit" className={styles.submit} disabled={pending}>
+            {pending ? "Sending..." : "Send reset email"}
+          </button>
         </form>
       )}
-    </AuthCard>
+    </AuthFrame>
   );
 }

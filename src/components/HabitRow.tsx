@@ -65,7 +65,7 @@ export default function HabitRow({
               aria-label="Decrease"
               disabled={!interactive}
               onClick={() => onQuantity?.(Math.max(0, logged - 1))}
-              className="h-11 w-11 border border-border text-[14px]"
+              className="h-11 w-11 rounded-lg border border-border text-[16px]"
             >
               −
             </button>
@@ -75,7 +75,7 @@ export default function HabitRow({
               aria-label="Increase"
               disabled={!interactive}
               onClick={() => onQuantity?.(logged + 1)}
-              className="h-11 w-11 border border-border text-[14px]"
+              className="h-11 w-11 rounded-lg border border-border text-[16px]"
             >
               +
             </button>
@@ -94,7 +94,7 @@ export default function HabitRow({
               className={`block h-5 w-5 border ${
                 skipped ? "border-dashed border-text-muted bg-white" : done ? "border-primary bg-primary text-on-primary" : "border-border bg-white"
               }`}
-              style={{ borderRadius: 2 }}
+              style={{ borderRadius: 6 }}
             >
               {done ? (
                 <svg viewBox="0 0 20 20" className="h-full w-full" aria-hidden="true">
