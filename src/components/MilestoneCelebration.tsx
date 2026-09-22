@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import styles from './MilestoneCelebration.module.css';
 
 interface MilestoneEvent {
   id: string;
@@ -10,23 +11,46 @@ interface MilestoneEvent {
   icon?: string;
 }
 
-// In a real app, you'd trigger this via a global state manager or custom event
 export function triggerMilestone(event: Omit<MilestoneEvent, 'id'>) {
-  const customEvent = new CustomEvent('habit-milestone', { 
-    detail: { ...event, id: Math.random().toString(36).substring(7) } 
+  const customEvent = new CustomEvent('habit-milestone', {
+    detail: { ...event, id: Math.random().toString(36).substring(7) },
   });
   window.dispatchEvent(customEvent);
 }
 
+const CONFETTI = ['#5645d4', '#ff64c8', '#dd5b00', '#1aae39', '#f5d75e', '#2a9d99'];
+
+type ConfettiPiece = {
+  id: number;
+  x: number;
+  y: number;
+  rotation: number;
+  scale: number;
+  color: string;
+};
+
+function makeConfetti(): ConfettiPiece[] {
+  const width = typeof window !== 'undefined' ? window.innerWidth : 1000;
+  const height = typeof window !== 'undefined' ? window.innerHeight : 800;
+  return Array.from({ length: 50 }).map((_, i) => ({
+    id: i,
+    x: (Math.random() - 0.5) * width,
+    y: (Math.random() - 0.5) * height,
+    rotation: Math.random() * 360,
+    scale: Math.random() * 1.5 + 0.5,
+    color: CONFETTI[i % CONFETTI.length],
+  }));
+}
+
 export default function MilestoneCelebration() {
   const [activeMilestone, setActiveMilestone] = useState<MilestoneEvent | null>(null);
+  const [confettiPieces, setConfettiPieces] = useState<ConfettiPiece[]>([]);
 
   useEffect(() => {
     const handleMilestone = (e: Event) => {
       const customEvent = e as CustomEvent<MilestoneEvent>;
+      setConfettiPieces(makeConfetti());
       setActiveMilestone(customEvent.detail);
-      
-      // Auto dismiss after 5 seconds
       setTimeout(() => {
         setActiveMilestone(null);
       }, 5000);
@@ -36,60 +60,37 @@ export default function MilestoneCelebration() {
     return () => window.removeEventListener('habit-milestone', handleMilestone);
   }, []);
 
-  // Simple Confetti using Framer Motion
-  const confettiPieces = Array.from({ length: 50 }).map((_, i) => {
-    const width = typeof window !== 'undefined' ? window.innerWidth : 1000;
-    const height = typeof window !== 'undefined' ? window.innerHeight : 800;
-    return {
-      id: i,
-      x: (Math.random() - 0.5) * width,
-      y: (Math.random() - 0.5) * height,
-      rotation: Math.random() * 360,
-      scale: Math.random() * 1.5 + 0.5,
-      color: ['#3b82f6', '#8b5cf6', '#ec4899', '#10b981', '#f59e0b'][Math.floor(Math.random() * 5)]
-    };
-  });
-
   return (
     <AnimatePresence>
       {activeMilestone && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none overflow-hidden">
-          {/* Confetti Explosion */}
-          {confettiPieces.map(piece => (
+        <div className={styles.root}>
+          {confettiPieces.map((piece) => (
             <motion.div
               key={piece.id}
               initial={{ x: 0, y: 0, scale: 0, opacity: 1 }}
-              animate={{ 
-                x: piece.x, 
-                y: piece.y, 
-                scale: piece.scale, 
+              animate={{
+                x: piece.x,
+                y: piece.y,
+                scale: piece.scale,
                 rotate: piece.rotation,
-                opacity: 0 
+                opacity: 0,
               }}
-              transition={{ duration: 2, ease: "easeOut" }}
-              className="absolute w-3 h-3 rounded-sm"
+              transition={{ duration: 2, ease: 'easeOut' }}
+              className={styles.confetti}
               style={{ backgroundColor: piece.color }}
             />
           ))}
 
-          {/* Modal / Banner */}
           <motion.div
-            initial={{ scale: 0.5, opacity: 0, y: 50 }}
+            initial={{ scale: 0.96, opacity: 0, y: 16 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.8, opacity: 0, y: -50 }}
-            transition={{ type: "spring", bounce: 0.5 }}
-            className="bg-white rounded-3xl p-8 shadow-[0_20px_60px_rgba(0,0,0,0.15)] flex flex-col items-center text-center max-w-sm mx-4 border border-blue-100"
+            exit={{ scale: 0.98, opacity: 0, y: -12 }}
+            transition={{ duration: 0.2 }}
+            className={styles.card}
           >
-            <motion.div 
-              initial={{ scale: 0 }}
-              animate={{ scale: 1, rotate: [0, 10, -10, 0] }}
-              transition={{ delay: 0.2, type: "spring" }}
-              className="text-6xl mb-4"
-            >
-              {activeMilestone.icon || '🏆'}
-            </motion.div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">{activeMilestone.title}</h2>
-            <p className="text-gray-500 font-medium">{activeMilestone.message}</p>
+            <div className={styles.icon}>{activeMilestone.icon || '🏆'}</div>
+            <h2 className={styles.title}>{activeMilestone.title}</h2>
+            <p className={styles.message}>{activeMilestone.message}</p>
           </motion.div>
         </div>
       )}

@@ -1,154 +1,73 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
-import Link from 'next/link';
-import styles from './page.module.css';
+import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import AuthFrame from '@/components/AuthFrame';
+import styles from '@/components/AuthFrame.module.css';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
-
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function isValidEmail(value: string) {
   return EMAIL_PATTERN.test(value.trim());
 }
 
-function HintCheck() {
-  return (
-    <span className={styles.hintIcon} aria-hidden="true">
-      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-        <path
-          d="M2.4 6.2 4.7 8.5 9.6 3.5"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </span>
-  );
-}
-
-function HintCross() {
-  return (
-    <span className={styles.hintIcon} aria-hidden="true">
-      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-        <path
-          d="M3.2 3.2 8.8 8.8M8.8 3.2 3.2 8.8"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        />
-      </svg>
-    </span>
-  );
-}
-
-const HABITS = [
-  {
-    name: 'Morning walk',
-    schedule: 'Daily',
-    streak: 12,
-    days: [true, true, true, true, true, false, false], // 12-day streak ending Friday
-  },
-  {
-    name: 'Read 20 min',
-    schedule: 'Weekdays',
-    streak: 2,
-    days: [true, true, false, true, true, false, false], // Missed Wed, streak is Thu-Fri (2)
-  },
-  {
-    name: 'No screens after 10',
-    schedule: 'Daily',
-    streak: 3,
-    days: [true, false, true, true, true, false, false], // Missed Tue, streak is Wed-Fri (3)
-  },
-  {
-    name: 'Drink 2L water',
-    schedule: 'Daily',
-    streak: 21,
-    days: [true, true, true, true, true, false, false], // 21-day streak ending Friday
-  },
-] as const;
-
-function LogoMark() {
-  return (
-    <div className={styles.logoMark} aria-hidden="true">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/icon1.png"
-        alt=""
-        className={styles.logoIcon}
-        width={72}
-        height={72}
-      />
-    </div>
-  );
-}
-
 export default function RegisterPage() {
+  const router = useRouter();
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [token, setToken] = useState<string | null>(null);
-  const [devOtp, setDevOtp] = useState<string | null>(null);
   const [otpCode, setOtpCode] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
   const [isFullyVerified, setIsFullyVerified] = useState(false);
+  const [emailTaken, setEmailTaken] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
-  type EmailStatus = 'idle' | 'invalid' | 'taken';
-  const [emailStatus, setEmailStatus] = useState<EmailStatus>('idle');
-
-  useEffect(() => {
-    const email = formData.email.trim();
-    if (email.length === 0) {
-      setEmailStatus('idle');
-      return;
-    }
-    if (!isValidEmail(email)) {
-      setEmailStatus('invalid');
-      return;
-    }
-    setEmailStatus((current) => (current === 'invalid' ? 'idle' : current));
-  }, [formData.email]);
+  const trimmedEmail = formData.email.trim();
+  const emailStatus = emailTaken
+    ? 'taken'
+    : (submitted || trimmedEmail.length > 0) && !isValidEmail(trimmedEmail)
+      ? 'invalid'
+      : 'idle';
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setFormData({ ...formData, [e.target.name]: value });
     setError(null);
     if (e.target.name === 'email') {
-      setEmailStatus((current) => (current === 'taken' ? 'idle' : current));
+      setEmailTaken(false);
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSubmitted(true);
 
     const email = formData.email.trim();
     const password = formData.password;
 
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters');
+    if (!isValidEmail(email)) {
       return;
     }
 
-    if (!isValidEmail(email)) {
-      setEmailStatus('invalid');
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters');
       return;
     }
 
     setIsLoading(true);
 
     try {
-
-
       const response = await fetch(`${API_URL}/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: formData.email,
-          password: formData.password
+          email: formData.email.trim(),
+          password: formData.password,
         }),
       });
 
@@ -156,28 +75,23 @@ export default function RegisterPage() {
         const errorData = await response.json();
         const detail = String(errorData.detail ?? '');
         if (/email/i.test(detail) && /already|registered|exist/i.test(detail)) {
-          setEmailStatus('taken');
+          setEmailTaken(true);
           return;
         }
-        throw new Error(detail || 'Failed to sign up');
+        throw new Error(detail || 'Failed to create account');
       }
 
       const successData = await response.json();
       if (successData.token) {
         setToken(successData.token);
       }
-      if (successData.dev_otp_code) {
-        setDevOtp(successData.dev_otp_code);
-      }
       setIsSuccess(true);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Something went wrong');
     } finally {
       setIsLoading(false);
     }
   };
-
-
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -187,265 +101,240 @@ export default function RegisterPage() {
       const res = await fetch(`${API_URL}/auth/verify-email`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: token, otp_code: otpCode })
+        body: JSON.stringify({ token: token, otp_code: otpCode.trim() }),
       });
       if (!res.ok) {
         const errorData = await res.json();
-        throw new Error(errorData.detail || 'Invalid OTP');
+        throw new Error(errorData.detail || 'Invalid verification code');
       }
       setIsFullyVerified(true);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Something went wrong');
     } finally {
       setIsVerifying(false);
     }
   };
 
+  const name = formData.email.split('@')[0];
+
+  const frameInfo = isFullyVerified
+    ? {
+        title: 'Account ready',
+        description: 'Your email has been verified. Welcome to Habit Tracker.',
+      }
+    : isSuccess
+      ? {
+          title: 'Verify your email',
+          description: 'Enter the 6-digit confirmation code we just sent you.',
+        }
+      : {
+          title: 'Create an account',
+          description: 'Start building positive daily habits and routines.',
+        };
+
   return (
-    <div className={styles.page}>
-      <div className={styles.motionLayer} aria-hidden="true">
-        <span className={`${styles.orb} ${styles.orbA}`} />
-        <span className={`${styles.orb} ${styles.orbB}`} />
-        <span className={`${styles.orb} ${styles.orbC}`} />
-        <span className={styles.mesh} />
-      </div>
-
-      <div className={styles.shell}>
-        <aside className={styles.brandPanel}>
-          <div className={`${styles.brandTop} ${styles.reveal} ${styles.delay1}`}>
-            <LogoMark />
-            <span className={styles.brandName}>Blue</span>
+    <AuthFrame
+      title={frameInfo.title}
+      description={frameInfo.description}
+      alternate={
+        isFullyVerified
+          ? undefined
+          : { href: '/login', label: 'Sign in', text: 'Already have an account?' }
+      }
+    >
+      {isFullyVerified ? (
+        <div className={styles.statusBlock} role="status">
+          <div className={styles.statusMark} aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
           </div>
+          <p className={styles.statusText}>
+            Welcome aboard, <strong>{name}</strong>! Your space is ready.
+          </p>
+          <button
+            type="button"
+            className={styles.submit}
+            onClick={() => router.push('/dashboard')}
+          >
+            Go to Dashboard
+          </button>
+        </div>
+      ) : isSuccess ? (
+        <form onSubmit={handleVerifyOtp} className={styles.form}>
+          <p className={styles.sentTo}>
+            Code sent to <strong>{formData.email}</strong>
+          </p>
 
-          <div className={`${styles.brandCopy} ${styles.reveal} ${styles.delay2}`}>
-            <h2 className={styles.brandHeadline}>
-              A habit tracker built for people who play to win.
-            </h2>
-            <p className={styles.brandSubtext}>
-              Motivation fades. Systems don't. Build yours with Blue
-            </p>
-          </div>
-
-          <div className={`${styles.previewCard} ${styles.reveal} ${styles.delay3}`}>
-            <div className={styles.previewHeader}>
-              <span className={styles.previewLabel}>This week</span>
-              <span className={styles.previewStreak}>
-                <span className={styles.streakPulse} />
-                12-day streak
-              </span>
+          {error && (
+            <div className={styles.alert} role="alert">
+              <svg className={styles.alertIcon} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+              <span>{error}</span>
             </div>
-            <div className={styles.habitList}>
-              {HABITS.map((habit, rowIndex) => (
-                <div key={habit.name} className={styles.habitRow}>
-                  <div className={styles.habitInfo}>
-                    <span className={styles.habitName}>{habit.name}</span>
-                    <span className={styles.habitMeta}>
-                      {habit.schedule} &middot; 🔥 {habit.streak}
-                    </span>
-                  </div>
-                  <div className={styles.dots}>
-                    {habit.days.map((done, dayIndex) => (
-                      <span
-                        key={dayIndex}
-                        className={`${styles.dot} ${done ? styles.dotDone : ''}`}
-                        style={
-                          done
-                            ? {
-                              animationDelay: `${0.55 + rowIndex * 0.12 + dayIndex * 0.06}s`,
-                            }
-                            : undefined
-                        }
-                      />
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
+          )}
+
+          <div className={styles.formGroup}>
+            <label htmlFor="otpCode" className={styles.label}>
+              Verification code
+            </label>
+            <input
+              type="text"
+              id="otpCode"
+              name="otpCode"
+              className={`${styles.field} ${styles.otp}`}
+              placeholder="000000"
+              value={otpCode}
+              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+              required
+              maxLength={6}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              autoFocus
+            />
           </div>
 
-          <ul className={`${styles.perks} ${styles.reveal} ${styles.delay4}`}>
-            <li>Compete with your circle</li>
-            <li>Streaks with stakes</li>
-            <li>Built-in accountability</li>
-          </ul>
-        </aside>
-
-        <main className={styles.formPanel}>
-          <div className={styles.formInner}>
-            {isSuccess ? (
-              isFullyVerified ? (
-                <div className={styles.successCard} role="status">
-                  <div className={styles.successIcon} aria-hidden="true">
-                    <span className={styles.successBurst} />
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
-                      <path
-                        className={styles.successCheck}
-                        d="M5 12.5l4.5 4.5L19 7.5"
-                        stroke="currentColor"
-                        strokeWidth="2.2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </div>
-                  <h1 className={styles.successTitle}>Email verified</h1>
-                  <p className={styles.successMessage}>
-                    Awesome, <strong>{formData.email.split('@')[0]}</strong>! Your account is ready to go.
-                  </p>
-                  <button className={styles.button} onClick={() => window.location.href = '/dashboard'}>
-                    Go to Dashboard
-                  </button>
-                </div>
-              ) : (
-                <div className={styles.successCard} role="status">
-                  <h1 className={styles.successTitle}>Verify your email</h1>
-                  <p className={styles.successMessage}>
-                    We&apos;ve sent a verification code to{' '}
-                    <strong>{formData.email}</strong>.
-                  </p>
-                  {error && (
-                    <div className={styles.errorBanner}>
-                      {error}
-                    </div>
-                  )}
-                  <form onSubmit={handleVerifyOtp} className={styles.form}>
-                    <div className={styles.formGroup}>
-                      <input
-                        type="text"
-                        name="otpCode"
-                        className={`${styles.input} ${styles.otpInput}`}
-                        value={otpCode}
-                        onChange={(e) => setOtpCode(e.target.value)}
-                        placeholder="Enter 6-digit code"
-                        required
-                        maxLength={6}
-                        autoComplete="one-time-code"
-                      />
-                    </div>
-                    <button type="submit" className={styles.button} disabled={isVerifying || otpCode.length < 6}>
-                      <span className={styles.buttonSheen} aria-hidden="true" />
-                      {isVerifying ? 'Verifying...' : 'Verify Email'}
-                      <span className={styles.buttonArrow} aria-hidden="true">
-                        →
-                      </span>
-                    </button>
-                  </form>
-                </div>
-              )
-            ) : (
+          <button
+            type="submit"
+            className={styles.submit}
+            disabled={isVerifying || otpCode.length < 6}
+          >
+            {isVerifying ? (
               <>
-                <div className={`${styles.mobileBrand} ${styles.reveal} ${styles.delay1}`}>
-                  <LogoMark />
-                  <span className={styles.brandName}>Blue</span>
-                </div>
-
-                <header className={`${styles.formHeader} ${styles.reveal} ${styles.delay2}`}>
-                  <h1 className={styles.pageTitle}>Create an account</h1>
-                  <p className={styles.pageDescription}>
-                    Start tracking your habits today.
-                  </p>
-                </header>
-
-                {error && (
-                  <div className={`${styles.reveal} ${styles.delay3}`} style={{ color: '#ff6b6b', marginBottom: '16px', fontSize: '14px', background: 'rgba(255, 107, 107, 0.1)', padding: '12px', borderRadius: '8px', border: '1px solid rgba(255, 107, 107, 0.2)' }}>
-                    {error}
-                  </div>
-                )}
-
-                <form
-                  onSubmit={handleSubmit}
-                  className={`${styles.form} ${styles.reveal} ${styles.delay3}`}
-                  noValidate
-                >
-
-
-                  <div className={styles.formGroup}>
-                    <label htmlFor="email" className={styles.label}>
-                      Email
-                    </label>
-                    <input
-                      type="email"
-                      id="email"
-                      name="email"
-                      className={`${styles.input} ${emailStatus === 'invalid' || emailStatus === 'taken'
-                          ? styles.inputTaken
-                          : ''
-                        }`}
-                      value={formData.email}
-                      onChange={handleChange}
-                      required
-                      placeholder="vichu@gmail.com"
-                      autoComplete="email"
-                      inputMode="email"
-                      aria-invalid={
-                        emailStatus === 'invalid' || emailStatus === 'taken'
-                      }
-                      aria-describedby={
-                        emailStatus === 'invalid' || emailStatus === 'taken'
-                          ? 'email-status'
-                          : undefined
-                      }
-                    />
-                    {emailStatus === 'invalid' && (
-                      <p
-                        id="email-status"
-                        className={`${styles.usernameHint} ${styles.usernameHintTaken}`}
-                        role="status"
-                      >
-                        <HintCross />
-                        <span>Enter a valid email, like <strong>you@example.com</strong></span>
-                      </p>
-                    )}
-                    {emailStatus === 'taken' && (
-                      <p
-                        id="email-status"
-                        className={`${styles.usernameHint} ${styles.usernameHintTaken}`}
-                        role="status"
-                      >
-                        <HintCross />
-                        <span>Email already registered</span>
-                      </p>
-                    )}
-                  </div>
-
-                  <div className={styles.formGroup}>
-                    <label htmlFor="password" className={styles.label}>
-                      Password
-                    </label>
-                    <input
-                      type="password"
-                      id="password"
-                      name="password"
-                      className={styles.input}
-                      value={formData.password}
-                      onChange={handleChange}
-                      required
-                      placeholder="••••••••"
-                      autoComplete="new-password"
-                    />
-                  </div>
-
-                  <button type="submit" className={styles.button} disabled={isLoading}>
-                    <span className={styles.buttonSheen} aria-hidden="true" />
-                    {isLoading ? 'Signing up...' : 'Sign up'}
-                    <span className={styles.buttonArrow} aria-hidden="true">
-                      →
-                    </span>
-                  </button>
-
-                  <p className={styles.finePrint}>
-                    By signing up, you agree to our Terms of Service and Privacy Policy.
-                  </p>
-                  
-                  <p className={styles.finePrint} style={{ textAlign: 'center', marginTop: '16px' }}>
-                    Already have an account? <Link href="/login" style={{ color: '#2563eb', fontWeight: 600, textDecoration: 'none' }}>Log in</Link>
-                  </p>
-                </form>
+                <svg className={styles.spinner} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <circle cx="12" cy="12" r="10" strokeOpacity="0.25" />
+                  <path d="M12 2a10 10 0 0 1 10 10" strokeLinecap="round" />
+                </svg>
+                <span>Verifying...</span>
               </>
+            ) : (
+              'Confirm code'
+            )}
+          </button>
+        </form>
+      ) : (
+        <form onSubmit={handleSubmit} className={styles.form} noValidate>
+          {error && (
+            <div className={styles.alert} role="alert">
+              <svg className={styles.alertIcon} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+              <span>{error}</span>
+            </div>
+          )}
+
+          <div className={styles.formGroup}>
+            <label htmlFor="email" className={styles.label}>
+              Email address
+            </label>
+            <div className={styles.inputWrapper}>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                placeholder="name@example.com"
+                className={`${styles.field} ${
+                  emailStatus === 'invalid' || emailStatus === 'taken' ? styles.fieldError : ''
+                }`}
+                value={formData.email}
+                onChange={handleChange}
+                required
+                autoComplete="email"
+                inputMode="email"
+                autoCapitalize="none"
+                spellCheck="false"
+                aria-invalid={emailStatus === 'invalid' || emailStatus === 'taken'}
+                aria-describedby={
+                  emailStatus === 'invalid' || emailStatus === 'taken' ? 'email-status' : undefined
+                }
+              />
+            </div>
+            {emailStatus === 'invalid' && (
+              <p id="email-status" className={styles.hint} role="status">
+                <svg className={styles.hintIcon} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="12" />
+                  <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                <span>Please enter a valid email address</span>
+              </p>
+            )}
+            {emailStatus === 'taken' && (
+              <p id="email-status" className={styles.hint} role="status">
+                <svg className={styles.hintIcon} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="12" />
+                  <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                <span>This email is already registered. Try signing in.</span>
+              </p>
             )}
           </div>
-        </main>
-      </div>
-    </div>
+
+          <div className={styles.formGroup}>
+            <div className={styles.labelRow}>
+              <label htmlFor="password" className={styles.label}>
+                Password
+              </label>
+            </div>
+            <div className={styles.inputWrapper}>
+              <input
+                type={showPassword ? 'text' : 'password'}
+                id="password"
+                name="password"
+                placeholder="At least 8 characters"
+                className={`${styles.field} ${styles.fieldWithIcon}`}
+                value={formData.password}
+                onChange={handleChange}
+                required
+                autoComplete="new-password"
+              />
+              <button
+                type="button"
+                className={styles.toggleBtn}
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                tabIndex={-1}
+              >
+                {showPassword ? (
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                    <line x1="1" y1="1" x2="23" y2="23" />
+                  </svg>
+                ) : (
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                )}
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" className={styles.submit} disabled={isLoading}>
+            {isLoading ? (
+              <>
+                <svg className={styles.spinner} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <circle cx="12" cy="12" r="10" strokeOpacity="0.25" />
+                  <path d="M12 2a10 10 0 0 1 10 10" strokeLinecap="round" />
+                </svg>
+                <span>Creating account...</span>
+              </>
+            ) : (
+              'Create account'
+            )}
+          </button>
+
+          <p className={styles.finePrint}>
+            By signing up, you agree to our Terms of Service &amp; Privacy Policy.
+          </p>
+        </form>
+      )}
+    </AuthFrame>
   );
 }
