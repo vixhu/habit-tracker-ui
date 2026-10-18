@@ -32,7 +32,14 @@ export default function HabitRings() {
     const ctx = cv?.getContext("2d");
     if (!root || !cv || !num || !capA || !capB || !ctx) return;
 
-    const cs = getComputedStyle(root);
+    const panel: HTMLElement = root;
+    const canvas: HTMLCanvasElement = cv;
+    const context: CanvasRenderingContext2D = ctx;
+    const dayCount: HTMLElement = num;
+    const labelA: HTMLElement = capA;
+    const labelB: HTMLElement = capB;
+
+    const cs = getComputedStyle(panel);
     let W = 0;
     let H = 0;
     let R = 1;
@@ -101,7 +108,7 @@ export default function HabitRings() {
     };
 
     function trace(i: number, sweep: number) {
-      ctx.beginPath();
+      context.beginPath();
       const steps = Math.max(2, Math.ceil(100 * sweep));
       let x = cx;
       let y = cy;
@@ -110,22 +117,22 @@ export default function HabitRings() {
         const radius = rad(i, angle);
         x = cx + radius * Math.cos(angle);
         y = cy + radius * Math.sin(angle);
-        if (s) ctx.lineTo(x, y);
-        else ctx.moveTo(x, y);
+        if (s) context.lineTo(x, y);
+        else context.moveTo(x, y);
       }
       return [x, y];
     }
 
     function style(i: number, alpha: number) {
       if (i % 7 === 0) {
-        ctx.strokeStyle = color(theme.acc, 0.95 * alpha);
-        ctx.lineWidth = 2.2;
+        context.strokeStyle = color(theme.acc, 0.95 * alpha);
+        context.lineWidth = 2.2;
       } else if (miss[i]) {
-        ctx.strokeStyle = color(theme.ring, 0.22 * alpha);
-        ctx.lineWidth = 1.25;
+        context.strokeStyle = color(theme.ring, 0.22 * alpha);
+        context.lineWidth = 1.25;
       } else {
-        ctx.strokeStyle = color(theme.ring, 0.7 * alpha);
-        ctx.lineWidth = 1.45;
+        context.strokeStyle = color(theme.ring, 0.7 * alpha);
+        context.lineWidth = 1.45;
       }
     }
 
@@ -136,7 +143,7 @@ export default function HabitRings() {
         loopId = id;
       }
       t %= LOOP;
-      ctx.clearRect(0, 0, W, H);
+      context.clearRect(0, 0, W, H);
       const cur = clamp((t - T0) / DAY / DAYS) * DAYS;
       const full = Math.floor(cur);
       const fade = 1 - eo((t - HOLD) / 1.2);
@@ -150,66 +157,66 @@ export default function HabitRings() {
       cy = H / 2;
       if (day !== shown) {
         shown = day;
-        num.textContent = String(day);
+        dayCount.textContent = String(day);
       }
 
       const edge = outerR;
       const radius = Math.max(12, edge * 1.15);
       if (!Number.isFinite(cx) || !Number.isFinite(cy) || !Number.isFinite(radius) || R < 8) return;
-      const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+      const glow = context.createRadialGradient(cx, cy, 0, cx, cy, radius);
       glow.addColorStop(0, color(theme.glow, 0.85 * fade));
       glow.addColorStop(1, color(theme.glow, 0));
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, W, H);
+      context.fillStyle = glow;
+      context.fillRect(0, 0, W, H);
 
-      ctx.lineCap = "round";
+      context.lineCap = "round";
       for (let i = 1; i <= full; i++) {
         style(i, fade);
         trace(i, 1);
-        ctx.stroke();
+        context.stroke();
       }
 
       if (cur < DAYS && cur > full) {
         const i = full + 1;
         style(i, fade);
         const point = trace(i, cur - full);
-        ctx.stroke();
-        ctx.save();
-        ctx.shadowColor = color(theme.acc, 0.8);
-        ctx.shadowBlur = 14;
-        ctx.fillStyle = color(theme.acc, fade);
-        ctx.beginPath();
-        ctx.arc(point[0], point[1], 3.4, 0, TAU);
-        ctx.fill();
-        ctx.restore();
+        context.stroke();
+        context.save();
+        context.shadowColor = color(theme.acc, 0.8);
+        context.shadowBlur = 14;
+        context.fillStyle = color(theme.acc, fade);
+        context.beginPath();
+        context.arc(point[0], point[1], 3.4, 0, TAU);
+        context.fill();
+        context.restore();
       }
 
-      ctx.fillStyle = color(theme.acc, fade);
-      ctx.beginPath();
-      ctx.arc(cx, cy, 3.6 + 0.8 * Math.sin(t * 4) * (cur < 3 ? 1 : 0), 0, TAU);
-      ctx.fill();
+      context.fillStyle = color(theme.acc, fade);
+      context.beginPath();
+      context.arc(cx, cy, 3.6 + 0.8 * Math.sin(t * 4) * (cur < 3 ? 1 : 0), 0, TAU);
+      context.fill();
 
       const latest = [...LABELS].reverse().find((label) => cur >= label.d);
       if (latest && latest.a !== shownLabel) {
         shownLabel = latest.a;
-        capA.textContent = latest.a;
-        capB.textContent = latest.b;
+        labelA.textContent = latest.a;
+        labelB.textContent = latest.b;
       }
-      capA.style.opacity = String(fade);
-      capB.style.opacity = String(fade);
+      labelA.style.opacity = String(fade);
+      labelB.style.opacity = String(fade);
     }
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     function resize() {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      W = cv.clientWidth;
-      H = cv.clientHeight;
+      W = canvas.clientWidth;
+      H = canvas.clientHeight;
       if (W < 2 || H < 2) return;
-      cv.width = W * dpr;
-      cv.height = H * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      inset = parseFloat(getComputedStyle(root).getPropertyValue("--hb-inset")) || 72;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      inset = parseFloat(getComputedStyle(panel).getPropertyValue("--hb-inset")) || 72;
       fit = Math.max(72, Math.min((H - 8) / 2, (W - inset - 12) / 2));
       R = fit;
       cx = inset + fit * 0.72;
@@ -219,8 +226,8 @@ export default function HabitRings() {
 
     readTheme();
     const observer = new ResizeObserver(resize);
-    observer.observe(cv);
-    observer.observe(root);
+    observer.observe(canvas);
+    observer.observe(panel);
     resize();
 
     let stop = false;
@@ -230,7 +237,7 @@ export default function HabitRings() {
       view = new IntersectionObserver((entries) => {
         visible = entries[0].isIntersecting;
       });
-      view.observe(cv);
+      view.observe(canvas);
       const start = performance.now();
       const loop = (now: number) => {
         if (stop) return;
