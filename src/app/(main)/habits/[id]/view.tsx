@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import HabitMark from "@/components/HabitMark";
 import Modal from "@/components/Modal";
 import Button from "@/components/ui/Button";
-import Card from "@/components/ui/Card";
 import ErrorNote from "@/components/ui/ErrorNote";
+import GlassPanel from "@/components/ui/GlassPanel";
 import PageHeader from "@/components/ui/PageHeader";
+import SectionLabel from "@/components/ui/SectionLabel";
 import { api } from "@/lib/api";
 import { addDays, todayISO } from "@/lib/dates";
 import { formatRate } from "@/lib/habits";
@@ -15,10 +16,10 @@ import { getPreferences } from "@/lib/preferences";
 import type { Completion, HabitAnalytics } from "@/lib/types";
 
 const COLORS: Record<string, string> = {
-  none: "#f0f0f0",
-  skipped: "#d4d4d4",
-  partial: "#ffc2a8",
-  done: "#ff5e1f",
+  none: "#e6e1d4",
+  skipped: "#d3cfc3",
+  partial: "#a39e92",
+  done: "#e8501a",
 };
 
 export default function HabitDetail() {
@@ -115,6 +116,7 @@ export default function HabitDetail() {
     <div>
       <PageHeader
         title={habit?.name || "Habit"}
+        description="A single habit, across the recent weeks."
         aside={
           <div className="flex items-center gap-3">
             <HabitMark name={habit?.icon} color={habit?.color} />
@@ -123,21 +125,30 @@ export default function HabitDetail() {
         }
       />
       <ErrorNote>{error}</ErrorNote>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <GlassPanel
+        title="This habit"
+        rows={[
+          { label: "Current streak", value: `${analytics?.current_streak ?? 0} days` },
+          { label: "Best streak", value: `${analytics?.best_streak ?? 0} days` },
+          { label: "30-day rate", value: formatRate(analytics?.rate_30) },
+        ]}
+      />
+      <SectionLabel>Streaks</SectionLabel>
+      <div className="grid grid-cols-2 border-l border-t border-border lg:grid-cols-4">
         {[
-          ["Current streak", analytics?.current_streak ?? 0],
-          ["Best streak", analytics?.best_streak ?? 0],
-          ["30-day rate", formatRate(analytics?.rate_30)],
-          ["Completions", completions.filter((row) => row.status === "done").length],
-        ].map(([label, value]) => (
-          <Card key={String(label)} className="p-4">
-            <p className="font-mono text-[32px] leading-none tracking-[-0.8px]">{value ?? 0}</p>
-            <p className="mt-2 text-[14px] text-text-muted">{label}</p>
-          </Card>
+          ["Current streak", analytics?.current_streak ?? 0, true],
+          ["Best streak", analytics?.best_streak ?? 0, true],
+          ["30-day rate", formatRate(analytics?.rate_30), false],
+          ["Completions", completions.filter((row) => row.status === "done").length, false],
+        ].map(([label, value, highlight]) => (
+          <div key={String(label)} className="border-b border-r border-border bg-surface p-4">
+            <p className={`text-[32px] font-normal leading-none tracking-[-0.02em] ${highlight ? "text-accent" : ""}`}>{value ?? 0}</p>
+            <p className="mt-2 text-[12px] text-text-muted">{label}</p>
+          </div>
         ))}
       </div>
       <section className="mt-8 overflow-x-auto">
-        <h2 className="mb-3 text-lg font-semibold">Last 16 weeks</h2>
+        <SectionLabel>Last 16 weeks</SectionLabel>
         <div className="flex min-w-max gap-[3px]">
           {weeks.map((week, index) => (
             <div key={index} className="grid gap-[3px]">
@@ -160,17 +171,17 @@ export default function HabitDetail() {
       </section>
       {habit?.quantity_target ? (
         <section className="mt-8">
-          <h2 className="mb-3 text-lg font-semibold">30 days</h2>
+          <SectionLabel>30 days</SectionLabel>
           <svg viewBox={`0 0 ${Math.max(quantity.length, 1) * 8} 80`} className="h-24 w-full" role="img" aria-label="Quantity">
             {quantity.map((point, index) => {
               const height = (point.value / maxQuantity) * 72;
-              return <rect key={point.date} x={index * 8} y={76 - height} width={5} height={height} fill="#ff5e1f" />;
+              return <rect key={point.date} x={index * 8} y={76 - height} width={5} height={height} fill="#111111" />;
             })}
           </svg>
         </section>
       ) : null}
       <section className="mt-8">
-        <h2 className="mb-3 text-lg font-semibold">Journal</h2>
+        <SectionLabel>Journal</SectionLabel>
         {journals.length === 0 ? <p className="text-[14px] text-text-muted">No notes yet.</p> : null}
         {journals.map((row) => (
           <div key={row.id} className="border-b border-border py-3">
@@ -179,8 +190,8 @@ export default function HabitDetail() {
           </div>
         ))}
       </section>
-      <section className="mt-10 rounded-xl border border-[#e5e3df] p-5">
-        <h2 className="text-lg font-semibold">Danger zone</h2>
+      <section className="mt-10 rounded-[2px] border border-border p-5">
+        <SectionLabel>Danger zone</SectionLabel>
         <div className="mt-3 flex gap-2">
           <Button variant="ghost" onClick={() => setConfirming("archive")}>Archive</Button>
           <Button variant="danger" onClick={() => setConfirming("delete")}>Delete</Button>

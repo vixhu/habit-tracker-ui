@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
+import GlassPanel from "@/components/ui/GlassPanel";
 import PageHeader from "@/components/ui/PageHeader";
 import { api } from "@/lib/api";
 import { clearSession, getStoredEmail } from "@/lib/auth";
@@ -57,8 +58,15 @@ export default function SettingsPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader title="Settings" />
-      <p className={styles.intro}>Your account, calendar, and how the app looks.</p>
+      <PageHeader title="Settings." description="Account, calendar, and how the app looks." />
+      <GlassPanel
+        title="This device"
+        rows={[
+          { label: "Signed in", value: email === "Unknown" ? "—" : email },
+          { label: "Timezone", value: prefs.timezone },
+          { label: "Week starts", value: prefs.weekStart === 0 ? "Sunday" : "Monday" },
+        ]}
+      />
 
       <div className={styles.grid}>
         <section className={`${styles.card} ${styles.account}`}>
@@ -104,7 +112,7 @@ export default function SettingsPage() {
 
         <section className={styles.card}>
           <h2 className={styles.heading}>Appearance</h2>
-          <p className={styles.copy}>A white canvas with a single orange accent.</p>
+          <p className={styles.copy}>Warm paper and black type.</p>
           <div className={styles.swatch}>
             <div className={styles.preview} aria-hidden="true">
               <div className={styles.previewBar} />

@@ -5,16 +5,43 @@ import HabitRow from "@/components/HabitRow";
 import Modal from "@/components/Modal";
 import MoodControls from "@/components/MoodControls";
 import Button from "@/components/ui/Button";
-import Divider from "@/components/ui/Divider";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorNote from "@/components/ui/ErrorNote";
+import GlassCard from "@/components/ui/GlassCard";
 import PageHeader from "@/components/ui/PageHeader";
+import SectionLabel from "@/components/ui/SectionLabel";
+import StatCell from "@/components/ui/StatCell";
+import WeekGrid, { type WeekCell } from "@/components/ui/WeekGrid";
 import { api, asList } from "@/lib/api";
-import { formatDisplayDate, todayISO } from "@/lib/dates";
-import { TEMPLATES } from "@/lib/habits";
-import type { Habit, MoodLog, Routine, TodayHabit, TodayResponse } from "@/lib/types";
+import { getDisplayName, getStoredEmail } from "@/lib/auth";
+import { addDays, todayISO, weekdayIndex } from "@/lib/dates";
+import { formatRate, TEMPLATES } from "@/lib/habits";
+import type { DashboardSummary, Habit, Me, MoodLog, Routine, TodayHabit, TodayResponse } from "@/lib/types";
 
 const pendingIds = new Set<number>();
+const WEEK_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+function mondayOf(iso: string) {
+  const index = weekdayIndex(iso);
+  const offset = index === 0 ? -6 : 1 - index;
+  return addDays(iso, offset);
+}
+
+function cellStatus(habit: TodayHabit | undefined, iso: string, today: string): WeekCell {
+  if (!habit) return "off";
+  const completion = habit.today_completion;
+  const done = completion?.status === "done" || (completion?.status === "partial" && habit.progress.done_count > 0);
+  if (done) return "done";
+  if (iso > today) return "upcoming";
+  if (iso < today) return "missed";
+  return "open";
+}
+
+function greeting(hour: number) {
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
 
 function patchHabit(data: TodayResponse, habitId: number, completion: TodayHabit["today_completion"], quantity = 0): TodayResponse {
   return {
@@ -50,6 +77,9 @@ export default function TodayPage() {
   const [loading, setLoading] = useState(true);
   const [noteFor, setNoteFor] = useState<TodayHabit | null>(null);
   const [note, setNote] = useState("");
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [who, setWho] = useState("there");
+  const [weekRows, setWeekRows] = useState<{ id: number; name: string; cells: WeekCell[] }[]>([]);
 
   const load = useCallback(async () => {
     setError(null);
@@ -64,6 +94,46 @@ export default function TodayPage() {
       const names: Record<number, string> = {};
       for (const routine of asList(routinePayload)) names[routine.id] = routine.name;
       setRoutines(names);
+      const savedName = getDisplayName();
+      const emailName = getStoredEmail()?.split("@")[0];
+      if (savedName) setWho(savedName);
+      else if (emailName) setWho(emailName);
+      try {
+        const me = await api<Me>("/auth/me");
+        if (!savedName && me.username) setWho(me.username);
+      } catch {
+        /* email prefix is enough when the profile call is unavailable */
+      }
+      try {
+        setSummary(await api<DashboardSummary>("/dashboard/summary?days=7"));
+      } catch {
+        setSummary(null);
+      }
+      const start = mondayOf(date);
+      const isos = Array.from({ length: 7 }, (_, index) => addDays(start, index));
+      const days = await Promise.all(
+        isos.map(async (iso) => {
+          if (iso === date) return today;
+          try {
+            return await api<TodayResponse>(`/habits/today?date=${iso}`);
+          } catch {
+            return null;
+          }
+        }),
+      );
+      const maps = days.map((payload) => {
+        const map = new Map<number, TodayHabit>();
+        payload?.slots.forEach((slot) => slot.habits.forEach((habit) => map.set(habit.id, habit)));
+        return map;
+      });
+      const listed = today.slots.flatMap((slot) => slot.habits);
+      setWeekRows(
+        listed.map((habit) => ({
+          id: habit.id,
+          name: habit.name,
+          cells: maps.map((map, index) => cellStatus(map.get(habit.id), isos[index], date)),
+        })),
+      );
       try {
         const moodLog = await api<MoodLog>(`/mood/${date}`);
         setMood(moodLog.mood);
@@ -160,43 +230,45 @@ export default function TodayPage() {
   }
 
   const totals = data?.totals;
-  const ratio = totals && totals.due > 0 ? Math.min(totals.done / totals.due, 1) : 0;
+  const due = totals?.due ?? 0;
+  const percent = due > 0 ? Math.round(((totals?.done ?? 0) / due) * 100) : 0;
+  const listed = data?.slots.flatMap((slot) => slot.habits) ?? [];
+  const nextHabit = listed.find((habit) => {
+    const status = habit.today_completion?.status;
+    return status !== "done" && status !== "skipped";
+  });
+  const streakById = new Map((summary?.habits ?? []).map((habit) => [habit.id, habit.streak]));
+  const hello = greeting(new Date().getHours());
+  const [shownPercent, setShownPercent] = useState(0);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setShownPercent(percent));
+    return () => cancelAnimationFrame(frame);
+  }, [percent]);
 
   return (
-    <div>
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-10">
+      <div>
       <PageHeader
-        title={formatDisplayDate(date)}
-        aside={
-          <div className="min-w-[140px]">
-            <p className="mb-2 text-right font-mono text-[12px] text-text-muted">
-              {totals ? `${totals.done} / ${totals.due} done` : "—"}
-            </p>
-            <div className="h-1 bg-surface-2">
-              <div className="h-1 bg-primary" style={{ width: `${ratio * 100}%` }} />
-            </div>
-          </div>
-        }
+        title={`${hello}, ${who}.`}
+        description={`${due} habits today. Keep your streak going.`}
       />
-      <div className="mb-8">
-        <MoodControls
-          mood={mood}
-          energy={energy}
-          onMood={(value) => void saveMood(value, energy)}
-          onEnergy={(value) => void saveMood(mood, value)}
-        />
-      </div>
       <ErrorNote>{error}</ErrorNote>
       {loading ? (
         <div className="mt-6 grid gap-3">
           {Array.from({ length: 4 }, (_, index) => (
-            <div key={index} className="h-11 rounded-lg bg-surface-2" />
+            <div key={index} className="h-11 rounded-[2px] bg-surface-2" />
           ))}
         </div>
       ) : null}
       {!loading && habitCount === 0 ? (
         <div className="mt-6">
-          <EmptyState heading="Start with one habit" body="Pick a template. You can edit it later." />
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <EmptyState
+            heading="No habits yet"
+            body="A short list is enough to begin."
+            action={<Button href="/habits/new">Add your first habit</Button>}
+          />
+          <div className="mt-4 grid grid-cols-1 border-l border-t border-border sm:grid-cols-2">
             {[
               ["water", "Drink water", "8 glasses, daily"],
               ["read", "Read", "20 pages, evening"],
@@ -206,10 +278,10 @@ export default function TodayPage() {
                 key={key}
                 type="button"
                 onClick={() => void createTemplate(key as keyof typeof TEMPLATES)}
-                className="min-h-11 rounded-xl border border-[#e5e3df] bg-white px-4 py-4 text-left"
+                className="min-h-[120px] border-b border-r border-border bg-surface px-4 py-4 text-left"
               >
                 <span className="block text-[14px] text-text">{title}</span>
-                <span className="mt-1 block font-mono text-[12px] text-text-muted">{detail}</span>
+                <span className="mt-1 block text-[12px] text-text-muted">{detail}</span>
               </button>
             ))}
           </div>
@@ -220,21 +292,19 @@ export default function TodayPage() {
           <EmptyState heading="Nothing due today" action={<Button href="/habits/new">Add a habit</Button>} />
         </div>
       ) : null}
-      {!loading && data
-        ? data.slots.map((slot) => (
-            <section key={slot.time_slot} className="mt-8">
-              <div className="mb-2 flex items-baseline justify-between">
-                <h2 className="text-lg font-semibold capitalize">{slot.time_slot}</h2>
-                <span className="font-mono text-[12px] text-text-muted">{slot.habits.length}</span>
-              </div>
-              <Divider />
-              {slot.habits.map((habit) => (
-                <div key={habit.id}>
-                  <HabitRow
-                    habit={habit}
-                    routineName={habit.routine_name || (habit.routine_id ? routines[habit.routine_id] : null)}
-                    error={rowErrors[habit.id]}
-                    onToggle={() => {
+      {!loading && listed.length > 0 ? (
+        <section className="mt-2">
+          <SectionLabel>Today</SectionLabel>
+          <div className="border-l border-t border-border">
+            {listed.map((habit, index) => (
+              <div key={habit.id} className="border-b border-r border-border bg-surface transition-colors hover:border-text">
+                <HabitRow
+                  habit={habit}
+                  index={index}
+                  streak={streakById.get(habit.id) ?? null}
+                  routineName={habit.routine_name || (habit.routine_id ? routines[habit.routine_id] : null)}
+                  error={rowErrors[habit.id]}
+                  onToggle={() => {
                       if (habit.today_completion) {
                         void writeCompletion(habit, null);
                         return;
@@ -265,18 +335,58 @@ export default function TodayPage() {
                       setNoteFor(habit);
                     }}
                   />
-                  <Divider />
                 </div>
               ))}
-            </section>
-          ))
-        : null}
+          </div>
+        </section>
+      ) : null}
+      {!loading && weekRows.length > 0 ? (
+        <section className="mt-10">
+          <SectionLabel>This week</SectionLabel>
+          <WeekGrid days={WEEK_LABELS.map((label) => ({ label }))} rows={weekRows} />
+        </section>
+      ) : null}
+      {!loading && summary ? (
+        <section className="mt-10">
+          <SectionLabel>Streaks</SectionLabel>
+          <div className="grid grid-cols-2 border-l border-t border-border lg:grid-cols-4">
+            <StatCell label="Current streak" value={`${summary.current_streak ?? 0} days`} accent />
+            <StatCell label="Longest streak" value={`${summary.best_streak ?? 0} days`} accent />
+            <StatCell label="Completion rate" value={formatRate(summary.completion_rate)} />
+            <StatCell label="Habits tracked" value={String(summary.habits.length)} />
+          </div>
+        </section>
+      ) : null}
+      <div className="mt-10">
+        <SectionLabel>Mood</SectionLabel>
+        <MoodControls
+          mood={mood}
+          energy={energy}
+          onMood={(value) => void saveMood(value, energy)}
+          onEnergy={(value) => void saveMood(mood, value)}
+        />
+      </div>
+      </div>
+      <GlassCard title="Today's progress">
+        <p className="text-[32px] font-normal leading-none tracking-[-0.02em]">{percent}%</p>
+        <div className="mt-3 h-0.5 bg-surface-2">
+          <div className="progress-fill" style={{ width: `${shownPercent}%` }} />
+        </div>
+        <p className="mt-4 text-[13px] text-text-muted">
+          {nextHabit ? `Next habit due: ${nextHabit.name}` : "Nothing else due today."}
+        </p>
+        <div className="mt-4 border-t border-border pt-4">
+          <Button href="/insights" className="w-full text-on-primary!">
+            Review week
+          </Button>
+        </div>
+      </GlassCard>
       {noteFor ? (
         <Modal title={noteFor.journal_prompt || "Note"} onClose={() => setNoteFor(null)}>
           <textarea
             value={note}
             onChange={(event) => setNote(event.target.value)}
-            className="min-h-28 w-full rounded-lg border border-border p-3 text-[14px]"
+            className="min-h-28 w-full rounded-[2px] border border-border p-3 text-[14px]"
           />
           <div className="mt-4 flex justify-end gap-2">
             <Button

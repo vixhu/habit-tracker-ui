@@ -1,6 +1,7 @@
 const ACCESS_KEY = "habits_access_token";
 const REFRESH_KEY = "habits_refresh_token";
 const EMAIL_KEY = "habits_user_email";
+const NAME_KEY = "habits_display_name";
 
 let memoryAccess: string | null = null;
 let memoryRefresh: string | null = null;
@@ -26,6 +27,16 @@ export function getStoredEmail(): string | null {
   return read(EMAIL_KEY);
 }
 
+export function getDisplayName(): string | null {
+  return read(NAME_KEY);
+}
+
+export function setDisplayName(name: string) {
+  if (typeof window === "undefined") return;
+  const trimmed = name.trim();
+  if (trimmed) localStorage.setItem(NAME_KEY, trimmed);
+}
+
 export function setSession(access: string, refresh?: string | null, email?: string | null) {
   memoryAccess = access;
   if (typeof window === "undefined") return;
@@ -44,4 +55,5 @@ export function clearSession() {
   localStorage.removeItem(ACCESS_KEY);
   localStorage.removeItem(REFRESH_KEY);
   localStorage.removeItem(EMAIL_KEY);
+  localStorage.removeItem(NAME_KEY);
 }

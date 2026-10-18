@@ -4,9 +4,11 @@ import { FormEvent, useEffect, useState } from "react";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorNote from "@/components/ui/ErrorNote";
+import GlassPanel from "@/components/ui/GlassPanel";
 import { Input } from "@/components/ui/Input";
 import Label from "@/components/ui/Label";
 import PageHeader from "@/components/ui/PageHeader";
+import SectionLabel from "@/components/ui/SectionLabel";
 import { api, asList } from "@/lib/api";
 import { parseHabitIds } from "@/lib/habits";
 import type { Habit, Routine } from "@/lib/types";
@@ -92,20 +94,29 @@ export default function RoutinesPage() {
 
   return (
     <div>
-      <PageHeader title="Routines" />
+      <PageHeader title="Routines." description="Groups of habits you do together." />
+      <GlassPanel
+        title="Your groups"
+        rows={[
+          { label: "Routines", value: String(routines.length) },
+          { label: "Habits available", value: String(habits.length) },
+          { label: "Editing", value: editing ? "Yes" : "No" },
+        ]}
+      />
+      <SectionLabel>Routines</SectionLabel>
       <ErrorNote>{error}</ErrorNote>
       {loading ? <div className="h-11 bg-surface-2" /> : null}
       {!loading && routines.length === 0 ? <EmptyState heading="No routines yet" body="Group habits into Morning, Gym, or Shutdown." /> : null}
-      <ul className="mt-4 grid gap-3">
+      <ul className="grid grid-cols-1 border-l border-t border-border sm:grid-cols-2 lg:grid-cols-3">
         {routines.map((routine) => {
           const count = parseHabitIds(routine.habit_ids).length;
           return (
-            <li key={routine.id} className="flex items-center justify-between rounded-xl border border-[#e5e3df] bg-white p-4">
+            <li key={routine.id} className="flex min-h-[140px] flex-col justify-between border-b border-r border-border bg-surface p-4">
               <div>
                 <p className="text-[14px]">{routine.name}</p>
-                <p className="mt-1 font-mono text-[12px] text-text-muted">{count} habits</p>
+                <p className="mt-1 text-[12px] text-text-muted">{count} habits</p>
               </div>
-              <div className="flex gap-2">
+              <div className="mt-4 flex gap-2">
                 <Button
                   variant="ghost"
                   onClick={() => {
@@ -122,14 +133,14 @@ export default function RoutinesPage() {
           );
         })}
       </ul>
-      <form onSubmit={onSubmit} className="mt-8 max-w-[560px] rounded-xl border border-[#e5e3df] bg-white p-5">
+      <form onSubmit={onSubmit} className="mt-8 max-w-[560px] rounded-[2px] border border-border bg-surface p-5">
         <h2 className="text-lg font-semibold">{editing ? "Edit routine" : "New routine"}</h2>
         <Label htmlFor="routine-name" className="mt-4">Name</Label>
         <Input id="routine-name" value={name} onChange={(event) => setName(event.target.value)} required />
         <p className="mb-2 mt-4 text-[14px]">Habits</p>
         <div className="grid gap-2">
           {habits.map((habit) => (
-            <label key={habit.id} className="flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-[15px]">
+            <label key={habit.id} className="flex min-h-11 items-center gap-2 rounded-[2px] border border-border px-3 text-[15px]">
               <input type="checkbox" checked={selected.includes(habit.id)} onChange={() => toggle(habit.id)} />
               {habit.name}
             </label>

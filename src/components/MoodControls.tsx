@@ -24,8 +24,8 @@ export default function MoodControls({
                 type="button"
                 aria-pressed={selected}
                 onClick={() => onMood(level)}
-                className={`h-11 w-11 rounded-lg border text-[15px] ${
-                  selected ? "border-primary bg-primary text-on-primary" : "border-border bg-white text-text"
+                className={`h-11 w-11 rounded-[2px] border text-[15px] ${
+                  selected ? "border-primary bg-primary text-on-primary" : "border-border bg-surface text-text"
                 }`}
               >
                 {level}
@@ -46,7 +46,7 @@ export default function MoodControls({
                 aria-label={`Energy ${level}`}
                 aria-pressed={energy === level}
                 onClick={() => onEnergy(level)}
-                className="flex h-11 w-11 items-end justify-center rounded-lg border border-border bg-white p-1"
+                className="flex h-11 w-11 items-end justify-center rounded-[2px] border border-border bg-surface p-1"
               >
                 <span
                   className={`block w-full ${selected ? "bg-primary" : "bg-surface-2"}`}

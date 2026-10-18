@@ -13,7 +13,7 @@ export default function AuthCard({
 }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-bg px-4 py-10">
-      <Card className="w-full max-w-[420px] bg-white p-6">
+      <Card className="w-full max-w-[420px] bg-surface p-6">
         <h1 className="mb-6 text-[32px] font-medium leading-none tracking-[-0.8px]">{title}</h1>
         {children}
         {alternate ? (

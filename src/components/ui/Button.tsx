@@ -2,9 +2,9 @@ import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 const variants = {
-  primary: "border-transparent bg-primary text-on-primary hover:bg-accent-hover",
+  primary: "border-primary bg-primary text-on-primary hover:bg-accent-hover",
   ghost: "border-border bg-transparent text-text hover:bg-surface-2",
-  danger: "border-transparent bg-text text-on-primary hover:bg-text",
+  danger: "border-border bg-transparent text-text hover:bg-surface-2",
 };
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -15,8 +15,8 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const classNameFor = (variant: keyof typeof variants, className?: string) =>
   [
-    "inline-flex items-center justify-center gap-2 border px-5 text-[15px] font-medium leading-none",
-    "min-h-10 rounded-full transition-colors duration-150 max-md:min-h-11",
+    "inline-flex h-11 items-center justify-center gap-2 border px-5 text-[15px] font-medium leading-none",
+    "rounded-[2px] transition-colors duration-150",
     "disabled:cursor-not-allowed disabled:opacity-50",
     variants[variant],
     className,

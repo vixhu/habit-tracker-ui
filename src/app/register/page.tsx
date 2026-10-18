@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import AuthFrame from '@/components/AuthFrame';
-import styles from '@/components/AuthFrame.module.css';
+import AuthSplit, { SocialButtons } from '@/components/AuthSplit';
+import styles from '@/components/AuthSplit.module.css';
 import { api } from '@/lib/api';
+import { setDisplayName } from '@/lib/auth';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -18,7 +20,7 @@ export default function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [formData, setFormData] = useState({ email: '', password: '' });
+  const [formData, setFormData] = useState({ name: '', email: '', password: '' });
   const [token, setToken] = useState<string | null>(null);
   const [otpCode, setOtpCode] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
@@ -50,6 +52,11 @@ export default function RegisterPage() {
     const email = formData.email.trim();
     const password = formData.password;
 
+    if (!formData.name.trim()) {
+      setError('Name is required');
+      return;
+    }
+
     if (!isValidEmail(email)) return;
 
     if (password.length < 8 || password.length > 128) {
@@ -66,6 +73,7 @@ export default function RegisterPage() {
         body: JSON.stringify({ email, password }),
       });
       if (successData.token) setToken(successData.token);
+      setDisplayName(formData.name);
       setIsSuccess(true);
     } catch (err: unknown) {
       const detail = err instanceof Error ? err.message : 'Something went wrong';
@@ -101,33 +109,28 @@ export default function RegisterPage() {
     }
   };
 
-  const name = formData.email.split('@')[0];
+  const name = formData.name.trim() || formData.email.split('@')[0];
 
   const frameInfo = isFullyVerified
     ? {
-        title: 'Account ready',
+        eyebrow: 'Ready',
+        title: 'Account ready.',
         description: 'Your email has been verified. Welcome to habit tracker.',
       }
     : isSuccess
       ? {
-          title: 'Verify your email',
+          eyebrow: 'Verify',
+          title: 'Check your email.',
           description: 'Enter the 6-digit confirmation code we just sent you.',
         }
       : {
-          title: 'Create an account',
+          eyebrow: '',
+          title: 'Better days.',
           description: 'Start building positive daily habits and routines.',
         };
 
   return (
-    <AuthFrame
-      title={frameInfo.title}
-      description={frameInfo.description}
-      alternate={
-        isFullyVerified
-          ? undefined
-          : { href: '/login', label: 'Sign in', text: 'Already have an account?' }
-      }
-    >
+    <AuthSplit eyebrow={frameInfo.eyebrow} title={frameInfo.title} description={frameInfo.description}>
       {isFullyVerified ? (
         <div className={styles.statusBlock} role="status">
           <div className={styles.statusMark} aria-hidden="true">
@@ -141,6 +144,9 @@ export default function RegisterPage() {
           <button type="button" className={styles.submit} onClick={() => router.push('/login')}>
             Sign in
           </button>
+          <div className={styles.links}>
+            <Link href="/login">Already have an account?</Link>
+          </div>
         </div>
       ) : isSuccess ? (
         <form onSubmit={handleVerifyOtp} className={styles.form}>
@@ -195,6 +201,7 @@ export default function RegisterPage() {
         </form>
       ) : (
         <form onSubmit={handleSubmit} className={styles.form} noValidate>
+          <SocialButtons />
           {error && (
             <div className={styles.alert} role="alert">
               <svg className={styles.alertIcon} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -205,6 +212,25 @@ export default function RegisterPage() {
               <span>{error}</span>
             </div>
           )}
+
+          <div className={styles.formGroup}>
+            <label htmlFor="name" className={styles.label}>
+              Name
+            </label>
+            <div className={styles.inputWrapper}>
+              <input
+                type="text"
+                id="name"
+                name="name"
+                placeholder="Your name"
+                className={styles.field}
+                value={formData.name}
+                onChange={handleChange}
+                required
+                autoComplete="name"
+              />
+            </div>
+          </div>
 
           <div className={styles.formGroup}>
             <label htmlFor="email" className={styles.label}>
@@ -311,8 +337,11 @@ export default function RegisterPage() {
           <p className={styles.finePrint}>
             By signing up, you agree to our Terms of Service &amp; Privacy Policy.
           </p>
+          <div className={styles.links}>
+            <Link href="/login">Already have an account?</Link>
+          </div>
         </form>
       )}
-    </AuthFrame>
+    </AuthSplit>
   );
 }

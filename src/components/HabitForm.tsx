@@ -302,10 +302,10 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
                   key={tpl.key}
                   type="button"
                   onClick={() => applyTemplate(tpl)}
-                  className={`flex flex-col items-start rounded-xl border p-3 text-left ${
+                  className={`flex flex-col items-start rounded-[2px] border p-3 text-left ${
                     active
-                      ? "border-primary bg-white shadow-sm ring-2 ring-primary/20"
-                      : "border-border bg-white/80 hover:border-border hover:bg-white"
+                      ? "border-primary bg-surface ring-2 ring-primary/20"
+                      : "border-border bg-surface hover:border-border hover:bg-surface"
                   }`}
                 >
                   <div className="flex w-full items-center justify-between">
@@ -333,7 +333,7 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
           <ErrorNote>{error}</ErrorNote>
 
           {/* Section 1: Habit Identity */}
-          <div className="rounded-2xl border border-border bg-white p-6 shadow-sm">
+          <div className="rounded-[2px] border border-border bg-surface p-6">
             <h2 className="text-base font-semibold text-text">Name</h2>
 
             <div className="mt-5 space-y-4">
@@ -379,16 +379,16 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
                         type="button"
                         aria-label={`Select color ${color}`}
                         onClick={() => update("color", color)}
-                        className="relative flex h-10 w-10 items-center justify-center rounded-md"
+                        className="relative flex h-10 w-10 items-center justify-center rounded-[2px]"
                         style={{
                           background: color,
-                          boxShadow: isSelected ? `0 0 0 3px #ffffff, 0 0 0 5px ${color}` : undefined,
+                          boxShadow: isSelected ? `0 0 0 3px #efece4, 0 0 0 5px ${color}` : undefined,
                         }}
                       >
                         {isSelected ? (
                           <svg
                             viewBox="0 0 20 20"
-                            className="h-4 w-4 text-white drop-shadow"
+                            className="h-4 w-4 text-on-primary"
                             fill="none"
                             stroke="currentColor"
                             strokeWidth="2.5"
@@ -414,10 +414,10 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
                         type="button"
                         aria-label={icon}
                         onClick={() => update("icon", icon)}
-                        className={`flex h-11 w-11 items-center justify-center rounded-md border ${
+                        className={`flex h-11 w-11 items-center justify-center rounded-[2px] border ${
                           isSelected
-                            ? "border-primary bg-primary/10 shadow-sm ring-2 ring-primary/30"
-                            : "border-border bg-white hover:border-border hover:bg-surface-2"
+                            ? "border-primary bg-primary/10 ring-2 ring-primary/30"
+                            : "border-border bg-surface hover:border-border hover:bg-surface-2"
                         }`}
                       >
                         <HabitMark name={icon} color={state.color} size={28} />
@@ -430,7 +430,7 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
           </div>
 
           {/* Section 2: Cadence & Schedule */}
-          <div className="rounded-2xl border border-border bg-white p-6 shadow-sm">
+          <div className="rounded-[2px] border border-border bg-surface p-6">
             <h2 className="text-base font-semibold text-text">Schedule</h2>
 
             <div className="mt-5 space-y-5">
@@ -445,10 +445,10 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
                         key={item.id}
                         type="button"
                         onClick={() => update("frequency_type", item.id)}
-                        className={`flex flex-col items-start rounded-xl border p-3 text-left transition-all hover:border-primary/50 ${
+                        className={`flex flex-col items-start rounded-[2px] border p-3 text-left transition-all hover:border-primary/50 ${
                           isSelected
-                            ? "border-primary bg-[#fff5f0] ring-2 ring-primary/20"
-                            : "border-border bg-white"
+                            ? "border-primary bg-bg ring-2 ring-primary/20"
+                            : "border-border bg-surface"
                         }`}
                       >
                         <span className="text-sm font-semibold text-text">{item.label}</span>
@@ -461,7 +461,7 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
 
               {/* Sub-options for weekly or times per week */}
               {state.frequency_type === "weekly" || state.frequency_type === "times_per_week" ? (
-                <div className="rounded-xl border border-border/70 bg-surface p-4">
+                <div className="rounded-[2px] border border-border/70 bg-surface p-4">
                   <div className="flex items-center justify-between">
                     <div>
                       <Label htmlFor="frequency_value">Target repetitions per week</Label>
@@ -473,10 +473,10 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
                           key={count}
                           type="button"
                           onClick={() => update("frequency_value", count)}
-                          className={`h-8 w-8 rounded-md border text-xs font-bold transition ${
+                          className={`h-8 w-8 rounded-[2px] border text-xs font-bold transition ${
                             state.frequency_value === count
-                              ? "border-primary bg-primary text-white"
-                              : "border-border bg-white text-text hover:bg-surface-2"
+                              ? "border-primary bg-primary text-on-primary"
+                              : "border-border bg-surface text-text hover:bg-surface-2"
                           }`}
                         >
                           {count}×
@@ -498,7 +498,7 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
 
               {/* Sub-options for custom days */}
               {state.frequency_type === "custom_days" ? (
-                <div className="rounded-xl border border-border/70 bg-surface p-4">
+                <div className="rounded-[2px] border border-border/70 bg-surface p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <div>
                       <Label>Active Days of the Week</Label>
@@ -508,21 +508,21 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
                       <button
                         type="button"
                         onClick={setAllDays}
-                        className="rounded-md border border-border bg-white px-2 py-1 text-[11px] font-medium text-text hover:bg-surface-2"
+                        className="rounded-[2px] border border-border bg-surface px-2 py-1 text-[11px] font-medium text-text hover:bg-surface-2"
                       >
                         All (7)
                       </button>
                       <button
                         type="button"
                         onClick={setWeekdays}
-                        className="rounded-md border border-border bg-white px-2 py-1 text-[11px] font-medium text-text hover:bg-surface-2"
+                        className="rounded-[2px] border border-border bg-surface px-2 py-1 text-[11px] font-medium text-text hover:bg-surface-2"
                       >
                         Weekdays
                       </button>
                       <button
                         type="button"
                         onClick={setWeekends}
-                        className="rounded-md border border-border bg-white px-2 py-1 text-[11px] font-medium text-text hover:bg-surface-2"
+                        className="rounded-[2px] border border-border bg-surface px-2 py-1 text-[11px] font-medium text-text hover:bg-surface-2"
                       >
                         Weekends
                       </button>
@@ -541,10 +541,10 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
                               selected ? current.filter((day) => day !== item.num) : [...current, item.num].sort(),
                             )
                           }
-                          className={`flex aspect-square flex-col items-center justify-center rounded-md border ${
+                          className={`flex aspect-square flex-col items-center justify-center rounded-[2px] border ${
                             selected
-                              ? "border-primary bg-primary text-white shadow-sm"
-                              : "border-border bg-white text-text hover:bg-surface-2"
+                              ? "border-primary bg-primary text-on-primary"
+                              : "border-border bg-surface text-text hover:bg-surface-2"
                           }`}
                         >
                           <span className="text-[11px] font-bold">{item.short}</span>
@@ -568,10 +568,10 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
                         key={slot}
                         type="button"
                         onClick={() => update("time_slot", slot)}
-                        className={`flex flex-col items-start rounded-xl border p-3 text-left transition-all hover:border-primary/50 ${
+                        className={`flex flex-col items-start rounded-[2px] border p-3 text-left transition-all hover:border-primary/50 ${
                           isSelected
-                            ? "border-primary bg-[#fff5f0] ring-2 ring-primary/20"
-                            : "border-border bg-white"
+                            ? "border-primary bg-bg ring-2 ring-primary/20"
+                            : "border-border bg-surface"
                         }`}
                       >
                         <span className="text-sm font-medium text-text">{meta.label}</span>
@@ -592,7 +592,7 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
                 </button>
 
                 {showDates ? (
-                  <div className="mt-3 grid gap-3 rounded-xl border border-border/70 bg-surface p-4 sm:grid-cols-2">
+                  <div className="mt-3 grid gap-3 rounded-[2px] border border-border/70 bg-surface p-4 sm:grid-cols-2">
                     <div>
                       <Label htmlFor="start">Start Date</Label>
                       <Input
@@ -620,21 +620,21 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
           </div>
 
           {/* Section 3: Target & Measurement */}
-          <div className="rounded-2xl border border-border bg-white p-6 shadow-sm">
+          <div className="rounded-[2px] border border-border bg-surface p-6">
             <h2 className="text-base font-semibold text-text">Target</h2>
 
             <div className="mt-5 space-y-4">
               {/* Mode switch */}
-              <div className="flex rounded-xl border border-border bg-surface p-1">
+              <div className="flex rounded-[2px] border border-border bg-surface p-1">
                 <button
                   type="button"
                   onClick={() => {
                     setMode("count");
                     update("quantity_target", null);
                   }}
-                  className={`flex-1 rounded-lg py-2 text-center text-xs font-semibold transition ${
+                  className={`flex-1 rounded-[2px] py-2 text-center text-xs font-semibold transition ${
                     mode === "count"
-                      ? "bg-white text-text shadow-sm"
+                      ? "bg-surface text-text"
                       : "text-text-muted hover:text-text"
                   }`}
                 >
@@ -647,9 +647,9 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
                     if (!state.quantity_target) update("quantity_target", 8);
                     if (!state.quantity_unit) update("quantity_unit", "glasses");
                   }}
-                  className={`flex-1 rounded-lg py-2 text-center text-xs font-semibold transition ${
+                  className={`flex-1 rounded-[2px] py-2 text-center text-xs font-semibold transition ${
                     mode === "quantity"
-                      ? "bg-white text-text shadow-sm"
+                      ? "bg-surface text-text"
                       : "text-text-muted hover:text-text"
                   }`}
                 >
@@ -669,10 +669,10 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
                           key={num}
                           type="button"
                           onClick={() => update("target_count", num)}
-                          className={`h-9 w-9 rounded-md border text-xs font-bold transition ${
+                          className={`h-9 w-9 rounded-[2px] border text-xs font-bold transition ${
                             state.target_count === num
-                              ? "border-primary bg-primary text-white"
-                              : "border-border bg-white text-text hover:bg-surface-2"
+                              ? "border-primary bg-primary text-on-primary"
+                              : "border-border bg-surface text-text hover:bg-surface-2"
                           }`}
                         >
                           {num}×
@@ -704,7 +704,7 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
                               Math.max(1, (state.quantity_target || 1) - 1),
                             )
                           }
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-base font-bold hover:bg-surface-2"
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[2px] border border-border bg-surface text-base font-bold hover:bg-surface-2"
                         >
                           −
                         </button>
@@ -721,7 +721,7 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
                           onClick={() =>
                             update("quantity_target", (state.quantity_target || 1) + 1)
                           }
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-base font-bold hover:bg-surface-2"
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[2px] border border-border bg-surface text-base font-bold hover:bg-surface-2"
                         >
                           +
                         </button>
@@ -734,7 +734,7 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
                         id="unit"
                         value={state.quantity_unit || "glasses"}
                         onChange={(event) => update("quantity_unit", event.target.value)}
-                        className="mt-1 h-10 w-full rounded-lg border border-border bg-white px-3 text-sm font-medium focus:border-primary focus:outline-none"
+                        className="mt-1 h-10 w-full rounded-[2px] border border-border bg-surface px-3 text-sm font-medium focus:border-primary focus:outline-none"
                       >
                         {UNITS.map((unit) => (
                           <option key={unit} value={unit}>
@@ -753,10 +753,10 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
                         key={chip}
                         type="button"
                         onClick={() => update("quantity_unit", chip)}
-                        className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition ${
+                        className={`rounded-[2px] border px-2 py-0.5 text-[11px] font-medium transition ${
                           state.quantity_unit === chip
                             ? "border-primary bg-primary/10 text-primary"
-                            : "border-border bg-white text-text-muted hover:text-text"
+                            : "border-border bg-surface text-text-muted hover:text-text"
                         }`}
                       >
                         {chip}
@@ -769,7 +769,7 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
           </div>
 
           {/* Section 4: Ritual & Reminders */}
-          <div className="rounded-2xl border border-border bg-white p-6 shadow-sm">
+          <div className="rounded-[2px] border border-border bg-surface p-6">
             <h2 className="text-base font-semibold text-text">Routine and reminder</h2>
 
             <div className="mt-5 space-y-4">
@@ -781,7 +781,7 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
                   onChange={(event) =>
                     update("routine_id", event.target.value ? Number(event.target.value) : null)
                   }
-                  className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm font-medium focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-[2px] border border-border bg-surface px-3 text-sm font-medium focus:border-primary focus:outline-none"
                 >
                   <option value="">No routine attached</option>
                   {routines.map((routine) => (
@@ -804,7 +804,7 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
               </div>
 
               {/* Reminder Switch */}
-              <div className="rounded-xl border border-border bg-surface p-4">
+              <div className="rounded-[2px] border border-border bg-surface p-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <div>
@@ -819,7 +819,7 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
                       onChange={(event) => update("reminder_enabled", event.target.checked)}
                       className="peer sr-only"
                     />
-                    <div className="h-6 w-11 rounded-full bg-border peer-checked:bg-primary peer-focus:outline-none after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full" />
+                    <div className="h-6 w-11 rounded-[2px] bg-border peer-checked:bg-primary peer-focus:outline-none after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-[2px] after:bg-on-primary after:transition-all after:content-[''] peer-checked:after:translate-x-full" />
                   </label>
                 </div>
 
@@ -840,7 +840,7 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
           </div>
       </div>
 
-      <div className="fixed bottom-0 right-0 z-20 border-t border-[#e5e3df] bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(15,15,15,0.04)] backdrop-blur-md left-0 min-[801px]:left-[248px]">
+      <div className="sticky bottom-0 z-20 border-t border-border bg-surface px-4 py-3">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
           <Button variant="ghost" href="/habits">
             Cancel
@@ -853,7 +853,7 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
             <Button
               type="submit"
               disabled={pending || !canSubmit}
-              className="min-w-[140px] shadow-sm"
+              className="min-w-[140px]"
             >
               {pending ? (
                 <span className="inline-flex items-center gap-2">

@@ -3,8 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import AuthFrame from '@/components/AuthFrame';
-import styles from '@/components/AuthFrame.module.css';
+import AuthSplit, { SocialButtons } from '@/components/AuthSplit';
+import styles from '@/components/AuthSplit.module.css';
 import { api } from '@/lib/api';
 import { getAccessToken, setSession } from '@/lib/auth';
 
@@ -51,11 +51,11 @@ export default function LoginPage() {
   };
 
   return (
-    <AuthFrame
-      title="Welcome back"
+    <AuthSplit
+      title="Welcome back."
       description="Enter your details to access your daily habits."
-      alternate={{ href: '/register', label: 'Sign up', text: "Don't have an account?" }}
     >
+      <SocialButtons />
       <form onSubmit={handleSubmit} className={styles.form} noValidate>
         {error && (
           <div className={styles.alert} role="alert">
@@ -90,14 +90,9 @@ export default function LoginPage() {
         </div>
 
         <div className={styles.formGroup}>
-          <div className={styles.labelRow}>
-            <label htmlFor="password" className={styles.label}>
-              Password
-            </label>
-            <Link href="/forgot" className={styles.alternateLink}>
-              Forgot password
-            </Link>
-          </div>
+          <label htmlFor="password" className={styles.label}>
+            Password
+          </label>
           <div className={styles.inputWrapper}>
             <input
               type={showPassword ? 'text' : 'password'}
@@ -145,7 +140,11 @@ export default function LoginPage() {
             'Sign in'
           )}
         </button>
+        <div className={styles.links}>
+          <Link href="/forgot">Forgot password?</Link>
+          <Link href="/register">Create an account</Link>
+        </div>
       </form>
-    </AuthFrame>
+    </AuthSplit>
   );
 }

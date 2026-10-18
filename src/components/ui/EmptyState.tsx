@@ -10,7 +10,7 @@ export default function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-[#e5e3df] bg-[#fafaf9] px-6 py-10">
+    <div className="rounded-[2px] border border-border bg-surface px-6 py-10">
       <h2 className="text-lg font-semibold text-text">{heading}</h2>
       {body ? <p className="mt-2 max-w-md text-[14px] text-text-muted">{body}</p> : null}
       {action ? <div className="mt-4">{action}</div> : null}

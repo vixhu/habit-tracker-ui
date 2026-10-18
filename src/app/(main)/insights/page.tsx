@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import HabitMark from "@/components/HabitMark";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorNote from "@/components/ui/ErrorNote";
+import GlassPanel from "@/components/ui/GlassPanel";
 import PageHeader from "@/components/ui/PageHeader";
+import SectionLabel from "@/components/ui/SectionLabel";
 import { api } from "@/lib/api";
 import { formatShortDate } from "@/lib/dates";
 import { formatRate } from "@/lib/habits";
@@ -45,7 +47,8 @@ export default function InsightsPage() {
   return (
     <div>
       <PageHeader
-        title="Insights"
+        title="Stats."
+        description="How the recent days actually went."
         aside={
           <div className="flex gap-2">
             {RANGES.map((range) => (
@@ -53,7 +56,7 @@ export default function InsightsPage() {
                 key={range}
                 type="button"
                 onClick={() => setDays(range)}
-                className={`min-h-11 rounded-full border px-4 font-medium text-[14px] ${days === range ? "border-primary bg-primary text-white" : "border-[#f0f0f0] text-text"}`}
+                className={`min-h-11 rounded-[2px] border px-4 font-medium text-[14px] ${days === range ? "border-primary bg-primary text-on-primary" : "border-border text-text"}`}
               >
                 {range}
               </button>
@@ -66,21 +69,30 @@ export default function InsightsPage() {
       {!loading && empty ? <EmptyState heading="Log a few days first" /> : null}
       {!loading && summary && !empty ? (
         <>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <GlassPanel
+            title="This stretch"
+            rows={[
+              { label: "Completion", value: formatRate(summary.completion_rate) },
+              { label: "Current streak", value: `${summary.current_streak ?? 0} days` },
+              { label: "Best streak", value: `${summary.best_streak ?? 0} days` },
+            ]}
+          />
+          <SectionLabel>Streaks</SectionLabel>
+          <div className="grid grid-cols-2 border-l border-t border-border lg:grid-cols-4">
             {[
-              ["Completion", formatRate(summary.completion_rate)],
-              ["Current streak", summary.current_streak ?? 0],
-              ["Best streak", summary.best_streak ?? 0],
-              ["Mood avg", summary.mood_avg == null ? "—" : summary.mood_avg.toFixed(1)],
-            ].map(([label, value]) => (
-              <div key={String(label)} className="rounded-xl border border-[#e5e3df] bg-white p-4">
-                <p className="font-mono text-[32px] leading-none tracking-[-0.8px]">{value}</p>
-                <p className="mt-2 text-[14px] text-text-muted">{label}</p>
+              ["Completion", formatRate(summary.completion_rate), false],
+              ["Current streak", summary.current_streak ?? 0, true],
+              ["Best streak", summary.best_streak ?? 0, true],
+              ["Mood avg", summary.mood_avg == null ? "—" : summary.mood_avg.toFixed(1), false],
+            ].map(([label, value, highlight]) => (
+              <div key={String(label)} className="border-b border-r border-border bg-surface p-4">
+                <p className={`text-[32px] font-normal leading-none tracking-[-0.02em] ${highlight ? "text-accent" : "text-text"}`}>{value}</p>
+                <p className="mt-2 text-[12px] text-text-muted">{label}</p>
               </div>
             ))}
           </div>
           <section className="mt-8">
-            <h2 className="mb-3 text-lg font-semibold">Daily completion</h2>
+            <SectionLabel>Daily completion</SectionLabel>
             <div className="flex h-36 items-end gap-1">
               {daysRows.map((day, index) => {
                 const height = day.due > 0 ? Math.max((day.done / day.due) * 100, day.done > 0 ? 8 : 0) : 0;
@@ -97,48 +109,35 @@ export default function InsightsPage() {
               })}
             </div>
           </section>
-          <section className="mt-8 overflow-x-auto">
-            <h2 className="mb-3 text-lg font-semibold">Habits</h2>
-            <table className="w-full border-collapse text-left">
-              <thead>
-                <tr className="border-b border-border text-[14px] text-text-muted">
-                  <th className="py-2 font-normal">Name</th>
-                  <th className="py-2 font-normal">Rate</th>
-                  <th className="py-2 font-normal">Streak</th>
-                </tr>
-              </thead>
-              <tbody>
-                {summary.habits.map((habit) => (
-                  <tr key={habit.id} className="border-b border-border">
-                    <td className="py-2">
-                      <a href={`/habits/${habit.id}`} className="flex min-h-11 items-center gap-2">
-                        <HabitMark name={habit.icon} color={habit.color} size={20} />
-                        <span className="h-2 w-2" style={{ background: habit.color || "#ff5e1f" }} />
-                        {habit.name}
-                      </a>
-                    </td>
-                    <td className="font-mono text-[12px]">{formatRate(habit.rate)}</td>
-                    <td className="font-mono text-[12px]">{habit.streak ?? 0}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <section className="mt-8">
+            <SectionLabel>Habits</SectionLabel>
+            <div className="grid grid-cols-1 border-l border-t border-border sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+              {summary.habits.map((habit) => (
+                <a key={habit.id} href={`/habits/${habit.id}`} className="flex min-h-[140px] flex-col gap-3 border-b border-r border-border bg-surface p-4">
+                  <HabitMark name={habit.icon} color={habit.color} />
+                  <span>
+                    <span className="block truncate text-[14px] text-text">{habit.name}</span>
+                    <span className="mt-1 block text-[12px] text-text-muted">{formatRate(habit.rate)}</span>
+                  </span>
+                  <span className="mt-auto text-[12px] text-accent">{habit.streak ?? 0} day streak</span>
+                </a>
+              ))}
+            </div>
           </section>
           {moodPoints.length ? (
             <section className="mt-8">
-              <h2 className="mb-3 text-lg font-semibold">Mood and energy</h2>
+              <SectionLabel>Mood and energy</SectionLabel>
               <svg viewBox={`0 0 ${Math.max(daysRows.length - 1, 1) * 16} 80`} className="h-24 w-full">
                 <polyline
                   fill="none"
-                  stroke="#262626"
-                  strokeWidth="2"
+                  stroke="#1a1a1a"
+                  strokeWidth="1.5"
                   points={daysRows.map((day, index) => `${index * 16},${80 - ((day.mood || 0) / 5) * 70}`).join(" ")}
                 />
                 <polyline
                   fill="none"
-                  stroke="#ff5e1f"
-                  strokeOpacity="0.4"
-                  strokeWidth="2"
+                  stroke="#6b6a65"
+                  strokeWidth="1.5"
                   points={daysRows.map((day, index) => `${index * 16},${80 - ((day.energy || 0) / 5) * 70}`).join(" ")}
                 />
               </svg>

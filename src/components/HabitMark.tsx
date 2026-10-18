@@ -28,12 +28,11 @@ export default function HabitMark({
   size?: number;
 }) {
   const key = name && PATHS[name] ? name : "hash";
-  const background = color ? `${color}1f` : "#f0f0f0";
   return (
     <span
       aria-hidden="true"
-      className="inline-flex shrink-0 items-center justify-center border border-border"
-      style={{ width: size, height: size, background, borderRadius: 8, color: color || "#262626" }}
+      className="inline-flex shrink-0 items-center justify-center border border-border bg-surface"
+      style={{ width: size, height: size, borderRadius: 2, color: color || "#1a1a1a" }}
     >
       <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
         <path d={PATHS[key]} />

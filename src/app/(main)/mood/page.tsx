@@ -4,13 +4,14 @@ import { useEffect, useMemo, useState } from "react";
 import MoodControls from "@/components/MoodControls";
 import Button from "@/components/ui/Button";
 import ErrorNote from "@/components/ui/ErrorNote";
+import GlassPanel from "@/components/ui/GlassPanel";
 import PageHeader from "@/components/ui/PageHeader";
 import { api, asList } from "@/lib/api";
 import { addDays, monthGrid, todayISO } from "@/lib/dates";
 import { getPreferences } from "@/lib/preferences";
 import type { MoodLog } from "@/lib/types";
 
-const MOOD_COLORS = ["", "#e8e8e8", "#ffd8c6", "#ffb089", "#ff7a3d", "#ff5e1f"];
+const MOOD_COLORS = ["", "#e6e1d4", "#d3cfc3", "#a39e92", "#6b6a65", "#1a1a1a"];
 
 export default function MoodPage() {
   const today = todayISO();
@@ -105,7 +106,15 @@ export default function MoodPage() {
 
   return (
     <div>
-      <PageHeader title="Mood" />
+      <PageHeader title="Mood." description="A small mark for how the day felt." />
+      <GlassPanel
+        title="Last 30 days"
+        rows={[
+          { label: "Mood avg", value: moodAvg == null ? "—" : moodAvg.toFixed(1) },
+          { label: "Energy avg", value: energyAvg == null ? "—" : energyAvg.toFixed(1) },
+          { label: "Logged", value: String(recent.length) },
+        ]}
+      />
       <ErrorNote>{error}</ErrorNote>
       {loading ? <div className="h-24 bg-surface-2" /> : null}
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_220px]">
@@ -131,16 +140,16 @@ export default function MoodPage() {
                   key={cell.iso}
                   type="button"
                   onClick={() => choose(cell.iso)}
-                  className={`min-h-11 rounded-lg border px-1 py-1 text-left ${cell.iso === selected ? "border-primary bg-[#fff5f0]" : "border-border"} ${cell.inMonth ? "" : "opacity-40"}`}
+                  className={`min-h-11 rounded-[2px] border px-1 py-1 text-left ${cell.iso === selected ? "border-primary bg-bg" : "border-border"} ${cell.inMonth ? "" : "opacity-40"}`}
                 >
                   <span className="block font-mono text-[12px]">{Number(cell.iso.slice(8))}</span>
-                  <span className="mt-2 block h-[2px] w-full" style={{ background: log ? MOOD_COLORS[log.mood] : "#f0f0f0" }} />
+                  <span className="mt-2 block h-[2px] w-full" style={{ background: log ? MOOD_COLORS[log.mood] : "#d3cfc3" }} />
                 </button>
               );
             })}
           </div>
         </div>
-        <aside className="rounded-xl border border-[#e5e3df] bg-white p-5">
+        <aside className="rounded-[2px] border border-border bg-surface p-5">
           <p className="text-[14px] text-text-muted">30-day mood</p>
           <p className="mt-2 font-mono text-[32px] leading-none">{moodAvg == null ? "—" : moodAvg.toFixed(1)}</p>
           <p className="mt-4 text-[14px] text-text-muted">30-day energy</p>

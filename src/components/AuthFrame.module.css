@@ -7,8 +7,8 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background-color: #fdfdfc;
-  color: #262626;
+  background-color: #efece4;
+  color: #1a1a1a;
 }
 
 .backdrop {
@@ -22,9 +22,7 @@
 .orbA,
 .orbB,
 .orbC {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(48px);
+  display: none;
 }
 
 .orbA {
@@ -74,8 +72,8 @@
   gap: 16px;
   height: 64px;
   padding: 0 28px;
-  background: #fff;
-  border-bottom: 1px solid #f0f0f0;
+  background: #f7f5ef;
+  border-bottom: 1px solid #d3cfc3;
 }
 
 .navLinks {
@@ -89,9 +87,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
+  height: 44px;
   padding: 0 14px;
-  border-radius: 4px;
+  border-radius: 2px;
   font-size: 14px;
   font-weight: 500;
   letter-spacing: -0.14px;
@@ -99,34 +97,35 @@
 }
 
 .navLink {
-  color: #262626;
+  color: #1a1a1a;
 }
 
 .navLink:hover {
-  color: #ff5e1f;
+  color: #111111;
 }
 
 .navLink[aria-current='page'] {
-  color: #ff5e1f;
+  color: #1a1a1a;
+  border-bottom: 2px solid #111111;
 }
 
 .navCta {
   margin-left: 8px;
-  background: #ff5e1f;
-  color: #fff;
+  background: #111111;
+  color: #f7f5ef;
 }
 
 .navCta:hover {
-  background: #ff4800;
+  background: #2a2a2a;
 }
 
 .navCta[aria-current='page'] {
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+  box-shadow: none;
 }
 
 .navLink:focus-visible,
 .navCta:focus-visible {
-  outline: 2px solid #ff5e1f;
+  outline: 2px solid #111111;
   outline-offset: 2px;
 }
 
@@ -167,28 +166,38 @@
 }
 
 .brandLink:focus-visible {
-  outline: 2px solid #ff5e1f;
+  outline: 2px solid #111111;
   outline-offset: 2px;
 }
 
 .brandName {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-family: inherit;
   font-size: 22px;
   font-weight: 500;
   font-variant-caps: normal;
-  letter-spacing: -0.4px;
+  letter-spacing: -0.03em;
   line-height: 1;
   text-transform: lowercase;
-  color: #262626;
+  color: #1a1a1a;
+}
+
+.brandName::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: #111111;
 }
 
 .card {
   width: 100%;
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
-  border-radius: 4px;
+  background: #f7f5ef;
+  border: 1px solid #d3cfc3;
+  border-radius: 2px;
   padding: 32px 28px 24px;
-  box-shadow: rgba(0, 0, 0, 0.03) 0px 2px 12px 0px, rgba(255, 80, 10, 0.04) 0px 4px 30px 0px;
+  box-shadow: none;
 }
 
 .cardHeader {
@@ -197,17 +206,17 @@
 
 .title {
   margin: 0 0 6px 0;
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 500;
   letter-spacing: -0.6px;
   line-height: 1.2;
-  color: #262626;
+  color: #1a1a1a;
 }
 
 .description {
   margin: 0;
   font-size: 14px;
-  color: #737373;
+  color: #6b6a65;
   letter-spacing: -0.14px;
   line-height: 1.4;
 }
@@ -219,18 +228,18 @@
 .cardFooter {
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid #d3cfc3;
   text-align: center;
   font-size: 13px;
   letter-spacing: -0.14px;
 }
 
 .alternateText {
-  color: #737373;
+  color: #6b6a65;
 }
 
 .alternateLink {
-  color: #ff5e1f;
+  color: #111111;
   font-weight: 500;
   text-decoration: none;
   transition: color 100ms cubic-bezier(0.19, 1, 0.22, 1);
@@ -246,20 +255,20 @@ button.alternateLink {
 }
 
 .alternateLink:hover {
-  color: #ff4800;
+  color: #2a2a2a;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
 .alternateLink:focus-visible {
-  outline: 2px solid #ff5e1f;
+  outline: 2px solid #111111;
   outline-offset: 2px;
 }
 
 .appQuote {
   margin-top: 20px;
   font-size: 12px;
-  color: #8c8c8c;
+  color: #6b6a65;
   text-align: center;
   letter-spacing: -0.14px;
 }
@@ -286,7 +295,7 @@ button.alternateLink {
 .label {
   font-size: 13px;
   font-weight: 500;
-  color: #262626;
+  color: #1a1a1a;
   letter-spacing: -0.14px;
   line-height: 1.3;
 }
@@ -302,10 +311,10 @@ button.alternateLink {
   width: 100%;
   height: 44px;
   padding: 0 12px;
-  border: 1px solid #e0e0e0;
-  border-radius: 4px;
-  background: #ffffff;
-  color: #262626;
+  border: 1px solid #d3cfc3;
+  border-radius: 2px;
+  background: #f7f5ef;
+  color: #1a1a1a;
   font-size: 14px;
   letter-spacing: -0.14px;
   outline: none;
@@ -317,23 +326,23 @@ button.alternateLink {
 }
 
 .field::placeholder {
-  color: #a3a3a3;
+  color: #6b6a65;
 }
 
 .field:focus {
-  border-color: #ff5e1f;
-  box-shadow: 0 0 0 2px rgba(255, 94, 31, 0.16);
+  border-color: #111111;
+  box-shadow: none;
 }
 
 .fieldError {
   border-color: #e03131 !important;
-  box-shadow: 0 0 0 2px rgba(224, 49, 49, 0.16) !important;
+  box-shadow: none;
 }
 
 .field:-webkit-autofill {
-  -webkit-text-fill-color: #262626;
-  caret-color: #262626;
-  box-shadow: 0 0 0 1000px #ffffff inset;
+  -webkit-text-fill-color: #1a1a1a;
+  caret-color: #1a1a1a;
+  box-shadow: 0 0 0 1000px #f7f5ef inset;
 }
 
 .toggleBtn {
@@ -349,18 +358,18 @@ button.alternateLink {
   padding: 0;
   border: none;
   background: transparent;
-  color: #737373;
+  color: #6b6a65;
   border-radius: 2px;
   cursor: pointer;
   transition: color 100ms cubic-bezier(0.19, 1, 0.22, 1);
 }
 
 .toggleBtn:hover {
-  color: #262626;
+  color: #1a1a1a;
 }
 
 .toggleBtn:focus-visible {
-  outline: 2px solid #ff5e1f;
+  outline: 2px solid #111111;
   outline-offset: 1px;
 }
 
@@ -383,8 +392,8 @@ button.alternateLink {
   align-items: flex-start;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 4px;
-  background: #fff5f0;
+  border-radius: 2px;
+  background: #f3e6e2;
   border: 1px solid #ffd4c2;
   color: #b93807;
   font-size: 13px;
@@ -395,7 +404,7 @@ button.alternateLink {
 .alertIcon {
   flex-shrink: 0;
   margin-top: 1px;
-  color: #ff5e1f;
+  color: #111111;
 }
 
 .submit {
@@ -408,9 +417,9 @@ button.alternateLink {
   margin-top: 4px;
   padding: 0 16px;
   border: none;
-  border-radius: 4px;
-  background: #ff5e1f;
-  color: #ffffff;
+  border-radius: 2px;
+  background: #111111;
+  color: #f7f5ef;
   font-size: 14px;
   font-weight: 500;
   letter-spacing: -0.14px;
@@ -419,19 +428,19 @@ button.alternateLink {
 }
 
 .submit:hover:not(:disabled) {
-  background: #ff4800;
+  background: #2a2a2a;
 }
 
 .submit:focus-visible {
-  outline: 2px solid #ff5e1f;
+  outline: 2px solid #111111;
   outline-offset: 2px;
 }
 
 .submit:disabled {
-  background: #f0f0f0;
-  color: #8c8c8c;
+  background: #d3cfc3;
+  color: #6b6a65;
   cursor: not-allowed;
-  border: 1px solid #e5e5e5;
+  border: 1px solid #d3cfc3;
 }
 
 .spinner {
@@ -449,7 +458,7 @@ button.alternateLink {
 
 .finePrint {
   margin: 4px 0 0;
-  color: #737373;
+  color: #6b6a65;
   font-size: 12px;
   letter-spacing: -0.14px;
   line-height: 1.45;
@@ -457,7 +466,7 @@ button.alternateLink {
 }
 
 .finePrint a {
-  color: #ff5e1f;
+  color: #111111;
   text-decoration: none;
 }
 
@@ -477,7 +486,7 @@ button.alternateLink {
 
 .sentTo {
   margin: 0 0 12px 0;
-  color: #525252;
+  color: #6b6a65;
   font-size: 13.5px;
   letter-spacing: -0.14px;
   line-height: 1.45;
@@ -497,14 +506,14 @@ button.alternateLink {
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 4px;
-  background: #ff5e1f;
-  color: #ffffff;
+  border-radius: 2px;
+  background: #111111;
+  color: #f7f5ef;
 }
 
 .statusText {
   margin: 0;
-  color: #262626;
+  color: #1a1a1a;
   font-size: 14px;
   letter-spacing: -0.14px;
   line-height: 1.5;
