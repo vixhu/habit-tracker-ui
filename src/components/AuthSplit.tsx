@@ -2,14 +2,8 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import AnimatedGround from "@/components/ui/AnimatedGround";
+import HabitRings from "@/components/HabitRings";
 import styles from "./AuthSplit.module.css";
-
-const PREVIEW = [
-  ["Habits done", "4/6"],
-  ["Current streak", "12 days"],
-  ["Best week", "94%"],
-] as const;
 
 export default function AuthSplit({
   eyebrow,
@@ -40,18 +34,7 @@ export default function AuthSplit({
         <p className={styles.footer}>Precision tracking for daily consistency.</p>
       </section>
       <aside className={styles.right}>
-        <AnimatedGround />
-        <div className={styles.glassWrap}>
-          <div className={styles.glass}>
-            <p className={styles.glassTitle}>Your day at a glance</p>
-            {PREVIEW.map(([label, value]) => (
-              <div key={label} className={styles.row}>
-                <span>{label}</span>
-                <span>{value}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+        <HabitRings />
       </aside>
     </div>
   );
