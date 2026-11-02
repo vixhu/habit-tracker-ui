@@ -5,10 +5,10 @@ import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
 import GlassPanel from "@/components/ui/GlassPanel";
 import PageHeader from "@/components/ui/PageHeader";
-import { api } from "@/lib/api";
+import { logout } from "@/lib/api-client/auth";
+import { getUserSettings } from "@/lib/api-client/settings";
 import { clearSession, getStoredEmail } from "@/lib/auth";
 import { getPreferences, savePreferences, timezoneOptions, type Preferences } from "@/lib/preferences";
-import type { Me } from "@/lib/types";
 import styles from "./settings.module.css";
 
 export default function SettingsPage() {
@@ -27,10 +27,15 @@ export default function SettingsPage() {
         setEmail(knownEmail);
       }
       try {
-        const me = await api<Me>("/auth/me");
-        if (!cancelled && me.email) setEmail(me.email);
+        const settings = await getUserSettings();
+        if (!cancelled) {
+          setPrefs((current) => ({
+            ...current,
+            weekStart: settings.first_day_of_week === 0 ? 0 : 1,
+          }));
+        }
       } catch {
-        /* the address saved at login is enough until /auth/me is deployed */
+        /* local prefs are enough when settings API is unavailable */
       }
     }
     void run();
@@ -44,9 +49,9 @@ export default function SettingsPage() {
     savePreferences(next);
   }
 
-  async function logout() {
+  async function signOut() {
     try {
-      await api("/auth/logout", { method: "POST", auth: false });
+      await logout();
     } catch {
       /* clearing the session locally still signs the user out */
     }
@@ -78,7 +83,7 @@ export default function SettingsPage() {
               <p className={styles.hint}>Signed in on this device</p>
             </div>
           </div>
-          <Button variant="ghost" onClick={() => void logout()}>Log out</Button>
+          <Button variant="ghost" onClick={() => void signOut()}>Log out</Button>
         </section>
 
         <section className={styles.card}>

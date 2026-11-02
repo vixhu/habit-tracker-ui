@@ -9,10 +9,13 @@ import ErrorNote from "@/components/ui/ErrorNote";
 import GlassPanel from "@/components/ui/GlassPanel";
 import PageHeader from "@/components/ui/PageHeader";
 import SectionLabel from "@/components/ui/SectionLabel";
-import { api } from "@/lib/api";
+import * as completionApi from "@/lib/api-client/completions";
+import * as habitsApi from "@/lib/api-client/habits";
+import * as streaks from "@/lib/api-client/streaks";
 import { addDays, todayISO } from "@/lib/dates";
 import { formatRate } from "@/lib/habits";
 import { getPreferences } from "@/lib/preferences";
+import { habitFromApi } from "@/lib/view-models/habit";
 import type { Completion, HabitAnalytics } from "@/lib/types";
 
 const COLORS: Record<string, string> = {
@@ -20,6 +23,9 @@ const COLORS: Record<string, string> = {
   skipped: "#d3cfc3",
   partial: "#a39e92",
   done: "#e8501a",
+  success: "#e8501a",
+  failure: "#d3cfc3",
+  pending: "#e6e1d4",
 };
 
 export default function HabitDetail() {
@@ -47,7 +53,8 @@ export default function HabitDetail() {
   }, []);
 
   useEffect(() => {
-    if (!habitId) return;
+    if (habitId == null) return;
+    const id = habitId;
     const end = todayISO();
     const start = addDays(end, -89);
     let cancelled = false;
@@ -55,13 +62,43 @@ export default function HabitDetail() {
       setLoading(true);
       setError(null);
       try {
-        const [stats, rows] = await Promise.all([
-          api<HabitAnalytics>(`/analytics/habits/${habitId}`),
-          api<Completion[]>(`/habits/${habitId}/completions?from=${start}&to=${end}`),
+        const [habitRow, current, longest, rate, history, rows] = await Promise.all([
+          habitsApi.getHabit(id),
+          streaks.getCurrentStreak(id),
+          streaks.getLongestStreak(id),
+          streaks.getCompletionRate(id, start, end),
+          streaks.getStreakHistory(id, start, end),
+          completionApi.listCompletionsByHabit(id),
         ]);
+        const habit = habitFromApi(habitRow);
+        const mappedCompletions: Completion[] = rows.map((row) => ({
+          id: row.id,
+          habit_id: row.habit_id,
+          completion_date: row.completion_date,
+          status: "done",
+          quantity_logged: row.value,
+          journal_entry: row.notes,
+          completed_at: row.completed_at,
+        }));
         if (!cancelled) {
-          setAnalytics(stats);
-          setCompletions(rows);
+          setAnalytics({
+            habit,
+            current_streak: current.streak_days,
+            best_streak: longest.longest_streak_days,
+            rate_7: null,
+            rate_30: rate.rate,
+            rate_90: rate.rate,
+            heatmap: history.points.map((point) => ({
+              date: point.date,
+              status: point.day_status,
+              quantity_logged: null,
+            })),
+            quantity: mappedCompletions.map((row) => ({
+              date: row.completion_date,
+              value: Number(row.quantity_logged ?? 0),
+            })),
+          });
+          setCompletions(mappedCompletions);
         }
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : "Could not load this habit");
@@ -96,17 +133,16 @@ export default function HabitDetail() {
 
   const quantity = (analytics?.quantity ?? []).slice(-30);
   const maxQuantity = Math.max(...quantity.map((point) => point.value), 1);
-  const journals = completions.filter((row) => row.journal_entry);
 
   async function archive() {
     if (!habitId) return;
-    await api(`/habits/${habitId}`, { method: "PUT", body: JSON.stringify({ is_archived: true }) });
+    await habitsApi.archiveHabit(habitId);
     router.push("/habits");
   }
 
   async function remove() {
     if (!habitId) return;
-    await api(`/habits/${habitId}`, { method: "DELETE" });
+    await habitsApi.deleteHabit(habitId);
     router.push("/habits");
   }
 
@@ -130,7 +166,7 @@ export default function HabitDetail() {
         rows={[
           { label: "Current streak", value: `${analytics?.current_streak ?? 0} days` },
           { label: "Best streak", value: `${analytics?.best_streak ?? 0} days` },
-          { label: "30-day rate", value: formatRate(analytics?.rate_30) },
+          { label: "90-day rate", value: formatRate(analytics?.rate_90) },
         ]}
       />
       <SectionLabel>Streaks</SectionLabel>
@@ -138,8 +174,8 @@ export default function HabitDetail() {
         {[
           ["Current streak", analytics?.current_streak ?? 0, true],
           ["Best streak", analytics?.best_streak ?? 0, true],
-          ["30-day rate", formatRate(analytics?.rate_30), false],
-          ["Completions", completions.filter((row) => row.status === "done").length, false],
+          ["90-day rate", formatRate(analytics?.rate_90), false],
+          ["Completions", completions.length, false],
         ].map(([label, value, highlight]) => (
           <div key={String(label)} className="border-b border-r border-border bg-surface p-4">
             <p className={`text-[32px] font-normal leading-none tracking-[-0.02em] ${highlight ? "text-accent" : ""}`}>{value ?? 0}</p>
@@ -148,65 +184,49 @@ export default function HabitDetail() {
         ))}
       </div>
       <section className="mt-8 overflow-x-auto">
-        <SectionLabel>Last 16 weeks</SectionLabel>
-        <div className="flex min-w-max gap-[3px]">
-          {weeks.map((week, index) => (
-            <div key={index} className="grid gap-[3px]">
+        <SectionLabel>Heatmap</SectionLabel>
+        <div className="flex gap-1">
+          {weeks.map((week, weekIndex) => (
+            <div key={weekIndex} className="flex flex-col gap-1">
               {week.map((cell) => (
-                <button
+                <div
                   key={cell.date}
-                  type="button"
-                  aria-label={`${cell.date} ${cell.status}`}
-                  onMouseEnter={() => setHover(`${cell.date} ${cell.status}`)}
+                  title={`${cell.date}: ${cell.status}`}
+                  onMouseEnter={() => setHover(cell.date)}
                   onMouseLeave={() => setHover(null)}
-                  onFocus={() => setHover(`${cell.date} ${cell.status}`)}
-                  className="h-[10px] w-[10px]"
-                  style={{ background: COLORS[cell.status] || COLORS.none, borderRadius: 1 }}
+                  className="h-3 w-3"
+                  style={{ background: COLORS[cell.status] || COLORS.none, opacity: hover === cell.date ? 1 : 0.85 }}
                 />
               ))}
             </div>
           ))}
         </div>
-        <p className="mt-2 min-h-4 font-mono text-[12px] text-text-muted">{hover}</p>
       </section>
-      {habit?.quantity_target ? (
+      {quantity.length > 0 ? (
         <section className="mt-8">
-          <SectionLabel>30 days</SectionLabel>
-          <svg viewBox={`0 0 ${Math.max(quantity.length, 1) * 8} 80`} className="h-24 w-full" role="img" aria-label="Quantity">
-            {quantity.map((point, index) => {
-              const height = (point.value / maxQuantity) * 72;
-              return <rect key={point.date} x={index * 8} y={76 - height} width={5} height={height} fill="#111111" />;
-            })}
-          </svg>
+          <SectionLabel>Logged values</SectionLabel>
+          <div className="flex h-24 items-end gap-1">
+            {quantity.map((point) => (
+              <div key={point.date} className="flex min-w-0 flex-1 flex-col justify-end">
+                <div className="bg-accent" style={{ height: `${(point.value / maxQuantity) * 100}%`, minHeight: point.value > 0 ? 4 : 0 }} />
+              </div>
+            ))}
+          </div>
         </section>
       ) : null}
-      <section className="mt-8">
-        <SectionLabel>Journal</SectionLabel>
-        {journals.length === 0 ? <p className="text-[14px] text-text-muted">No notes yet.</p> : null}
-        {journals.map((row) => (
-          <div key={row.id} className="border-b border-border py-3">
-            <p className="font-mono text-[12px] text-text-muted">{row.completion_date}</p>
-            <p className="mt-1 text-[14px]">{row.journal_entry}</p>
-          </div>
-        ))}
-      </section>
-      <section className="mt-10 rounded-[2px] border border-border p-5">
-        <SectionLabel>Danger zone</SectionLabel>
-        <div className="mt-3 flex gap-2">
-          <Button variant="ghost" onClick={() => setConfirming("archive")}>Archive</Button>
-          <Button variant="danger" onClick={() => setConfirming("delete")}>Delete</Button>
-        </div>
-      </section>
+      <div className="mt-10 flex flex-wrap gap-2">
+        <Button variant="ghost" onClick={() => setConfirming("archive")}>Archive</Button>
+        <Button variant="danger" onClick={() => setConfirming("delete")}>Delete</Button>
+      </div>
       {confirming ? (
-        <Modal title={confirming === "delete" ? "Delete habit" : "Archive habit"} onClose={() => setConfirming(null)}>
-          <p className="text-[14px]">{confirming === "delete" ? "Delete this habit?" : "Archive this habit?"}</p>
+        <Modal title={confirming === "archive" ? "Archive habit" : "Delete habit"} onClose={() => setConfirming(null)}>
+          <p className="text-[14px]">
+            {confirming === "archive" ? "Archive this habit? You can restore it later from the API." : "Delete this habit permanently?"}
+          </p>
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setConfirming(null)}>Cancel</Button>
-            <Button
-              variant={confirming === "delete" ? "danger" : "primary"}
-              onClick={() => void (confirming === "delete" ? remove() : archive())}
-            >
-              {confirming === "delete" ? "Delete" : "Archive"}
+            <Button variant="danger" onClick={() => void (confirming === "archive" ? archive() : remove())}>
+              Confirm
             </Button>
           </div>
         </Modal>

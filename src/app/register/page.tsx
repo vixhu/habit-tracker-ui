@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import AuthSplit, { SocialButtons } from '@/components/AuthSplit';
 import styles from '@/components/AuthSplit.module.css';
-import { api } from '@/lib/api';
-import { setDisplayName } from '@/lib/auth';
+import { login, register, verifyEmailConfirm, verifyEmailSend } from '@/lib/api-client/auth';
+import { setDisplayName, setSession } from '@/lib/auth';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -20,8 +20,7 @@ export default function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [formData, setFormData] = useState({ name: '', email: '', password: '' });
-  const [token, setToken] = useState<string | null>(null);
+  const [formData, setFormData] = useState({ name: '', email: '', username: '', password: '' });
   const [otpCode, setOtpCode] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
   const [isFullyVerified, setIsFullyVerified] = useState(false);
@@ -51,6 +50,7 @@ export default function RegisterPage() {
 
     const email = formData.email.trim();
     const password = formData.password;
+    const username = (formData.username || email.split('@')[0] || 'user').trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
 
     if (!formData.name.trim()) {
       setError('Name is required');
@@ -67,13 +67,20 @@ export default function RegisterPage() {
     setIsLoading(true);
 
     try {
-      const successData = await api<{ token?: string }>('/auth/register', {
-        method: 'POST',
-        auth: false,
-        body: JSON.stringify({ email, password }),
+      await register({
+        username,
+        email,
+        password,
+        first_name: formData.name.trim() || 'User',
       });
-      if (successData.token) setToken(successData.token);
+      const tokens = await login(username, password);
+      setSession(tokens.access_token, tokens.refresh_token, email, username);
       setDisplayName(formData.name);
+      try {
+        await verifyEmailSend();
+      } catch {
+        /* verification email optional in some environments */
+      }
       setIsSuccess(true);
     } catch (err: unknown) {
       const detail = err instanceof Error ? err.message : 'Something went wrong';
@@ -90,17 +97,9 @@ export default function RegisterPage() {
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!token) {
-      setError('Open the verification email if this page does not have a code session.');
-      return;
-    }
     setIsVerifying(true);
     try {
-      await api('/auth/verify-email', {
-        method: 'POST',
-        auth: false,
-        body: JSON.stringify({ token, otp_code: otpCode.trim() }),
-      });
+      await verifyEmailConfirm(otpCode.trim());
       setIsFullyVerified(true);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Something went wrong');
@@ -141,8 +140,8 @@ export default function RegisterPage() {
           <p className={styles.statusText}>
             Welcome aboard, <strong>{name}</strong>! Your space is ready.
           </p>
-          <button type="button" className={styles.submit} onClick={() => router.push('/login')}>
-            Sign in
+          <button type="button" className={styles.submit} onClick={() => router.push('/')}>
+            Go to Today
           </button>
           <div className={styles.links}>
             <Link href="/login">Already have an account?</Link>
@@ -230,6 +229,22 @@ export default function RegisterPage() {
                 autoComplete="name"
               />
             </div>
+          </div>
+
+          <div className={styles.formGroup}>
+            <label htmlFor="username" className={styles.label}>
+              Username
+            </label>
+            <input
+              type="text"
+              id="username"
+              name="username"
+              placeholder="yourname"
+              className={styles.field}
+              value={formData.username}
+              onChange={handleChange}
+              autoComplete="username"
+            />
           </div>
 
           <div className={styles.formGroup}>

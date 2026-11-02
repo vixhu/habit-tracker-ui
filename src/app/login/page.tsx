@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import AuthSplit, { SocialButtons } from '@/components/AuthSplit';
 import styles from '@/components/AuthSplit.module.css';
-import { api } from '@/lib/api';
+import { login } from "@/lib/api-client/auth";
 import { getAccessToken, setSession } from '@/lib/auth';
 
 export default function LoginPage() {
@@ -13,7 +13,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [formData, setFormData] = useState({ email: '', password: '' });
+  const [formData, setFormData] = useState({ username: '', password: '' });
 
   useEffect(() => {
     if (getAccessToken()) router.replace('/');
@@ -30,18 +30,8 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      const data = await api<{ access_token: string; refresh_token?: string; user?: { email?: string } }>(
-        '/auth/login',
-        {
-          method: 'POST',
-          auth: false,
-          body: JSON.stringify({
-            email: formData.email.trim(),
-            password: formData.password,
-          }),
-        },
-      );
-      setSession(data.access_token, data.refresh_token, data.user?.email || formData.email.trim());
+      const data = await login(formData.username.trim(), formData.password);
+      setSession(data.access_token, data.refresh_token, null, formData.username.trim());
       router.push('/');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Something went wrong');
@@ -69,20 +59,20 @@ export default function LoginPage() {
         )}
 
         <div className={styles.formGroup}>
-          <label htmlFor="email" className={styles.label}>
-            Email address
+          <label htmlFor="username" className={styles.label}>
+            Username
           </label>
           <div className={styles.inputWrapper}>
             <input
-              type="email"
-              id="email"
-              name="email"
-              placeholder="name@example.com"
+              type="text"
+              id="username"
+              name="username"
+              placeholder="yourname"
               className={styles.field}
-              value={formData.email}
+              value={formData.username}
               onChange={handleChange}
               required
-              autoComplete="email"
+              autoComplete="username"
               autoCapitalize="none"
               spellCheck="false"
             />

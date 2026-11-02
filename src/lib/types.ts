@@ -54,33 +54,6 @@ export type TodayResponse = {
   totals: { due: number; done: number; skipped: number; partial: number };
 };
 
-export type DashboardSummary = {
-  days: number;
-  completion_rate: number;
-  current_streak: number;
-  best_streak: number;
-  done_count: number;
-  due_count: number;
-  mood_avg: number | null;
-  energy_avg: number | null;
-  by_day: {
-    date: string;
-    due: number;
-    done: number;
-    skipped: number;
-    mood: number | null;
-    energy: number | null;
-  }[];
-  habits: {
-    id: number;
-    name: string;
-    rate: number;
-    streak: number;
-    color: string | null;
-    icon: string | null;
-  }[];
-};
-
 export type HabitAnalytics = {
   habit: Habit;
   current_streak: number | null;
@@ -92,22 +65,17 @@ export type HabitAnalytics = {
   quantity: { date: string; value: number }[];
 };
 
-export type MoodLog = {
-  id: number;
-  log_date: string;
-  mood: number;
-  energy: number;
+export type InsightsSnapshot = {
+  completion_rate: number;
+  current_streak: number;
+  best_streak: number;
+  by_day: { date: string; due: number; done: number; rate: number }[];
+  habits: { id: number; name: string; rate: number; streak: number }[];
+  recent: { type: string; title: string; date: string; at: string }[];
 };
 
-export type Routine = {
-  id: number;
-  name: string;
-  habit_ids: number[] | string;
-};
-
-export type Me = {
-  id: number;
-  email: string;
-  username?: string | null;
-  created_at?: string | null;
+export type AtRiskItem = {
+  habit_id: number;
+  title: string;
+  reason: string;
 };

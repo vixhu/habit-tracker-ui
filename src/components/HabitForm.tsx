@@ -8,7 +8,7 @@ import Button from "@/components/ui/Button";
 import ErrorNote from "@/components/ui/ErrorNote";
 import { Input, Textarea } from "@/components/ui/Input";
 import Label from "@/components/ui/Label";
-import { api, asList } from "@/lib/api";
+import * as habitsApi from "@/lib/api-client/habits";
 import { todayISO } from "@/lib/dates";
 import {
   COLORS,
@@ -19,7 +19,8 @@ import {
   UNITS,
   type StarterTemplate,
 } from "@/lib/habits";
-import type { Habit, Routine } from "@/lib/types";
+import { habitFromApi, habitToCreate, habitToUpdate } from "@/lib/view-models/habit";
+import type { Habit } from "@/lib/types";
 
 const DAY_LABELS = [
   { num: 1, label: "Mon", short: "M" },
@@ -122,8 +123,8 @@ function payload(state: FormState): FormState {
 export default function HabitForm({ habitId }: { habitId?: number }) {
   const router = useRouter();
   const [state, setState] = useState<FormState>(EMPTY);
-  const [initial, setInitial] = useState<FormState | null>(null);
-  const [routines, setRoutines] = useState<Routine[]>([]);
+  const [, setInitial] = useState<FormState | null>(null);
+  const [rawHabit, setRawHabit] = useState<import("@/lib/api/types").HabitResponse | null>(null);
   const [mode, setMode] = useState<"count" | "quantity">("count");
   const [days, setDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [error, setError] = useState<string | null>(null);
@@ -137,11 +138,11 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
     let cancelled = false;
     async function load() {
       try {
-        const routinePayload = await api<Routine[] | { data: Routine[] }>("/routines/");
-        if (!cancelled) setRoutines(asList(routinePayload));
         if (habitId) {
-          const habit = await api<Habit>(`/habits/${habitId}`);
+          const row = await habitsApi.getHabit(habitId);
+          const habit = habitFromApi(row);
           if (cancelled) return;
+          setRawHabit(row);
           const next = fromHabit(habit);
           setState(next);
           setInitial(next);
@@ -230,17 +231,11 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
     setPending(true);
     setError(null);
     try {
+      const createPayload = habitToCreate(parsed.data);
       if (!habitId) {
-        await api("/habits/", { method: "POST", body: JSON.stringify(parsed.data) });
-      } else if (initial) {
-        const changed: Record<string, unknown> = {};
-        const baseline = payload({ ...initial, frequency_days: initial.frequency_days });
-        for (const key of Object.keys(parsed.data) as (keyof FormState)[]) {
-          if (parsed.data[key] !== baseline[key]) changed[key] = parsed.data[key];
-        }
-        if (Object.keys(changed).length) {
-          await api(`/habits/${habitId}`, { method: "PUT", body: JSON.stringify(changed) });
-        }
+        await habitsApi.createHabit(createPayload);
+      } else if (rawHabit) {
+        await habitsApi.updateHabit(habitToUpdate(rawHabit, createPayload));
       }
       router.push("/habits");
     } catch (err) {
@@ -773,25 +768,6 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
             <h2 className="text-base font-semibold text-text">Routine and reminder</h2>
 
             <div className="mt-5 space-y-4">
-              <div>
-                <Label htmlFor="routine">Routine</Label>
-                <select
-                  id="routine"
-                  value={state.routine_id ?? ""}
-                  onChange={(event) =>
-                    update("routine_id", event.target.value ? Number(event.target.value) : null)
-                  }
-                  className="h-10 w-full rounded-[2px] border border-border bg-surface px-3 text-sm font-medium focus:border-primary focus:outline-none"
-                >
-                  <option value="">No routine attached</option>
-                  {routines.map((routine) => (
-                    <option key={routine.id} value={routine.id}>
-                      {routine.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
               <div>
                 <Label htmlFor="journal">Journal prompt</Label>
                 <Input

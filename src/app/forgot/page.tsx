@@ -3,7 +3,7 @@
 import { FormEvent, useState } from "react";
 import AuthFrame from "@/components/AuthFrame";
 import styles from "@/components/AuthFrame.module.css";
-import { api } from "@/lib/api";
+import { forgetPassword } from "@/lib/api-client/auth";
 
 export default function ForgotPage() {
   const [email, setEmail] = useState("");
@@ -16,11 +16,7 @@ export default function ForgotPage() {
     setPending(true);
     setError(null);
     try {
-      await api("/auth/forgot-password", {
-        method: "POST",
-        auth: false,
-        body: JSON.stringify({ email: email.trim() }),
-      });
+      await forgetPassword(email.trim());
       setSent(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send the reset email");

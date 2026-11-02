@@ -10,8 +10,9 @@ import GlassPanel from "@/components/ui/GlassPanel";
 import { Input } from "@/components/ui/Input";
 import PageHeader from "@/components/ui/PageHeader";
 import SectionLabel from "@/components/ui/SectionLabel";
-import { api, asList } from "@/lib/api";
+import * as habitsApi from "@/lib/api-client/habits";
 import { frequencyLabel, slotLabel } from "@/lib/habits";
+import { habitFromApi } from "@/lib/view-models/habit";
 import type { Habit } from "@/lib/types";
 
 type Filter = "all" | "active" | "archived";
@@ -28,8 +29,8 @@ export default function HabitsPage() {
   async function load() {
     setError(null);
     try {
-      const payload = await api<Habit[] | { data: Habit[] }>("/habits/?include_archived=true");
-      setHabits(asList(payload));
+      const rows = await habitsApi.listAllHabits();
+      setHabits(rows.map(habitFromApi));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load habits");
     } finally {
@@ -42,8 +43,8 @@ export default function HabitsPage() {
     async function run() {
       setError(null);
       try {
-        const payload = await api<Habit[] | { data: Habit[] }>("/habits/?include_archived=true");
-        if (!cancelled) setHabits(asList(payload));
+        const rows = await habitsApi.listAllHabits();
+        if (!cancelled) setHabits(rows.map(habitFromApi));
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : "Could not load habits");
       } finally {
@@ -70,10 +71,7 @@ export default function HabitsPage() {
   async function archive(habit: Habit) {
     setMenuId(null);
     try {
-      await api(`/habits/${habit.id}`, {
-        method: "PUT",
-        body: JSON.stringify({ is_archived: true }),
-      });
+      await habitsApi.archiveHabit(habit.id);
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not archive");
@@ -83,7 +81,7 @@ export default function HabitsPage() {
   async function remove(habit: Habit) {
     setPendingDelete(null);
     try {
-      await api(`/habits/${habit.id}`, { method: "DELETE" });
+      await habitsApi.deleteHabit(habit.id);
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not delete");

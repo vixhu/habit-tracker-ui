@@ -11,11 +11,7 @@ const PRIMARY = [
   { href: "/insights", label: "Stats" },
 ] as const;
 
-const MORE = [
-  { href: "/routines", label: "Routines" },
-  { href: "/mood", label: "Mood" },
-  { href: "/settings", label: "Settings" },
-] as const;
+const MORE = [{ href: "/settings", label: "Settings" }] as const;
 
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";

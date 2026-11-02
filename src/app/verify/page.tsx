@@ -4,11 +4,11 @@ import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import AuthFrame from '@/components/AuthFrame';
 import styles from '@/components/AuthFrame.module.css';
-import { api } from '@/lib/api';
+import { verifyEmailConfirm, verifyEmailResend } from '@/lib/api-client/auth';
+import { getAccessToken } from '@/lib/auth';
 
 export default function VerifyPage() {
   const router = useRouter();
-  const [token, setToken] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -16,23 +16,11 @@ export default function VerifyPage() {
   const [verified, setVerified] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
-    async function readToken() {
-      const value = new URLSearchParams(window.location.search).get('token') ?? '';
-      if (!cancelled) setToken(value);
-    }
-    void readToken();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    if (!getAccessToken()) router.replace('/login');
+  }, [router]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!token) {
-      setError('Open the verification link from your email so we have a token.');
-      return;
-    }
     if (otpCode.trim().length !== 6) {
       setError('Enter the 6-digit code');
       return;
@@ -40,11 +28,7 @@ export default function VerifyPage() {
     setPending(true);
     setError(null);
     try {
-      await api('/auth/verify-email', {
-        method: 'POST',
-        auth: false,
-        body: JSON.stringify({ token, otp_code: otpCode.trim() }),
-      });
+      await verifyEmailConfirm(otpCode.trim());
       setVerified(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not verify');
@@ -56,16 +40,8 @@ export default function VerifyPage() {
   async function resend() {
     setError(null);
     setInfo(null);
-    if (!token) {
-      setError('Open the verification link from your email before resending.');
-      return;
-    }
     try {
-      await api('/auth/resend-otp', {
-        method: 'POST',
-        auth: false,
-        body: JSON.stringify({ token }),
-      });
+      await verifyEmailResend();
       setInfo('A new code is on its way.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not resend');
@@ -81,9 +57,9 @@ export default function VerifyPage() {
               <polyline points="20 6 9 17 4 12" />
             </svg>
           </div>
-          <p className={styles.statusText}>Your email is verified. You can sign in now.</p>
-          <button type="button" className={styles.submit} onClick={() => router.push('/login')}>
-            Sign in
+          <p className={styles.statusText}>Your email is verified. You can continue using the app.</p>
+          <button type="button" className={styles.submit} onClick={() => router.push('/')}>
+            Go to Today
           </button>
         </div>
       </AuthFrame>
@@ -93,17 +69,12 @@ export default function VerifyPage() {
   return (
     <AuthFrame
       title="Verify your email"
-      description="Enter the 6-digit confirmation code we just sent you."
-      alternate={{ href: '/login', label: 'Sign in', text: 'Already verified?' }}
+      description="Enter the 6-digit confirmation code we sent you."
+      alternate={{ href: '/', label: 'Skip for now', text: 'Already verified?' }}
     >
       <form onSubmit={onSubmit} className={styles.form}>
         {error && (
           <div className={styles.alert} role="alert">
-            <svg className={styles.alertIcon} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
             <span>{error}</span>
           </div>
         )}
@@ -122,12 +93,6 @@ export default function VerifyPage() {
             placeholder="000000"
             value={otpCode}
             onChange={(event) => setOtpCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-            onPaste={(event) => {
-              const text = event.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
-              if (!text) return;
-              event.preventDefault();
-              setOtpCode(text);
-            }}
             required
             maxLength={6}
             inputMode="numeric"
@@ -137,17 +102,7 @@ export default function VerifyPage() {
         </div>
 
         <button type="submit" className={styles.submit} disabled={pending || otpCode.length < 6}>
-          {pending ? (
-            <>
-              <svg className={styles.spinner} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <circle cx="12" cy="12" r="10" strokeOpacity="0.25" />
-                <path d="M12 2a10 10 0 0 1 10 10" strokeLinecap="round" />
-              </svg>
-              <span>Verifying...</span>
-            </>
-          ) : (
-            'Confirm code'
-          )}
+          {pending ? 'Verifying...' : 'Confirm code'}
         </button>
 
         <p className={styles.finePrint}>

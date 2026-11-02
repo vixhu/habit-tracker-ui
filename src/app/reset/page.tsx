@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AuthFrame from "@/components/AuthFrame";
 import styles from "@/components/AuthFrame.module.css";
-import { api } from "@/lib/api";
+import { resetPassword } from "@/lib/api-client/auth";
 
 export default function ResetPage() {
   const router = useRouter();
@@ -40,11 +40,7 @@ export default function ResetPage() {
     setPending(true);
     setError(null);
     try {
-      await api("/auth/reset-password", {
-        method: "POST",
-        auth: false,
-        body: JSON.stringify({ token, otp_code: otp, new_password: password }),
-      });
+      await resetPassword(token, password);
       router.push("/login");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not reset the password");

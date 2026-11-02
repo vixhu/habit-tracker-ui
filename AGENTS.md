@@ -7,3 +7,10 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Habit tracker UI
+
+- Docs: [docs/api-contract.md](docs/api-contract.md), [docs/design-system.md](docs/design-system.md)
+- API calls: [src/lib/api-client/](src/lib/api-client/) only (real `habit-tracker-api` paths)
+- Dev: `npm run dev` with `NEXT_PUBLIC_API_URL=http://127.0.0.1:8000` when API runs locally
+- Lint: `npm run lint` · Production: `npm run build` then `npm run deploy` (Cloudflare)

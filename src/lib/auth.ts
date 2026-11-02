@@ -37,7 +37,13 @@ export function setDisplayName(name: string) {
   if (trimmed) localStorage.setItem(NAME_KEY, trimmed);
 }
 
-export function setSession(access: string, refresh?: string | null, email?: string | null) {
+export function setStoredUsername(username: string) {
+  if (typeof window === "undefined") return;
+  const trimmed = username.trim();
+  if (trimmed) localStorage.setItem(EMAIL_KEY, trimmed);
+}
+
+export function setSession(access: string, refresh?: string | null, email?: string | null, username?: string | null) {
   memoryAccess = access;
   if (typeof window === "undefined") return;
   localStorage.setItem(ACCESS_KEY, access);
@@ -46,6 +52,7 @@ export function setSession(access: string, refresh?: string | null, email?: stri
     localStorage.setItem(REFRESH_KEY, refresh);
   }
   if (email) localStorage.setItem(EMAIL_KEY, email);
+  else if (username) localStorage.setItem(EMAIL_KEY, username);
 }
 
 export function clearSession() {
