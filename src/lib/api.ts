@@ -91,7 +91,11 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
     } catch {
       payload = null;
     }
-    throw new ApiError(response.status, errorMessage(payload, response.statusText || "Request failed"));
+    const fallback =
+      response.status >= 500
+        ? "The API returned a server error. Check Vercel logs and DATABASE_URL on the API project."
+        : response.statusText || "Request failed";
+    throw new ApiError(response.status, errorMessage(payload, fallback));
   }
 
   if (response.status === 204) return undefined as T;
