@@ -11,7 +11,7 @@ description: Wire habit-tracker-ui to habit-tracker-api and evolve the editorial
 2. Read [.grok/rules/habit-tracker.md](../../.grok/rules/habit-tracker.md)
 3. Read [docs/design-system.md](../../docs/design-system.md)
 
-Backend reference: sibling repo `habit-tracker-api` or Swagger at `http://127.0.0.1:8000/docs`.
+Backend reference: sibling repo `habit-tracker-api` or Swagger at `https://habit-tracker-api-beta.vercel.app/docs`.
 
 ## Workflow
 

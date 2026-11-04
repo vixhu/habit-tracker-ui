@@ -1,9 +1,9 @@
 # Habit Tracker API contract (UI source of truth)
 
-Base URL: `NEXT_PUBLIC_API_URL` (default `https://habits-api.vichu.xyz`).  
+Base URL: `NEXT_PUBLIC_API_URL` (default `https://habit-tracker-api-beta.vercel.app`).  
 Auth: `Authorization: Bearer <access_token>`. Optional header: `X-Timezone` (IANA name).
 
-Swagger (local): `http://127.0.0.1:8000/docs`
+Swagger: `https://habit-tracker-api-beta.vercel.app/docs` (local: `http://127.0.0.1:8000/docs`)
 
 ## Auth (`/auth`)
 
