@@ -4,7 +4,7 @@
   "main": "worker.js",
   "compatibility_date": "2024-08-06",
   "vars": {
-    "NEXT_PUBLIC_API_URL": "https://habit-tracker-api-beta.vercel.app/"
+    "NEXT_PUBLIC_API_URL": "https://habit-tracker-api-iota.vercel.app"
   },
   "assets": {
     "directory": "./out",

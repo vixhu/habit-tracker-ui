@@ -2,7 +2,7 @@ import { clearSession, getAccessToken, getRefreshToken, setSession } from "./aut
 import { getTimezone } from "./preferences";
 
 const rawApiUrl =
-  process.env.NEXT_PUBLIC_API_URL || "https://habit-tracker-api-beta.vercel.app";
+  process.env.NEXT_PUBLIC_API_URL || "https://habit-tracker-api-iota.vercel.app";
 export const API_URL = rawApiUrl.replace(/\/+$/, "");
 
 export class ApiError extends Error {
