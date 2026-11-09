@@ -6,22 +6,25 @@ export type TokenPair = {
   token_type: string;
 };
 
+export type ApiFrequencyType = "daily" | "weekly" | "monthly";
+export type ApiTargetUnit = "count" | "minutes" | "hours";
+
 export type HabitCreate = {
   title: string;
   description: string;
   start_date: string;
   end_date: string;
-  frequency_type: string;
+  frequency_type: ApiFrequencyType;
   frequency_value: number;
   target_value: number;
-  target_unit: string;
+  target_unit: ApiTargetUnit;
 };
 
 export type HabitUpdate = HabitCreate & {
   id: number;
-  is_active: number;
-  is_public: number;
-  is_archived: number;
+  is_active: boolean;
+  is_public: boolean;
+  is_archived: boolean;
 };
 
 export type HabitResponse = {
@@ -31,14 +34,14 @@ export type HabitResponse = {
   description: string | null;
   start_date: string;
   end_date: string | null;
-  frequency_type: string;
+  frequency_type: ApiFrequencyType | string;
   frequency_value: number;
   target_value: number;
-  target_unit: string;
-  is_active: number;
-  is_public: number;
-  is_archived: number;
-  is_completed: number;
+  target_unit: ApiTargetUnit | string;
+  is_active: boolean;
+  is_public: boolean;
+  is_archived: boolean;
+  is_completed: boolean;
 };
 
 export type HabitCompletionCreate = {

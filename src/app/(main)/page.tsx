@@ -13,11 +13,16 @@ import WeekGrid, { type WeekCell } from "@/components/ui/WeekGrid";
 import * as completions from "@/lib/api-client/completions";
 import * as dashboard from "@/lib/api-client/dashboard";
 import * as habitsApi from "@/lib/api-client/habits";
+import * as schedules from "@/lib/api-client/schedules";
 import * as tracking from "@/lib/api-client/tracking";
 import { getDisplayName, getStoredEmail } from "@/lib/auth";
 import { addDays, todayISO, weekdayIndex } from "@/lib/dates";
 import { formatRate, TEMPLATES } from "@/lib/habits";
-import { templateToCreate } from "@/lib/view-models/habit";
+import {
+  buildScheduleEntries,
+  defaultScheduleDays,
+  templateToCreate,
+} from "@/lib/view-models/habit";
 import { todayFromDashboard } from "@/lib/view-models/today";
 import type { AtRiskItem, TodayHabit, TodayResponse } from "@/lib/types";
 
@@ -59,7 +64,8 @@ export default function TodayPage() {
         habitsApi.listAllHabits().catch(() => []),
         dashboard.getAtRisk(date).catch(() => ({ date, items: [] })),
       ]);
-      const today = todayFromDashboard(rawToday);
+      const habitMap = new Map(allHabits.map((h) => [h.id, h]));
+      const today = todayFromDashboard(rawToday, habitMap);
       setData(today);
       setCompletionRate(rawToday.summary.completion_rate_today);
       setStreakById(new Map(rawToday.habits.map((h) => [h.habit_id, h.current_streak])));
@@ -116,7 +122,7 @@ export default function TodayPage() {
     await completions.completeHabit({
       habit_id: habit.id,
       completed_at: new Date().toISOString(),
-      value,
+      value: Math.max(1, Math.floor(value)),
       source: "web",
     });
   }
@@ -154,7 +160,10 @@ export default function TodayPage() {
   async function createTemplate(key: keyof typeof TEMPLATES) {
     setError(null);
     try {
-      await habitsApi.createHabit(templateToCreate(key));
+      const payload = templateToCreate(key);
+      const created = await habitsApi.createHabitAndResolve(payload);
+      const days = defaultScheduleDays(payload.frequency_type, []);
+      await schedules.replaceHabitSchedules(created.id, buildScheduleEntries(days));
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not add that habit");

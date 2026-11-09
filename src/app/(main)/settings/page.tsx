@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
 import GlassPanel from "@/components/ui/GlassPanel";
 import PageHeader from "@/components/ui/PageHeader";
-import { logout } from "@/lib/api-client/auth";
+import { getMe, logout } from "@/lib/api-client/auth";
 import { getUserSettings } from "@/lib/api-client/settings";
 import { clearSession, getStoredEmail } from "@/lib/auth";
 import { getPreferences, savePreferences, timezoneOptions, type Preferences } from "@/lib/preferences";
@@ -27,12 +27,16 @@ export default function SettingsPage() {
         setEmail(knownEmail);
       }
       try {
-        const settings = await getUserSettings();
+        const [me, settings] = await Promise.all([getMe().catch(() => null), getUserSettings().catch(() => null)]);
         if (!cancelled) {
-          setPrefs((current) => ({
-            ...current,
-            weekStart: settings.first_day_of_week === 0 ? 0 : 1,
-          }));
+          if (me?.email) setEmail(me.email);
+          else if (me?.username) setEmail(me.username);
+          if (settings) {
+            setPrefs((current) => ({
+              ...current,
+              weekStart: settings.first_day_of_week === 0 ? 0 : 1,
+            }));
+          }
         }
       } catch {
         /* local prefs are enough when settings API is unavailable */

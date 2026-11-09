@@ -59,3 +59,17 @@ export async function verifyEmailSend() {
 export async function verifyEmailResend() {
   return api("/auth/verify-email/resend", { method: "POST" });
 }
+
+export type UserMe = {
+  id: number;
+  username: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  timezone: string;
+  is_email_verified: boolean | null;
+};
+
+export async function getMe() {
+  return api<UserMe>("/auth/me");
+}

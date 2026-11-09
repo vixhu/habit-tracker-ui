@@ -18,6 +18,16 @@ Swagger: `https://habit-tracker-api-iota.vercel.app/docs` (local: `http://127.0.
 | POST | `/auth/verify-email/send` | — | Bearer access |
 | POST | `/auth/verify-email/confirm` | `{ verification_code }` | Bearer access |
 | POST | `/auth/verify-email/resend` | — | Bearer access |
+| GET | `/auth/me` | — | Current user (`username`, `email`, `timezone`, …) |
+
+## Habit schedules (`/habit-schedule`)
+
+| Method | Path | Notes |
+|--------|------|-------|
+| PUT | `/habit-schedule/replace` | `{ habit_id, schedules[] }` — each schedule: `day_of_week` 0–6 (Mon=0), `target_time`, `is_active` |
+| GET | `/habit-schedule/get-all` | All schedules for the user |
+
+Today dashboard and completions require the habit to be scheduled on that date (`day_of_week`).
 
 ## Habits (`/habits`)
 
@@ -32,13 +42,13 @@ Swagger: `https://habit-tracker-api-iota.vercel.app/docs` (local: `http://127.0.
 | PUT | `/habits/restore/{id}` | |
 | DELETE | `/habits/delete/{id}` | |
 
-**HabitCreate / HabitResponse fields:** `title`, `description`, `start_date`, `end_date`, `frequency_type`, `frequency_value`, `target_value`, `target_unit`, flags `is_active`, `is_public`, `is_archived`, `is_completed` (ints 0/1 in responses).
+**HabitCreate / HabitResponse fields:** `title`, `description`, `start_date`, `end_date`, `frequency_type` (`daily` | `weekly` | `monthly`), `frequency_value`, `target_value`, `target_unit` (`count` | `minutes` | `hours`). Flags `is_active`, `is_public`, `is_archived`, `is_completed` (booleans in responses). **Create** returns a message only (no `id`); resolve via `GET /habits/get-all`.
 
 ## Completions (`/habit-completion`)
 
 | Method | Path | Notes |
 |--------|------|-------|
-| POST | `/habit-completion/complete` | `{ habit_id, completed_at, value, source }` |
+| POST | `/habit-completion/complete` | `{ habit_id, completed_at, value` (int), `source }` |
 | POST | `/habit-completion/undo/{habit_completion_id}` | |
 | PUT | `/habit-completion/update` | |
 | GET | `/habit-completion/daily/{completion_date}` | |
@@ -78,4 +88,4 @@ Per habit: `/streaks/habit/{habit_id}/current`, `/longest`, `/history`, `/comple
 
 ## Not available (do not call from UI)
 
-- `/mood/*`, `/routines/*`, `/auth/me`, `/habits/today`, REST-style `/habits/{id}` CRUD
+- `/mood/*`, `/routines/*`, `/habits/today`, REST-style `/habits/{id}` CRUD

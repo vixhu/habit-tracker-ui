@@ -36,22 +36,12 @@ export const COLORS = [
 export const SLOTS = ["morning", "afternoon", "evening", "anytime"] as const;
 
 export const FREQUENCY_TYPES = [
-  { id: "daily", label: "Daily", desc: "Every day consistency" },
-  { id: "custom_days", label: "Custom days", desc: "Selected days of week" },
-  { id: "times_per_week", label: "Times / week", desc: "Flexible weekly target" },
-  { id: "weekly", label: "Weekly", desc: "Once every week" },
+  { id: "daily", label: "Daily", desc: "Scheduled every day" },
+  { id: "weekly", label: "Weekly", desc: "One day per week" },
+  { id: "monthly", label: "Monthly", desc: "Daily schedule, monthly habit cadence" },
 ] as const;
 
-export const UNITS = [
-  "glasses",
-  "pages",
-  "minutes",
-  "km",
-  "reps",
-  "steps",
-  "hours",
-  "items",
-] as const;
+export const UNITS = ["count", "minutes", "hours"] as const;
 
 export interface StarterTemplate {
   key: string;
@@ -61,7 +51,7 @@ export interface StarterTemplate {
   data: {
     name: string;
     description: string;
-    frequency_type: "daily" | "weekly" | "custom_days" | "times_per_week";
+    frequency_type: "daily" | "weekly" | "monthly";
     frequency_value: number;
     time_slot: "morning" | "afternoon" | "evening" | "anytime";
     target_count: number;
@@ -89,7 +79,7 @@ export const STARTER_PRESETS: StarterTemplate[] = [
       time_slot: "anytime",
       target_count: 1,
       quantity_target: 8,
-      quantity_unit: "glasses",
+      quantity_unit: "count",
       icon: "water",
       color: "#0891b2",
       reminder_enabled: true,
@@ -109,7 +99,7 @@ export const STARTER_PRESETS: StarterTemplate[] = [
       time_slot: "evening",
       target_count: 1,
       quantity_target: 20,
-      quantity_unit: "pages",
+      quantity_unit: "minutes",
       icon: "book",
       color: "#d97706",
       reminder_enabled: true,
@@ -183,7 +173,7 @@ export const STARTER_PRESETS: StarterTemplate[] = [
     data: {
       name: "Workout / Gym",
       description: "Resistance training session to build physical resilience.",
-      frequency_type: "times_per_week",
+      frequency_type: "weekly",
       frequency_value: 4,
       time_slot: "morning",
       target_count: 1,
@@ -238,9 +228,8 @@ export function formatRate(rate: number | null | undefined): string {
 }
 
 export function frequencyLabel(habit: Pick<Habit, "frequency_type" | "frequency_value" | "frequency_days">): string {
-  if (habit.frequency_type === "custom_days") return habit.frequency_days || "custom";
-  if (habit.frequency_type === "times_per_week") return `${habit.frequency_value}× / week`;
-  if (habit.frequency_type === "weekly") return `${habit.frequency_value}× weekly`;
+  if (habit.frequency_type === "weekly") return `weekly · ${habit.frequency_value}×`;
+  if (habit.frequency_type === "monthly") return `monthly · ${habit.frequency_value}×`;
   return "daily";
 }
 

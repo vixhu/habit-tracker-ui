@@ -22,6 +22,20 @@ export async function createHabit(body: HabitCreate) {
   return api("/habits/create", { method: "POST", body: JSON.stringify(body) });
 }
 
+/** API create response has no id — resolve the row from get-all. */
+export async function createHabitAndResolve(body: HabitCreate): Promise<HabitResponse> {
+  await createHabit(body);
+  const rows = await listActiveHabits();
+  const matches = rows
+    .filter((row) => row.title === body.title)
+    .sort((a, b) => b.id - a.id);
+  const created = matches[0];
+  if (!created) {
+    throw new Error("Habit was created but could not be loaded");
+  }
+  return created;
+}
+
 export async function updateHabit(body: HabitUpdate) {
   return api("/habits/update", { method: "PUT", body: JSON.stringify(body) });
 }

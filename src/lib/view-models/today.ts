@@ -1,5 +1,6 @@
 import type { WeekCell } from "@/components/ui/WeekGrid";
-import type { DashboardHabitItem, DayStatus, TodaysDashboardResponse } from "@/lib/api/types";
+import type { DashboardHabitItem, DayStatus, HabitResponse, TodaysDashboardResponse } from "@/lib/api/types";
+import { habitFromApi } from "@/lib/view-models/habit";
 import type { TodayHabit, TodayResponse } from "@/lib/types";
 
 function completionStatus(item: DashboardHabitItem): TodayHabit["today_completion"] {
@@ -33,32 +34,38 @@ function completionStatus(item: DashboardHabitItem): TodayHabit["today_completio
   };
 }
 
-function mapItem(item: DashboardHabitItem): TodayHabit {
+function mapItem(item: DashboardHabitItem, habitsById: Map<number, HabitResponse>): TodayHabit {
+  const apiHabit = habitsById.get(item.habit_id);
+  const mapped = apiHabit ? habitFromApi(apiHabit) : null;
   const completion = completionStatus(item);
-  const logged = Number(item.value ?? completion?.quantity_logged ?? 0);
+  const logged = Math.floor(Number(item.value ?? completion?.quantity_logged ?? 0));
   const done = item.day_status === "success";
+  const targetQty = mapped?.quantity_target ?? (apiHabit && apiHabit.target_unit !== "count" ? apiHabit.target_value : null);
   return {
     id: item.habit_id,
     name: item.title,
-    frequency_type: "daily",
-    frequency_value: 1,
-    target_count: 1,
-    quantity_target: item.value != null && item.value > 1 ? item.value : null,
-    quantity_unit: null,
+    frequency_type: mapped?.frequency_type ?? "daily",
+    frequency_value: mapped?.frequency_value ?? 1,
+    target_count: mapped?.target_count ?? 1,
+    quantity_target: targetQty,
+    quantity_unit: mapped?.quantity_unit ?? apiHabit?.target_unit ?? null,
     today_completion: completion,
     due: item.day_status !== "not_scheduled",
     progress: {
       done_count: done ? 1 : 0,
       target_count: 1,
       quantity_logged: logged,
-      quantity_target: item.value,
+      quantity_target: targetQty,
     },
     time_slot: item.target_time ? "morning" : "anytime",
   };
 }
 
-export function todayFromDashboard(payload: TodaysDashboardResponse): TodayResponse {
-  const habits = payload.habits.map(mapItem);
+export function todayFromDashboard(
+  payload: TodaysDashboardResponse,
+  habitsById: Map<number, HabitResponse> = new Map(),
+): TodayResponse {
+  const habits = payload.habits.map((item) => mapItem(item, habitsById));
   return {
     date: payload.date,
     slots: [{ time_slot: "anytime", habits }],

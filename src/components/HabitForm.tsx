@@ -9,6 +9,7 @@ import ErrorNote from "@/components/ui/ErrorNote";
 import { Input, Textarea } from "@/components/ui/Input";
 import Label from "@/components/ui/Label";
 import * as habitsApi from "@/lib/api-client/habits";
+import * as schedules from "@/lib/api-client/schedules";
 import { todayISO } from "@/lib/dates";
 import {
   COLORS,
@@ -19,7 +20,14 @@ import {
   UNITS,
   type StarterTemplate,
 } from "@/lib/habits";
-import { habitFromApi, habitToCreate, habitToUpdate } from "@/lib/view-models/habit";
+import {
+  buildScheduleEntries,
+  defaultScheduleDays,
+  habitFromApi,
+  habitToCreate,
+  habitToUpdate,
+  mapFrequencyType,
+} from "@/lib/view-models/habit";
 import type { Habit } from "@/lib/types";
 
 const DAY_LABELS = [
@@ -42,7 +50,7 @@ const SLOT_META: Record<string, { label: string }> = {
 const schema = z.object({
   name: z.string().trim().min(1, "Habit name is required").max(200, "Maximum 200 characters"),
   description: z.string().optional(),
-  frequency_type: z.enum(["daily", "weekly", "custom_days", "times_per_week"]),
+  frequency_type: z.enum(["daily", "weekly", "monthly"]),
   frequency_value: z.number().int().min(1),
   frequency_days: z.string().nullable().optional(),
   time_slot: z.enum(["morning", "afternoon", "evening", "anytime"]),
@@ -109,7 +117,7 @@ function payload(state: FormState): FormState {
   return {
     ...state,
     description: state.description || undefined,
-    frequency_days: state.frequency_type === "custom_days" ? state.frequency_days : null,
+    frequency_days: null,
     quantity_target: quantity ? state.quantity_target : null,
     quantity_unit: quantity ? state.quantity_unit : null,
     target_count: quantity ? 1 : Math.max(1, state.target_count || 1),
@@ -147,6 +155,15 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
           setState(next);
           setInitial(next);
           setMode(habit.quantity_target ? "quantity" : "count");
+          try {
+            const allSchedules = await schedules.listAllSchedules();
+            const mine = allSchedules.filter((s) => s.habit_id === habitId);
+            if (mine.length) {
+              setDays(mine.map((s) => s.day_of_week + 1).sort());
+            }
+          } catch {
+            /* schedules optional when loading edit form */
+          }
           if (habit.start_date || habit.end_date) {
             setShowDates(true);
           }
@@ -224,18 +241,24 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
       setError(parsed.error.issues[0]?.message || "Please check the form fields");
       return;
     }
-    if (parsed.data.frequency_type === "custom_days" && days.length === 0) {
-      setError("Please select at least one day for custom frequency");
+    if (parsed.data.frequency_type === "weekly" && days.length === 0) {
+      setError("Pick at least one day for a weekly habit");
       return;
     }
     setPending(true);
     setError(null);
     try {
       const createPayload = habitToCreate(parsed.data);
+      const apiFrequency = mapFrequencyType(createPayload.frequency_type);
+      const weekdayList = defaultScheduleDays(apiFrequency, days);
+      const schedulePayload = buildScheduleEntries(weekdayList);
+
       if (!habitId) {
-        await habitsApi.createHabit(createPayload);
+        const created = await habitsApi.createHabitAndResolve(createPayload);
+        await schedules.replaceHabitSchedules(created.id, schedulePayload);
       } else if (rawHabit) {
         await habitsApi.updateHabit(habitToUpdate(rawHabit, createPayload));
+        await schedules.replaceHabitSchedules(habitId, schedulePayload);
       }
       router.push("/habits");
     } catch (err) {
@@ -455,49 +478,33 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
               </div>
 
               {/* Sub-options for weekly or times per week */}
-              {state.frequency_type === "weekly" || state.frequency_type === "times_per_week" ? (
+              {state.frequency_type === "weekly" ? (
                 <div className="rounded-[2px] border border-border/70 bg-surface p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label htmlFor="frequency_value">Target repetitions per week</Label>
-                      <p className="text-sm text-text-muted">Times each week</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {(state.frequency_type === "weekly" ? [1, 2, 3, 4] : [2, 3, 4, 5]).map((count) => (
-                        <button
-                          key={count}
-                          type="button"
-                          onClick={() => update("frequency_value", count)}
-                          className={`h-8 w-8 rounded-[2px] border text-xs font-bold transition ${
-                            state.frequency_value === count
-                              ? "border-primary bg-primary text-on-primary"
-                              : "border-border bg-surface text-text hover:bg-surface-2"
-                          }`}
-                        >
-                          {count}×
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  <Label htmlFor="frequency_value">Times per week (API cadence)</Label>
                   <Input
                     id="frequency_value"
                     type="number"
                     min={1}
-                    max={14}
+                    max={7}
                     value={state.frequency_value}
                     onChange={(event) => update("frequency_value", Number(event.target.value) || 1)}
-                    className="mt-3 max-w-[120px]"
+                    className="mt-2 max-w-[120px]"
                   />
                 </div>
               ) : null}
 
-              {/* Sub-options for custom days */}
-              {state.frequency_type === "custom_days" ? (
+              {(state.frequency_type === "daily" ||
+                state.frequency_type === "weekly" ||
+                state.frequency_type === "monthly") ? (
                 <div className="rounded-[2px] border border-border/70 bg-surface p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <div>
-                      <Label>Active Days of the Week</Label>
-                      <p className="text-xs text-text-muted">Select specific days for this habit</p>
+                      <Label>Scheduled days</Label>
+                      <p className="text-xs text-text-muted">
+                        {state.frequency_type === "weekly"
+                          ? "Pick the weekday this habit runs (one day for weekly)."
+                          : "Defaults to all days if none selected."}
+                      </p>
                     </div>
                     <div className="flex gap-1.5">
                       <button
