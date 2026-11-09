@@ -78,6 +78,16 @@ export default function HabitsPage() {
     }
   }
 
+  async function restore(habit: Habit) {
+    setMenuId(null);
+    try {
+      await habitsApi.restoreHabit(habit.id);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not restore");
+    }
+  }
+
   async function remove(habit: Habit) {
     setPendingDelete(null);
     try {
@@ -147,9 +157,15 @@ export default function HabitsPage() {
                 <a href={`/habits/${habit.id}/edit`} className="block px-3 py-2 text-[14px]">
                   Edit
                 </a>
-                <button type="button" className="block w-full px-3 py-2 text-left text-[14px]" onClick={() => void archive(habit)}>
-                  Archive
-                </button>
+                {habit.is_archived ? (
+                  <button type="button" className="block w-full px-3 py-2 text-left text-[14px]" onClick={() => void restore(habit)}>
+                    Restore
+                  </button>
+                ) : (
+                  <button type="button" className="block w-full px-3 py-2 text-left text-[14px]" onClick={() => void archive(habit)}>
+                    Archive
+                  </button>
+                )}
                 <button type="button" className="block w-full px-3 py-2 text-left text-[14px]" onClick={() => { setMenuId(null); setPendingDelete(habit); }}>
                   Delete
                 </button>
