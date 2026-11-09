@@ -4,17 +4,10 @@
   "main": "worker.js",
   "compatibility_date": "2024-08-06",
   "vars": {
-    "NEXT_PUBLIC_API_URL": "https://habit-tracker-api-iota.vercel.app"
+    "API_UPSTREAM": "https://habit-tracker-api-iota.vercel.app"
   },
   "assets": {
     "directory": "./out",
     "binding": "ASSETS"
-  },
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "habit-tracker",
-      "database_id": "a8d25c23-b702-4313-a18f-f99dc2e5daf7"
-    }
-  ]
+  }
 }

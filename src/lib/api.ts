@@ -1,9 +1,17 @@
 import { clearSession, getAccessToken, getRefreshToken, setSession } from "./auth";
 import { getTimezone } from "./preferences";
 
-const rawApiUrl =
-  process.env.NEXT_PUBLIC_API_URL || "https://habit-tracker-api-iota.vercel.app";
-export const API_URL = rawApiUrl.replace(/\/+$/, "");
+const DEFAULT_API = "https://habit-tracker-api-iota.vercel.app";
+
+function resolveApiBase(): string {
+  const raw = (process.env.NEXT_PUBLIC_API_URL || DEFAULT_API).trim();
+  if (raw.startsWith("/")) {
+    return raw.replace(/\/+$/, "");
+  }
+  return raw.replace(/\/+$/, "");
+}
+
+export const API_URL = resolveApiBase();
 
 export class ApiError extends Error {
   status: number;
@@ -72,7 +80,16 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
     requestHeaders.set("X-Timezone", getTimezone());
   }
 
-  const response = await fetch(`${API_URL}${path}`, { ...rest, headers: requestHeaders });
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, { ...rest, headers: requestHeaders });
+  } catch (err) {
+    const hint =
+      API_URL.startsWith("/")
+        ? "Could not reach the API proxy. Redeploy the worker or check API_UPSTREAM."
+        : "Network error — often CORS when the API does not allow this site. Use /__api proxy deploy or add your origin to API CORS_ORIGINS.";
+  throw new ApiError(0, err instanceof Error ? `${err.message}. ${hint}` : hint);
+  }
 
   if (response.status === 401 && auth && retry && !path.startsWith("/auth/refresh")) {
     const refreshed = await refreshOnce();

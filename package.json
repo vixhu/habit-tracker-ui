@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "deploy": "npm run build && wrangler deploy"
+    "build:workers": "next build",
+    "deploy": "npm run build:workers:prod && wrangler deploy",
+    "build:workers:prod": "next build"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
