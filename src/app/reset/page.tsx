@@ -9,7 +9,6 @@ import { resetPassword } from "@/lib/api-client/auth";
 export default function ResetPage() {
   const router = useRouter();
   const [token, setToken] = useState("");
-  const [otp, setOtp] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +51,7 @@ export default function ResetPage() {
   return (
     <AuthFrame
       title="Reset password"
-      description="Enter the code from your email and choose a new password."
+      description="Choose a new password using the reset link from your email."
       alternate={{ href: "/login", label: "Sign in", text: "Back to" }}
     >
       <form onSubmit={onSubmit} className={styles.form}>
@@ -61,20 +60,6 @@ export default function ResetPage() {
             <span>{error}</span>
           </div>
         )}
-        <div className={styles.formGroup}>
-          <label htmlFor="otp" className={styles.label}>
-            Reset code
-          </label>
-          <input
-            id="otp"
-            inputMode="numeric"
-            className={`${styles.field} ${styles.otp}`}
-            placeholder="000000"
-            value={otp}
-            onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))}
-            required
-          />
-        </div>
         <div className={styles.formGroup}>
           <label htmlFor="password" className={styles.label}>
             New password

@@ -6,7 +6,7 @@ import Button from "@/components/ui/Button";
 import GlassPanel from "@/components/ui/GlassPanel";
 import PageHeader from "@/components/ui/PageHeader";
 import { getMe, logout } from "@/lib/api-client/auth";
-import { getUserSettings } from "@/lib/api-client/settings";
+import { getUserSettings, updateUserSettings } from "@/lib/api-client/settings";
 import { clearSession, getStoredEmail } from "@/lib/auth";
 import { getPreferences, savePreferences, timezoneOptions, type Preferences } from "@/lib/preferences";
 import styles from "./settings.module.css";
@@ -15,6 +15,16 @@ export default function SettingsPage() {
   const router = useRouter();
   const [email, setEmail] = useState("Unknown");
   const [prefs, setPrefs] = useState<Preferences>({ timezone: "Asia/Kolkata", weekStart: 1 });
+  const [remoteSettings, setRemoteSettings] = useState({
+    theme: "light",
+    language: "en",
+    time_format: "24h",
+    date_format: "YYYY-MM-DD",
+    notifications_enabled: 0,
+    push_notifications: 0,
+    email_notifications: 0,
+  });
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const zones = timezoneOptions();
 
   useEffect(() => {
@@ -32,6 +42,15 @@ export default function SettingsPage() {
           if (me?.email) setEmail(me.email);
           else if (me?.username) setEmail(me.username);
           if (settings) {
+            setRemoteSettings({
+              theme: settings.theme,
+              language: settings.language,
+              time_format: settings.time_format,
+              date_format: settings.date_format,
+              notifications_enabled: settings.notifications_enabled,
+              push_notifications: settings.push_notifications,
+              email_notifications: settings.email_notifications,
+            });
             setPrefs((current) => ({
               ...current,
               weekStart: settings.first_day_of_week === 0 ? 0 : 1,
@@ -48,9 +67,19 @@ export default function SettingsPage() {
     };
   }, []);
 
-  function update(next: Preferences) {
+  async function update(next: Preferences) {
     setPrefs(next);
     savePreferences(next);
+    setSaveState("saving");
+    try {
+      await updateUserSettings({
+        ...remoteSettings,
+        first_day_of_week: next.weekStart,
+      });
+      setSaveState("saved");
+    } catch {
+      setSaveState("error");
+    }
   }
 
   async function signOut() {
@@ -93,13 +122,16 @@ export default function SettingsPage() {
         <section className={styles.card}>
           <h2 className={styles.heading}>Preferences</h2>
           <p className={styles.copy}>Dates follow this timezone. Today uses it instead of UTC.</p>
+          <p className={styles.copy} role="status">
+            {saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : saveState === "error" ? "Saved on this device; server sync failed." : ""}
+          </p>
           <div className={styles.field}>
             <label className={styles.label} htmlFor="timezone">Timezone</label>
             <select
               id="timezone"
               className={styles.select}
               value={prefs.timezone}
-              onChange={(event) => update({ ...prefs, timezone: event.target.value })}
+              onChange={(event) => void update({ ...prefs, timezone: event.target.value })}
             >
               {zones.map((zone) => (
                 <option key={zone} value={zone}>{zone.replaceAll("_", " ")}</option>
@@ -109,10 +141,10 @@ export default function SettingsPage() {
           <div className={styles.field}>
             <span className={styles.label} id="week-label">Week starts</span>
             <div className={styles.segment} role="group" aria-labelledby="week-label">
-              <button type="button" aria-pressed={prefs.weekStart === 1} onClick={() => update({ ...prefs, weekStart: 1 })}>
+              <button type="button" aria-pressed={prefs.weekStart === 1} onClick={() => void update({ ...prefs, weekStart: 1 })}>
                 Monday
               </button>
-              <button type="button" aria-pressed={prefs.weekStart === 0} onClick={() => update({ ...prefs, weekStart: 0 })}>
+              <button type="button" aria-pressed={prefs.weekStart === 0} onClick={() => void update({ ...prefs, weekStart: 0 })}>
                 Sunday
               </button>
             </div>
