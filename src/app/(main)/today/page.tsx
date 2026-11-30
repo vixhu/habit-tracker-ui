@@ -188,11 +188,11 @@ export default function TodayPage() {
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-10">
       <div>
-        <PageHeader title={`${hello}, ${who}.`} description={`${due} habits today. Keep your streak going.`} />
+        <PageHeader badge="Today" title={`${hello}, ${who}.`} description={`${due} habits today. Keep your streak going.`} />
         <ErrorNote>{error}</ErrorNote>
         {!loading && atRisk.length > 0 ? (
-          <div className="mt-4 border border-border bg-surface px-4 py-3">
-            <p className="text-[12px] uppercase tracking-wide text-text-muted">At risk</p>
+          <div className="mt-4 rounded-[10px] border border-border bg-surface px-4 py-3.5">
+            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-text-muted">At risk</p>
             <ul className="mt-2 space-y-1">
               {atRisk.slice(0, 4).map((item) => (
                 <li key={item.habit_id} className="text-[14px] text-text">
@@ -206,7 +206,7 @@ export default function TodayPage() {
         {loading ? (
           <div className="mt-6 grid gap-3">
             {Array.from({ length: 4 }, (_, index) => (
-              <div key={index} className="h-11 rounded-[2px] bg-surface-2" />
+              <div key={index} className="h-11 rounded-[10px] bg-surface-2" />
             ))}
           </div>
         ) : null}
@@ -292,15 +292,15 @@ export default function TodayPage() {
         ) : null}
       </div>
       <GlassCard title="Today's progress">
-        <p className="text-[32px] font-normal leading-none tracking-[-0.02em]">{percent}%</p>
-        <div className="mt-3 h-0.5 bg-surface-2">
-          <div className="progress-fill" style={{ width: `${shownPercent}%` }} />
+        <p className="font-cal text-[56px] font-normal leading-[0.95] tracking-[-0.04em] text-[#d86043]">{percent}%</p>
+        <div className="mt-4 h-0.5 bg-white/15">
+          <div className="progress-fill light" style={{ width: `${shownPercent}%` }} />
         </div>
-        <p className="mt-4 text-[13px] text-text-muted">
+        <p className="mt-4 text-[13px] text-white/65">
           {nextHabit ? `Next habit due: ${nextHabit.name}` : "Nothing else due today."}
         </p>
         <div className="mt-4 border-t border-border pt-4">
-          <Button href="/insights" className="w-full text-on-primary!">
+          <Button href="/insights" className="w-full !border-white !bg-white !text-[#210e0a] hover:!bg-[#eedcd7]">
             Review week
           </Button>
         </div>

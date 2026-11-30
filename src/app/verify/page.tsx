@@ -58,7 +58,7 @@ export default function VerifyPage() {
             </svg>
           </div>
           <p className={styles.statusText}>Your email is verified. You can continue using the app.</p>
-          <button type="button" className={styles.submit} onClick={() => router.push('/')}>
+          <button type="button" className={styles.submit} onClick={() => router.push('/today')}>
             Go to Today
           </button>
         </div>
@@ -70,7 +70,7 @@ export default function VerifyPage() {
     <AuthFrame
       title="Verify your email"
       description="Enter the 6-digit confirmation code we sent you."
-      alternate={{ href: '/', label: 'Skip for now', text: 'Already verified?' }}
+      alternate={{ href: '/today', label: 'Skip for now', text: 'Already verified?' }}
     >
       <form onSubmit={onSubmit} className={styles.form}>
         {error && (

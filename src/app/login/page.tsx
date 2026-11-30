@@ -16,7 +16,7 @@ export default function LoginPage() {
   const [formData, setFormData] = useState({ username: '', password: '' });
 
   useEffect(() => {
-    if (getAccessToken()) router.replace('/');
+    if (getAccessToken()) router.replace('/today');
   }, [router]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -32,7 +32,7 @@ export default function LoginPage() {
     try {
       const data = await login(formData.username.trim(), formData.password);
       setSession(data.access_token, data.refresh_token, null, formData.username.trim());
-      router.push('/');
+      router.push('/today');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Something went wrong');
     } finally {

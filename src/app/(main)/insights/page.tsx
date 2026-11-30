@@ -71,7 +71,7 @@ export default function InsightsPage() {
 
   return (
     <div>
-      <PageHeader title="Stats." description="How the recent week actually went." />
+      <PageHeader badge="Analytics" title="Stats." description="How the recent week actually went." />
       <ErrorNote>{error}</ErrorNote>
       {loading ? <div className="h-24 bg-surface-2" /> : null}
       {!loading && empty ? <EmptyState heading="Log a few days first" /> : null}
@@ -91,8 +91,8 @@ export default function InsightsPage() {
               const height = day.due > 0 ? Math.max((day.done / day.due) * 100, day.done > 0 ? 8 : 0) : day.rate * 100;
               return (
                 <div key={day.date} className="flex h-full min-w-0 flex-1 flex-col justify-end">
-                  <div className="bg-surface-2" style={{ height: "100%" }}>
-                    <div className="w-full bg-primary" style={{ height: `${height}%`, marginTop: `${100 - height}%` }} />
+                  <div className="rounded-t-[4px] bg-black/8" style={{ height: "100%" }}>
+                    <div className="w-full rounded-t-[4px] bg-accent" style={{ height: `${height}%`, marginTop: `${100 - height}%` }} />
                   </div>
                   <span className="mt-1 h-4 truncate font-mono text-[12px] text-text-muted">
                     {index % 2 === 0 ? formatShortDate(day.date) : ""}

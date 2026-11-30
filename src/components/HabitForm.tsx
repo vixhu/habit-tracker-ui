@@ -400,7 +400,7 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
                         className="relative flex h-10 w-10 items-center justify-center rounded-[2px]"
                         style={{
                           background: color,
-                          boxShadow: isSelected ? `0 0 0 3px #efece4, 0 0 0 5px ${color}` : undefined,
+                          boxShadow: isSelected ? `0 0 0 3px #d86043, 0 0 0 5px ${color}` : undefined,
                         }}
                       >
                         {isSelected ? (

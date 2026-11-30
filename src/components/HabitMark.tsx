@@ -20,7 +20,6 @@ const PATHS: Record<string, string> = {
 
 export default function HabitMark({
   name,
-  color,
   size = 28,
 }: {
   name?: string | null;
@@ -31,10 +30,10 @@ export default function HabitMark({
   return (
     <span
       aria-hidden="true"
-      className="inline-flex shrink-0 items-center justify-center border border-border bg-surface"
-      style={{ width: size, height: size, borderRadius: 2, color: color || "#1a1a1a" }}
+      className="inline-flex shrink-0 items-center justify-center rounded-[6px] border border-border bg-black/5 text-text"
+      style={{ width: size, height: size }}
     >
-      <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+      <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
         <path d={PATHS[key]} />
       </svg>
     </span>

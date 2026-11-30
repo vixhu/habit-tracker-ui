@@ -1,25 +1,63 @@
 @import "tailwindcss";
 
 :root {
-  --color-primary: #111111;
-  --color-on-primary: #f7f5ef;
-  --color-bg: #efece4;
-  --color-surface: #f7f5ef;
-  --color-surface-2: #e6e1d4;
-  --color-border: #d3cfc3;
-  --color-text: #1a1a1a;
-  --color-text-muted: #6b6a65;
-  --color-accent: #e8501a;
-  --color-accent-hover: #2a2a2a;
-  --radius-sm: 2px;
-  --radius-md: 2px;
-  --radius-lg: 2px;
-  --radius-xl: 2px;
+  /* Fonts — Cal Sans Editorial Specimen */
+  --font-cal: "Cal Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-sans: var(--font-body), "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Core Colors */
+  --color-canvas: #ffffff;
+  --bg-primary: #ffffff;
+  --color-ink-primary: #1a1412;
+  --text-primary: #1a1412;
+  --color-ink-muted: rgba(26, 20, 18, 0.62);
+  --text-muted: rgba(26, 20, 18, 0.62);
+  --color-border-subtle: rgba(26, 20, 18, 0.14);
+  --border-subtle: rgba(26, 20, 18, 0.14);
+
+  /* Contrast Surfaces */
+  --color-surface-light: #ffffff;
+  --surface-light: #ffffff;
+  --color-surface-dark: #141414;
+  --surface-dark: #141414;
+
+  /* Tonal Ramp */
+  --ramp-50: #f4f0ef;
+  --ramp-100: #eedcd7;
+  --ramp-200: #e6beb3;
+  --ramp-300: #df9e8d;
+  --ramp-400: #dc7e67;
+  --ramp-500: #d86043;
+  --ramp-600: #a94b34;
+  --ramp-700: #783525;
+  --ramp-800: #481f16;
+  --ramp-900: #210e0a;
+
+  /* Semantic App Tokens */
+  --color-primary: #1a1412;
+  --color-on-primary: #ffffff;
+  --color-bg: #ffffff;
+  --color-surface: #f6f4f1;
+  --color-surface-2: #ece8e2;
+  --color-border: rgba(26, 20, 18, 0.14);
+  --color-text: #1a1412;
+  --color-text-muted: rgba(26, 20, 18, 0.62);
+  --color-accent: #d86043;
+  --color-accent-hover: #a94b34;
+
+  /* Radii & Spacing */
+  --radius-card: 10px;
+  --radius-pill: 9999px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
   --shadow-card: none;
   --ease: cubic-bezier(0.19, 1, 0.22, 1);
-  --font-sans: var(--font-dm), "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --space-page: 64px;
+  --space-page-x: 24px;
   --space-page-mobile: 24px;
   --border-width: 1px;
   --duration-check: 150ms;
@@ -28,23 +66,37 @@
 }
 
 @theme {
-  --color-primary: #111111;
-  --color-on-primary: #f7f5ef;
-  --color-bg: #efece4;
-  --color-surface: #f7f5ef;
-  --color-surface-2: #e6e1d4;
-  --color-border: #d3cfc3;
-  --color-text: #1a1a1a;
-  --color-text-muted: #6b6a65;
-  --color-accent: #e8501a;
-  --color-accent-hover: #2a2a2a;
-  --radius-sm: 2px;
-  --radius-md: 2px;
-  --radius-lg: 2px;
-  --radius-xl: 2px;
+  --color-primary: #1a1412;
+  --color-on-primary: #ffffff;
+  --color-bg: #ffffff;
+  --color-surface: #f6f4f1;
+  --color-surface-2: #ece8e2;
+  --color-border: rgba(26, 20, 18, 0.14);
+  --color-text: #1a1412;
+  --color-text-muted: rgba(26, 20, 18, 0.62);
+  --color-accent: #d86043;
+  --color-accent-hover: #a94b34;
+  --color-surface-light: #ffffff;
+  --color-surface-dark: #141414;
+  --color-terracotta: #d86043;
+  --color-ramp-50: #f4f0ef;
+  --color-ramp-100: #eedcd7;
+  --color-ramp-200: #e6beb3;
+  --color-ramp-300: #df9e8d;
+  --color-ramp-400: #dc7e67;
+  --color-ramp-500: #d86043;
+  --color-ramp-600: #a94b34;
+  --color-ramp-700: #783525;
+  --color-ramp-800: #481f16;
+  --color-ramp-900: #210e0a;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
   --shadow-card: none;
-  --font-sans: var(--font-dm), "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-cal: var(--font-cal), "Cal Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: var(--font-body), "Inter", system-ui, sans-serif;
+  --font-mono: var(--font-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 * {
@@ -58,8 +110,8 @@ body {
 
 body {
   margin: 0;
-  background: #efece4;
-  color: #1a1a1a;
+  background: var(--bg-primary);
+  color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 14px;
   font-weight: 400;
@@ -70,6 +122,7 @@ body {
 h1,
 h2,
 h3 {
+  font-family: var(--font-cal);
   font-weight: 400;
   letter-spacing: -0.02em;
 }
@@ -86,6 +139,10 @@ button {
   cursor: pointer;
 }
 
+.font-cal {
+  font-family: var(--font-cal);
+}
+
 .card-shadow {
   box-shadow: none;
 }
@@ -96,12 +153,12 @@ button {
 
 .progress-fill {
   height: 2px;
-  background: #111111;
+  background: #1a1412;
   transition: width var(--duration-bar) var(--ease);
 }
 
 .progress-fill.light {
-  background: #ffffff;
+  background: #d86043;
 }
 
 @keyframes row-in {
@@ -121,7 +178,7 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid #111111;
+  outline: 2px solid #1a1412;
   outline-offset: 2px;
 }
 

@@ -19,13 +19,13 @@ import { habitFromApi } from "@/lib/view-models/habit";
 import type { Completion, HabitAnalytics } from "@/lib/types";
 
 const COLORS: Record<string, string> = {
-  none: "#e6e1d4",
-  skipped: "#d3cfc3",
-  partial: "#a39e92",
-  done: "#e8501a",
-  success: "#e8501a",
-  failure: "#d3cfc3",
-  pending: "#e6e1d4",
+  none: "rgba(26, 20, 18, 0.08)",
+  skipped: "rgba(26, 20, 18, 0.28)",
+  partial: "rgba(216, 96, 67, 0.45)",
+  done: "#d86043",
+  success: "#d86043",
+  failure: "rgba(26, 20, 18, 0.28)",
+  pending: "rgba(26, 20, 18, 0.08)",
 };
 
 export default function HabitDetail() {
@@ -178,8 +178,8 @@ export default function HabitDetail() {
           ["Completions", completions.length, false],
         ].map(([label, value, highlight]) => (
           <div key={String(label)} className="border-b border-r border-border bg-surface p-4">
-            <p className={`text-[32px] font-normal leading-none tracking-[-0.02em] ${highlight ? "text-accent" : ""}`}>{value ?? 0}</p>
-            <p className="mt-2 text-[12px] text-text-muted">{label}</p>
+            <p className={`font-cal text-[32px] font-normal leading-none tracking-[-0.02em] ${highlight ? "text-accent" : "text-text"}`}>{value ?? 0}</p>
+            <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-text-muted">{label}</p>
           </div>
         ))}
       </div>

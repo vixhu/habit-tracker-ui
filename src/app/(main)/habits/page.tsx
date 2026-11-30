@@ -100,7 +100,7 @@ export default function HabitsPage() {
 
   return (
     <div>
-      <PageHeader title="Habits." description="Everything you are keeping." />
+      <PageHeader badge="Collection" title="Habits." description="Everything you are keeping." />
       <GlassPanel
         title="Your collection"
         rows={[
@@ -116,8 +116,8 @@ export default function HabitsPage() {
             key={item}
             type="button"
             onClick={() => setFilter(item)}
-            className={`min-h-11 rounded-[2px] border px-4 text-[15px] font-medium capitalize ${
-              filter === item ? "border-primary bg-primary text-on-primary" : "border-border text-text"
+            className={`min-h-10 rounded-full border px-4 font-mono text-[12px] uppercase tracking-[0.08em] transition-colors ${
+              filter === item ? "border-[#1a1412] bg-[#1a1412] text-white" : "border-black/25 text-text hover:bg-black/5"
             }`}
           >
             {item}
@@ -153,20 +153,20 @@ export default function HabitsPage() {
             </a>
             <span className="mt-auto text-[12px] text-text-muted">{habit.is_archived ? "archived" : habit.frequency_type}</span>
             {menuId === habit.id ? (
-              <div className="absolute right-3 top-10 z-10 w-36 border border-border bg-surface">
-                <a href={`/habits/${habit.id}/edit`} className="block px-3 py-2 text-[14px]">
+              <div className="absolute right-3 top-10 z-10 w-36 overflow-hidden rounded-[10px] border border-white/20 bg-[#141414] text-white">
+                <a href={`/habits/${habit.id}/edit`} className="block px-3 py-2 text-[14px] hover:bg-white/10">
                   Edit
                 </a>
                 {habit.is_archived ? (
-                  <button type="button" className="block w-full px-3 py-2 text-left text-[14px]" onClick={() => void restore(habit)}>
+                  <button type="button" className="block w-full px-3 py-2 text-left text-[14px] hover:bg-white/10" onClick={() => void restore(habit)}>
                     Restore
                   </button>
                 ) : (
-                  <button type="button" className="block w-full px-3 py-2 text-left text-[14px]" onClick={() => void archive(habit)}>
+                  <button type="button" className="block w-full px-3 py-2 text-left text-[14px] hover:bg-white/10" onClick={() => void archive(habit)}>
                     Archive
                   </button>
                 )}
-                <button type="button" className="block w-full px-3 py-2 text-left text-[14px]" onClick={() => { setMenuId(null); setPendingDelete(habit); }}>
+                <button type="button" className="block w-full px-3 py-2 text-left text-[14px] text-[#df9e8d] hover:bg-white/10" onClick={() => { setMenuId(null); setPendingDelete(habit); }}>
                   Delete
                 </button>
               </div>

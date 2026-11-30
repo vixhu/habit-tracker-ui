@@ -6,15 +6,14 @@ import { useState, type ReactNode } from "react";
 import styles from "./AppShell.module.css";
 
 const PRIMARY = [
-  { href: "/", label: "Today" },
-  { href: "/habits", label: "Habits" },
-  { href: "/insights", label: "Stats" },
+  { href: "/today", label: "Today", index: "01" },
+  { href: "/habits", label: "Habits", index: "02" },
+  { href: "/insights", label: "Stats", index: "03" },
 ] as const;
 
-const MORE = [{ href: "/settings", label: "Settings" }] as const;
+const MORE = [{ href: "/settings", label: "Settings", index: "04" }] as const;
 
 function isActive(pathname: string, href: string) {
-  if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -26,9 +25,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
     <div className={styles.page}>
       <header className={styles.bar}>
         <div className={styles.inner}>
-          <Link href="/" className={styles.brand} onClick={() => setOpen(false)}>
+          <Link href="/today" className={styles.brand} onClick={() => setOpen(false)}>
             <span className={styles.mark} aria-hidden="true" />
-            habit tracker
+            <span>habit tracker</span>
           </Link>
           <nav className={styles.links} aria-label="Primary">
             {PRIMARY.map((item) => {
@@ -40,6 +39,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
                   className={`${styles.link} ${active ? styles.linkActive : ""}`}
                   aria-current={active ? "page" : undefined}
                 >
+                  <span className={styles.linkIndex}>{item.index}</span>
                   {item.label}
                 </Link>
               );
@@ -53,6 +53,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
                   className={`${styles.link} ${active ? styles.linkActive : ""}`}
                   aria-current={active ? "page" : undefined}
                 >
+                  <span className={styles.linkIndex}>{item.index}</span>
                   {item.label}
                 </Link>
               );
@@ -77,6 +78,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           <nav className={styles.drawer} aria-label="Mobile">
             {[...PRIMARY, ...MORE].map((item) => (
               <Link key={item.href} href={item.href} onClick={() => setOpen(false)}>
+                <span className={styles.linkIndex}>{item.index}</span>
                 {item.label}
               </Link>
             ))}

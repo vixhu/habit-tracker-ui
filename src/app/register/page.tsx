@@ -140,7 +140,7 @@ export default function RegisterPage() {
           <p className={styles.statusText}>
             Welcome aboard, <strong>{name}</strong>! Your space is ready.
           </p>
-          <button type="button" className={styles.submit} onClick={() => router.push('/')}>
+          <button type="button" className={styles.submit} onClick={() => router.push('/today')}>
             Go to Today
           </button>
           <div className={styles.links}>

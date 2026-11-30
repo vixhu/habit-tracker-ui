@@ -4,7 +4,7 @@ export default function Card(props: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       {...props}
-      className={`rounded-[2px] border border-border bg-surface ${props.className ?? ""}`}
+      className={`rounded-[10px] border border-border bg-surface ${props.className ?? ""}`}
     />
   );
 }

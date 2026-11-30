@@ -96,7 +96,7 @@ export default function SettingsPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader title="Settings." description="Account, calendar, and how the app looks." />
+      <PageHeader badge="Preferences" title="Settings." description="Account, calendar, and how the app looks." />
       <GlassPanel
         title="This device"
         rows={[
@@ -153,15 +153,15 @@ export default function SettingsPage() {
 
         <section className={styles.card}>
           <h2 className={styles.heading}>Appearance</h2>
-          <p className={styles.copy}>Warm paper and black type.</p>
+          <p className={styles.copy}>White canvas, ink type, terracotta only on streaks and done days.</p>
           <div className={styles.swatch}>
             <div className={styles.preview} aria-hidden="true">
               <div className={styles.previewBar} />
               <span className={styles.previewDot} />
             </div>
             <div>
-              <strong>Light</strong>
-              <span>Dark mode is not offered</span>
+              <strong>Cal Sans White</strong>
+              <span>#FFFFFF · #1A1412 · #D86043</span>
             </div>
           </div>
         </section>
