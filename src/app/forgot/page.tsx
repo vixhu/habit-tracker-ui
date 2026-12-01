@@ -1,22 +1,31 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import AuthFrame from "@/components/AuthFrame";
-import styles from "@/components/AuthFrame.module.css";
+import Link from "next/link";
+import TickAuth, { TickAlert, TickField, TickSubmit, tick } from "@/components/TickAuth";
 import { forgetPassword } from "@/lib/api-client/auth";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export default function ForgotPage() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [pending, setPending] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  const trimmed = email.trim();
+  const emailInvalid = (submitted || trimmed.length > 0) && !EMAIL_PATTERN.test(trimmed);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    setPending(true);
+    setSubmitted(true);
     setError(null);
+    if (!EMAIL_PATTERN.test(trimmed)) return;
+
+    setPending(true);
     try {
-      await forgetPassword(email.trim());
+      await forgetPassword(trimmed);
       setSent(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send the reset email");
@@ -25,41 +34,64 @@ export default function ForgotPage() {
     }
   }
 
-  return (
-    <AuthFrame
-      title="Forgot password"
-      description="We will email you a code and a link to choose a new password."
-      alternate={{ href: "/login", label: "Sign in", text: "Remembered it?" }}
-    >
-      {sent ? (
-        <p className={styles.sentTo}>Check your email. The reset link opens this site with your code.</p>
-      ) : (
-        <form onSubmit={onSubmit} className={styles.form}>
-          {error && (
-            <div className={styles.alert} role="alert">
-              <span>{error}</span>
-            </div>
-          )}
-          <div className={styles.formGroup}>
-            <label htmlFor="email" className={styles.label}>
-              Email address
-            </label>
-            <input
-              id="email"
-              type="email"
-              className={styles.field}
-              placeholder="name@example.com"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-              autoComplete="email"
-            />
+  if (sent) {
+    return (
+      <TickAuth
+        windowTitle="check-inbox.txt"
+        title="check your email"
+        description="the reset link opens this site so you can pick a new password."
+        mood="(・_・) sent"
+      >
+        <div className={tick.status}>
+          <p className={tick.sentTo}>
+            link sent to <strong>{trimmed}</strong>
+          </p>
+          <p className={tick.statusCard} role="status">
+            if that address has an account, the email is on its way.
+          </p>
+          <div className={tick.links}>
+            <Link href="/login">back to sign in</Link>
           </div>
-          <button type="submit" className={styles.submit} disabled={pending}>
-            {pending ? "Sending..." : "Send reset email"}
-          </button>
-        </form>
-      )}
-    </AuthFrame>
+        </div>
+      </TickAuth>
+    );
+  }
+
+  return (
+    <TickAuth
+      windowTitle="forgot-password.txt"
+      title="forgot it?"
+      description="we'll email you a link to pick a new password."
+      mood="(・_・) on it"
+    >
+      <form onSubmit={onSubmit} className={tick.form} noValidate>
+        {error ? <TickAlert>{error}</TickAlert> : null}
+        <TickField
+          id="email"
+          name="email"
+          type="email"
+          label="email"
+          placeholder="you@example.com"
+          value={email}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            setError(null);
+          }}
+          required
+          autoComplete="email"
+          inputMode="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          invalid={emailInvalid}
+          hint={emailInvalid ? "Enter a valid email address" : undefined}
+        />
+        <TickSubmit busy={pending} busyLabel="sending...">
+          send reset email →
+        </TickSubmit>
+        <div className={tick.links}>
+          <Link href="/login">back to sign in</Link>
+        </div>
+      </form>
+    </TickAuth>
   );
 }

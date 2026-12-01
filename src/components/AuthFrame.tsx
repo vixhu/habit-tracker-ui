@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import SiteNav from '@/components/SiteNav';
 import styles from './AuthFrame.module.css';
 
 type AuthFrameProps = {
@@ -13,8 +13,6 @@ type AuthFrameProps = {
 };
 
 export default function AuthFrame({ title, description, alternate, children }: AuthFrameProps) {
-  const pathname = usePathname();
-
   return (
     <div className={styles.shell}>
       <div className={styles.backdrop} aria-hidden="true">
@@ -22,28 +20,9 @@ export default function AuthFrame({ title, description, alternate, children }: A
         <span className={styles.orbB} />
         <span className={styles.orbC} />
       </div>
-      <header className={styles.nav}>
-        <Link href="/login" className={styles.brandLink}>
-          <span className={styles.brandName}>habit tracker</span>
-        </Link>
-
-        <nav className={styles.navLinks} aria-label="Account">
-          <Link
-            href="/login"
-            className={styles.navLink}
-            aria-current={pathname === '/login' ? 'page' : undefined}
-          >
-            Log in
-          </Link>
-          <Link
-            href="/register"
-            className={styles.navCta}
-            aria-current={pathname === '/register' ? 'page' : undefined}
-          >
-            Sign up
-          </Link>
-        </nav>
-      </header>
+      <div className={styles.navSlot}>
+        <SiteNav />
+      </div>
 
       <main className={styles.container}>
       <div className={styles.inner}>

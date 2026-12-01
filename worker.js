@@ -48,10 +48,6 @@ export default {
     }
 
     try {
-      if (url.pathname === "/" || url.pathname === "/index.html") {
-        return await env.ASSETS.fetch(new Request(new URL("/heytick.html", url.origin), request));
-      }
-
       let response = await env.ASSETS.fetch(request);
 
       const habitEdit = url.pathname.match(/^\/habits\/\d+\/edit\/?$/);

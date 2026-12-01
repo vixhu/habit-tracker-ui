@@ -10,7 +10,7 @@ const calSans = Cal_Sans({
 
 const inter = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-body",
 });
 

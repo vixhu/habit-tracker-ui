@@ -1,0 +1,274 @@
+.heytick-root {
+      --canvas-bg: #faf9f6;
+      --dot-color: #d6d3cd;
+      --ink: #171717;
+      --muted: #6b6862;
+      --window-bg: #ffffff;
+      --border-ink: #1c1917;
+      --accent-blue: #2563eb;
+      --accent-green: #16a34a;
+      --accent-yellow: #fde047;
+      --accent-pink: #f472b6;
+      --accent-red: #ef4444;
+    }
+
+    .heytick-root, .heytick-root * {
+      box-sizing: border-box;
+    }
+
+    .heytick-root {
+      font-family: var(--font-body), 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      background-color: var(--canvas-bg);
+      color: var(--ink);
+      background-image: radial-gradient(var(--dot-color) 1.25px, transparent 1.25px);
+      background-size: 22px 22px;
+      overflow-x: hidden;
+    }
+
+    .font-hand {
+      font-family: var(--font-hand), 'Caveat', cursive;
+    }
+
+    .font-mono-retro {
+      font-family: var(--font-mono), 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    /* Retro OS Window Styling */
+    .os-window {
+      background: #ffffff;
+      border: 2px solid #1c1917;
+      border-radius: 14px;
+      box-shadow: 6px 6px 0px #1c1917;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .os-window-soft {
+      background: #ffffff;
+      border: 1.5px solid #292524;
+      border-radius: 14px;
+      box-shadow: 4px 4px 0px rgba(28, 25, 23, 0.14);
+    }
+
+    .os-titlebar {
+      background: linear-gradient(180deg, #f5f4f0 0%, #eae8e1 100%);
+      border-bottom: 1.5px solid #1c1917;
+      border-top-left-radius: 12px;
+      border-top-right-radius: 12px;
+    }
+
+    /* Tactile Y2K Sticker */
+    .sticker {
+      border: 2px solid #1c1917;
+      box-shadow: 3px 3px 0px #1c1917;
+      user-select: none;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+    }
+
+    .sticker:hover {
+      transform: translateY(-2px) scale(1.04);
+      box-shadow: 5px 5px 0px #1c1917;
+    }
+
+    .sticker:active {
+      transform: translateY(1px) scale(0.98);
+      box-shadow: 1px 1px 0px #1c1917;
+    }
+
+    /* Retro Button */
+    .btn-retro {
+      border: 2px solid #1c1917;
+      box-shadow: 4px 4px 0px #1c1917;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+    }
+
+    .btn-retro:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0px #1c1917;
+    }
+
+    .btn-retro:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #1c1917;
+    }
+
+    /* Marquee */
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marqueeScroll 24s linear infinite;
+    }
+
+    .marquee-track:hover {
+      animation-play-state: paused;
+    }
+
+    /* Spinning Beachball */
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .spin-beachball {
+      animation: spinSlow 6s linear infinite;
+    }
+
+    /* Blinking cursor in manifesto */
+    @keyframes blinkCursor {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    .cursor-blink {
+      animation: blinkCursor 1s steps(1) infinite;
+    }
+
+    /* Floating subtle bob */
+    @keyframes floatBob {
+      0%, 100% { transform: translateY(0px) rotate(var(--rot, 0deg)); }
+      50% { transform: translateY(-6px) rotate(var(--rot, 0deg)); }
+    }
+
+    .float-gentle {
+      animation: floatBob 4.5s ease-in-out infinite;
+    }
+
+    /* Notes lined paper */
+    .notes-paper {
+      background-color: #fffdf5;
+      background-image: linear-gradient(transparent 31px, #efe8d5 32px);
+      background-size: 100% 32px;
+      line-height: 32px;
+    }
+
+    /* Custom scrollbar for horizontal pill lists */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Toast slide-in */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .toast-enter {
+      animation: toastIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* =========================================
+       HEYCLICKY-STYLE PLAYFUL ANIMATIONS
+       ========================================= */
+    @keyframes springPopIn {
+      0% { opacity: 0; transform: translateY(22px) scale(0.78) rotate(var(--rot, 0deg)); }
+      65% { opacity: 1; transform: translateY(-4px) scale(1.05) rotate(var(--rot, 0deg)); }
+      100% { opacity: 1; transform: translateY(0) scale(1) rotate(var(--rot, 0deg)); }
+    }
+
+    @keyframes floatDrift {
+      0%, 100% { transform: translate3d(var(--px, 0px), calc(var(--py, 0px) + 0px), 0) rotate(var(--rot, 0deg)); }
+      50% { transform: translate3d(var(--px, 0px), calc(var(--py, 0px) - 8px), 0) rotate(calc(var(--rot, 0deg) + 1.8deg)); }
+    }
+
+    @keyframes rubberWiggle {
+      0% { transform: scale(1) rotate(var(--rot, 0deg)); }
+      25% { transform: scale(1.18, 0.86) rotate(calc(var(--rot, 0deg) - 6deg)); }
+      50% { transform: scale(0.92, 1.12) rotate(calc(var(--rot, 0deg) + 5deg)); }
+      75% { transform: scale(1.05, 0.96) rotate(calc(var(--rot, 0deg) - 2deg)); }
+      100% { transform: scale(1) rotate(var(--rot, 0deg)); }
+    }
+
+    @keyframes buddyPop {
+      0% { transform: scale(1) rotate(0deg); }
+      35% { transform: scale(1.16) rotate(-6deg); }
+      70% { transform: scale(0.95) rotate(4deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    @keyframes rowSlideIn {
+      0% { opacity: 0; transform: translateY(8px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .hero-sticker-anim {
+      --px: 0px;
+      --py: 0px;
+      animation:
+        springPopIn 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) var(--delay, 0s) backwards,
+        floatDrift var(--dur, 4.6s) ease-in-out calc(var(--delay, 0s) + 0.65s) infinite;
+      will-change: transform;
+    }
+
+    .hero-sticker-anim.is-dragging {
+      animation: none !important;
+      z-index: 45 !important;
+      cursor: grabbing !important;
+    }
+
+    .wiggle-hit {
+      animation: rubberWiggle 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+    }
+
+    .buddy-pop {
+      animation: buddyPop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .row-enter {
+      animation: rowSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    /* Scroll reveal spring transitions */
+    .reveal-item {
+      opacity: 0;
+      transform: translateY(28px) scale(0.97);
+      transition:
+        opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.65s cubic-bezier(0.22, 1.22, 0.36, 1);
+      transition-delay: var(--stagger, 0ms);
+      will-change: opacity, transform;
+    }
+
+    .reveal-item.is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Giant Interactive Footer Wordmark */
+    .giant-wordmark {
+      font-size: clamp(4.2rem, 18.5vw, 15.5rem);
+      line-height: 0.84;
+      letter-spacing: -0.065em;
+      user-select: none;
+    }
+
+    .giant-letter {
+      display: inline-block;
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s ease, text-shadow 0.2s ease;
+      cursor: pointer;
+    }
+
+    .giant-letter:hover {
+      transform: translateY(-16px) rotate(var(--hover-rot, -4deg)) scale(1.06);
+      color: var(--hover-color, #2563eb);
+      text-shadow: 0 10px 0 rgba(28, 25, 23, 0.12);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hero-sticker-anim, .spin-beachball, .marquee-track {
+        animation: none !important;
+      }
+      .reveal-item {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+      }
+    }
