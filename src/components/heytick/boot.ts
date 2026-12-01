@@ -76,6 +76,12 @@ export function bootHeytickLanding(navigate: (href: string) => void) {
     updateClock();
     setInterval(updateClock, 30000);
 
+    const heroTitle = document.querySelector("main h1");
+    heroTitle?.classList.add("hero-enter");
+    heroTitle?.nextElementSibling?.classList.add("hero-enter", "hero-d2");
+    heroTitle?.parentElement?.querySelector(".mt-7")?.classList.add("hero-enter", "hero-d3");
+    document.querySelector("main .os-window")?.classList.add("window-enter");
+
     const mobileMenuBtn = document.getElementById('mobileMenuBtn');
     const mobileMenu = document.getElementById('mobileMenu');
     mobileMenuBtn.addEventListener('click', () => {
@@ -280,6 +286,7 @@ export function bootHeytickLanding(navigate: (href: string) => void) {
 
     let activeSceneKey = 'morning';
     let baseStreak = 12;
+    let lastShownStreak = null;
 
     const buddyLines = [
       { face: '^ω^', pill: '(^ ω ^) nice start!', text: "tick off a tiny win! i'll keep your streak warm." },
@@ -289,7 +296,7 @@ export function bootHeytickLanding(navigate: (href: string) => void) {
       { face: '★‿★', pill: '(★‿★) 100% cleared!', text: 'flawless day!! streak +1. go treat yourself to something nice.' }
     ];
 
-    function renderHeroScene() {
+    function renderHeroScene(popId) {
       const scene = heroScenes[activeSceneKey];
       document.getElementById('windowSceneTitle').textContent = scene.file;
       document.getElementById('sceneHeading').textContent = scene.heading;
@@ -303,7 +310,11 @@ export function bootHeytickLanding(navigate: (href: string) => void) {
       const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
 
       document.getElementById('sceneProgressBadge').textContent = `${doneCount} / ${total} done`;
-      document.getElementById('sceneProgressBar').style.width = `${pct}%`;
+      const progressBar = document.getElementById('sceneProgressBar');
+      progressBar.style.width = `${pct}%`;
+      progressBar.classList.remove('bar-sheen');
+      void progressBar.offsetWidth;
+      progressBar.classList.add('bar-sheen');
 
       // Update buddy mood
       let moodIdx = 0;
@@ -322,7 +333,14 @@ export function bootHeytickLanding(navigate: (href: string) => void) {
       document.getElementById('buddySpeech').textContent = mood.text;
 
       const displayStreak = doneCount === total && total > 0 ? baseStreak + 1 : baseStreak;
-      document.getElementById('heroStreakNum').textContent = String(displayStreak);
+      const streakEl = document.getElementById('heroStreakNum');
+      streakEl.textContent = String(displayStreak);
+      if (lastShownStreak !== null && lastShownStreak !== displayStreak) {
+        streakEl.classList.remove('count-pop');
+        void streakEl.offsetWidth;
+        streakEl.classList.add('count-pop');
+      }
+      lastShownStreak = displayStreak;
       const navStreak = document.getElementById('navStreakCount');
       if (navStreak) navStreak.textContent = `${displayStreak}d streak`;
 
@@ -338,7 +356,7 @@ export function bootHeytickLanding(navigate: (href: string) => void) {
           <div class="flex items-center gap-3 min-w-0">
             <span class="w-6 h-6 rounded-lg border-2 border-stone-900 flex items-center justify-center shrink-0 transition-colors ${
               habit.done ? 'bg-emerald-400 text-stone-900' : 'bg-white text-transparent'
-            }">
+            } ${habit.id === popId && habit.done ? 'check-pop' : ''}">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
             </span>
             <span class="text-sm font-semibold truncate ${habit.done ? 'line-through text-stone-500' : 'text-stone-900'}">${habit.label}</span>
@@ -350,7 +368,7 @@ export function bootHeytickLanding(navigate: (href: string) => void) {
         li.addEventListener('click', () => {
           habit.done = !habit.done;
           const nowAllDone = scene.habits.every((h) => h.done);
-          renderHeroScene();
+          renderHeroScene(habit.id);
           if (nowAllDone && typeof confetti === 'function') {
             confetti({ particleCount: 55, spread: 60, origin: { y: 0.65 } });
             showToast('perfect day!', `you cleared all ${scene.habits.length} habits in ${scene.heading}!`, '★‿★');
@@ -569,6 +587,8 @@ export function bootHeytickLanding(navigate: (href: string) => void) {
       { id: 't6', name: 'lucas meyer', handle: '@lucasmeyer', avatar: 'LM', bg: 'bg-amber-200', text: 'me and 4 friends started a squad board for 10k steps + 20 pages a day. somehow we are on day 61??', date: '6/16/26 · 2:12 PM', likes: 203, liked: false, following: false }
     ];
 
+    let popLikeId = null;
+
     function renderTestimonials() {
       const grid = document.getElementById('testimonialsGrid');
       grid.innerHTML = '';
@@ -595,7 +615,7 @@ export function bootHeytickLanding(navigate: (href: string) => void) {
           </div>
           <div class="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between text-xs font-mono-retro text-stone-400">
             <span>${t.date}</span>
-            <button type="button" data-like-id="${t.id}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md hover:bg-pink-50 transition-colors ${t.liked ? 'text-pink-600 font-bold' : 'text-stone-500'}">
+            <button type="button" data-like-id="${t.id}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md hover:bg-pink-50 transition-colors ${t.liked ? 'text-pink-600 font-bold' : 'text-stone-500'} ${t.id === popLikeId ? 'heart-pop' : ''}">
               <span>${t.liked ? '♥' : '♡'}</span>
               <span>${t.likes}</span>
             </button>
@@ -620,7 +640,9 @@ export function bootHeytickLanding(navigate: (href: string) => void) {
           if (item) {
             item.liked = !item.liked;
             item.likes += item.liked ? 1 : -1;
+            popLikeId = item.liked ? item.id : null;
             renderTestimonials();
+            popLikeId = null;
           }
         });
       });
@@ -654,6 +676,12 @@ export function bootHeytickLanding(navigate: (href: string) => void) {
         document.getElementById('squadSavings').classList.add('hidden');
         document.getElementById('squadBillingNote').textContent = 'per month, billed monthly';
       }
+      ['proPrice', 'squadPrice'].forEach((id) => {
+        const el = document.getElementById(id);
+        el.classList.remove('price-flip');
+        void el.offsetWidth;
+        el.classList.add('price-flip');
+      });
     }
 
     yearlyBtn.addEventListener('click', () => { isYearly = true; updatePricingUI(); });
@@ -672,6 +700,7 @@ export function bootHeytickLanding(navigate: (href: string) => void) {
     ];
 
     const faqList = document.getElementById('faqList');
+    faqList.innerHTML = '';
     faqs.forEach((item, idx) => {
       const wrap = document.createElement('div');
       wrap.className = 'os-window-soft bg-white overflow-hidden';
@@ -680,16 +709,16 @@ export function bootHeytickLanding(navigate: (href: string) => void) {
           <span class="font-bold text-sm sm:text-base text-stone-900">${item.q}</span>
           <span class="faq-plus font-mono-retro text-lg font-bold text-stone-500 transition-transform ${idx === 0 ? 'rotate-45' : ''}">+</span>
         </button>
-        <div class="faq-panel px-5 pb-4 text-sm text-stone-600 leading-relaxed ${idx === 0 ? '' : 'hidden'}">
-          ${item.a}
+        <div class="faq-panel ${idx === 0 ? 'is-open' : ''}">
+          <div class="faq-panel-inner text-sm text-stone-600 leading-relaxed">${item.a}</div>
         </div>
       `;
       const trigger = wrap.querySelector('.faq-trigger');
       const panel = wrap.querySelector('.faq-panel');
       const plus = wrap.querySelector('.faq-plus');
       trigger.addEventListener('click', () => {
-        const isOpen = !panel.classList.contains('hidden');
-        panel.classList.toggle('hidden', isOpen);
+        const isOpen = panel.classList.contains('is-open');
+        panel.classList.toggle('is-open', !isOpen);
         plus.classList.toggle('rotate-45', !isOpen);
         trigger.setAttribute('aria-expanded', String(!isOpen));
       });
