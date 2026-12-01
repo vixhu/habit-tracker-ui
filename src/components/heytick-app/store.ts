@@ -20,12 +20,26 @@ export type Task = {
   order: number;
 };
 
+export type ThemeChoice = "light" | "dark" | "system";
+export type LandingPage = "habits" | "tasks" | "calendar" | "stats";
+export type ClockFormat = "12h" | "24h";
+
 export type DashSettings = {
   morningPing: boolean;
   morningTime: string;
   autoFreeze: boolean;
   sundayRecap: boolean;
   buddyTheme: BuddyTheme;
+  theme: ThemeChoice;
+  dots: boolean;
+  weekStart: 0 | 1;
+  dayReset: string;
+  landing: LandingPage;
+  clock: ClockFormat;
+  sound: boolean;
+  celebrate: boolean;
+  milestones: boolean;
+  reduceMotion: boolean;
 };
 
 export type DashData = {
@@ -126,6 +140,16 @@ export function seed(): DashData {
       autoFreeze: true,
       sundayRecap: false,
       buddyTheme: "yellow",
+      theme: "light",
+      dots: true,
+      weekStart: 1,
+      dayReset: "00:00",
+      landing: "habits",
+      clock: "12h",
+      sound: true,
+      celebrate: true,
+      milestones: true,
+      reduceMotion: false,
     },
   };
 }
@@ -201,6 +225,15 @@ export function resetDash() {
   const next = seed();
   saveDash(next);
   return next;
+}
+
+export function clearProgress(data: DashData): DashData {
+  return {
+    ...data,
+    checks: {},
+    freezes: [],
+    tasks: data.tasks.map((task) => ({ ...task, done: false })),
+  };
 }
 
 export function mondayOf(iso: string) {

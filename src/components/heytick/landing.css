@@ -496,6 +496,35 @@
   }
 }
 
+.heytick-app {
+  --tick-accent: #fde047;
+}
+
+.heytick-app[data-accent="mint"] { --tick-accent: #06d6a0; }
+.heytick-app[data-accent="sky"] { --tick-accent: #7dd3fc; }
+.heytick-app[data-accent="pink"] { --tick-accent: #f9a8d4; }
+
+.heytick-app[data-dots="off"] {
+  background-image: none;
+}
+
+.heytick-app[data-theme="dark"] {
+  --canvas-bg: #141210;
+  --dot-color: #2e2924;
+  background-color: #141210;
+}
+
+.heytick-app .sidebar-item.active {
+  background: var(--tick-accent);
+}
+
+.heytick-app[data-motion="reduce"] *,
+.heytick-app[data-motion="reduce"] *::before,
+.heytick-app[data-motion="reduce"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
 .heytick-sidebar {
   --sidebar-pad: 14px;
   --sidebar-gap: 6px;

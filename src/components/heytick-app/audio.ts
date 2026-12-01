@@ -107,6 +107,25 @@ export function nextTrack() {
   return audioState();
 }
 
+export function playTick() {
+  try {
+    const audio = ctx();
+    if (audio.state === "suspended") void audio.resume();
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = "triangle";
+    osc.frequency.value = 740;
+    gain.gain.setValueAtTime(0.04, audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.08);
+    osc.connect(gain);
+    gain.connect(audio.destination);
+    osc.start();
+    osc.stop(audio.currentTime + 0.08);
+  } catch {
+    /* a blocked audio context just skips the tick */
+  }
+}
+
 export function stopAudio() {
   stopCurrent?.();
   stopCurrent = null;

@@ -8,6 +8,7 @@ import { type DashData, isChecked } from "./store";
 import { Check, Window } from "./ui";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const WEEKDAYS_SUN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const STACK_TIME: Record<string, string> = {
   gym: "17:00",
   focus: "10:00",
@@ -61,7 +62,9 @@ export default function MonthCalendar({
   const [selected, setSelected] = useState(today);
   const [clock, setClock] = useState(() => zonedClock(new Date()));
   const scheduleRef = useRef<HTMLOListElement>(null);
-  const days = monthGrid(anchor, 1);
+  const weekStart = data.settings.weekStart === 0 ? 0 : 1;
+  const weekdayLabels = weekStart === 0 ? WEEKDAYS_SUN : WEEKDAYS;
+  const days = monthGrid(anchor, weekStart);
   const habitEvents = data.habits.map((habit) => {
     const time = habitTime(data, habit.stackId);
     return {
@@ -129,7 +132,7 @@ export default function MonthCalendar({
           </div>
         </div>
         <div className="order-2 mt-5 grid h-full w-full grid-cols-7 grid-rows-[auto_repeat(6,minmax(2.25rem,1fr))] gap-1 lg:col-start-1 lg:row-start-2 lg:mt-0">
-            {WEEKDAYS.map((label) => (
+            {weekdayLabels.map((label) => (
               <span key={label} className="pb-1 text-center font-mono-retro text-[11px] text-[#6b6862]">
                 {label}
               </span>

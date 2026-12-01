@@ -16,6 +16,22 @@ export function todayISO(timeZone = getTimezone()): string {
   return `${year}-${month}-${day}`;
 }
 
+export function todayWithReset(reset = "00:00", timeZone = getTimezone()): string {
+  const today = todayISO(timeZone);
+  const [hour, minute] = reset.split(":").map(Number);
+  if (!hour && !minute) return today;
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date());
+  const nowHour = Number(parts.find((part) => part.type === "hour")?.value ?? "0");
+  const nowMinute = Number(parts.find((part) => part.type === "minute")?.value ?? "0");
+  if (nowHour * 60 + nowMinute < hour * 60 + (minute || 0)) return addDays(today, -1);
+  return today;
+}
+
 export function addDays(iso: string, amount: number): string {
   const [year, month, day] = iso.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));

@@ -2,14 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { clearSession, getDisplayName } from "@/lib/auth";
+import { clearSession, getDisplayName, getStoredEmail, setDisplayName, setStoredUsername } from "@/lib/auth";
 import "@/components/heytick/landing.css";
-import { todayISO } from "@/lib/dates";
+import { todayISO, todayWithReset } from "@/lib/dates";
+import { getPreferences, savePreferences } from "@/lib/preferences";
+import { playTick } from "./audio";
 import { burstConfetti } from "./confetti";
 import Chrome, { Dock } from "./Chrome";
 import { habitLabel, stackLabel } from "./labels";
 import SettingsView from "./SettingsView";
-import { type DashData, type Habit, type ViewId, bestStreak, currentStreak, isChecked, loadDash, resetDash, saveDash, stackProgress, toCsv, toggleCheck, viewFromHash, weeklyScore } from "./store";
+import { type DashData, type DashSettings, type Habit, type ViewId, bestStreak, clearProgress, currentStreak, isChecked, loadDash, resetDash, saveDash, stackProgress, toCsv, toggleCheck, viewFromHash, weeklyScore } from "./store";
 import { AccountView, CalendarView, ChallengesView, RoutinesView, StatsView, TasksView } from "./Sections";
 import TodayView, { suggestHabit } from "./TodayView";
 import { Check, Sheet } from "./ui";
@@ -51,6 +53,7 @@ export default function HeytickDashboard() {
   const [confirmReset, setConfirmReset] = useState(false);
   const [seconds, setSeconds] = useState(25 * 60);
   const [running, setRunning] = useState(false);
+  const [schemeDark, setSchemeDark] = useState(false);
   const toastId = useRef(1);
   const celebrated = useRef(new Set<string>());
 
@@ -66,10 +69,12 @@ export default function HeytickDashboard() {
   useEffect(() => {
     const id = window.setTimeout(() => {
       const loaded = loadDash();
-      const today = todayISO();
+      const today = todayWithReset(loaded.settings.dayReset || "00:00");
       setData(loaded);
       setStackId(firstOpenStack(loaded, today) || loaded.stacks[0]?.id || "morning");
-      setView(viewFromHash(window.location.hash));
+      const hash = window.location.hash.replace("#", "");
+      const landing = loaded.settings.landing;
+      setView(hash ? viewFromHash(window.location.hash) : landing === "tasks" || landing === "calendar" || landing === "stats" ? landing : "habits");
       setDate(today);
       setName(getDisplayName() || "vichu");
     }, 0);
@@ -79,6 +84,14 @@ export default function HeytickDashboard() {
   useEffect(() => {
     if (data) saveDash(data);
   }, [data]);
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => setSchemeDark(media.matches);
+    apply();
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, []);
 
   useEffect(() => {
     function onHash() {
@@ -122,7 +135,7 @@ export default function HeytickDashboard() {
     return () => window.clearInterval(id);
   }, [running, pushToast]);
 
-  const today = todayISO();
+  const today = data ? todayWithReset(data.settings.dayReset || "00:00") : todayISO();
   const stack = data?.stacks.find((item) => item.id === stackId) || data?.stacks[0];
   const streak = data ? currentStreak(data, today) : 0;
   const best = data ? bestStreak(data, today) : 0;
@@ -150,14 +163,20 @@ export default function HeytickDashboard() {
     const next = toggleCheck(data, onDate, habitId);
     const after = stackProgress(next, active, onDate);
     const key = `${active}:${onDate}`;
-    if (before.total > 0 && after.done === after.total && before.done < before.total && !celebrated.current.has(key)) {
+    const stackDone = before.total > 0 && after.done === after.total && before.done < before.total && !celebrated.current.has(key);
+    const nextStreak = currentStreak(next, onDate);
+    const milestone = marking && data.settings.milestones && (nextStreak === 7 || nextStreak === 30 || nextStreak === 100);
+    if (marking && data.settings.sound && !data.settings.reduceMotion) playTick();
+    if (stackDone) {
       celebrated.current.add(key);
-      burstConfetti();
       const cleared = data.stacks.find((item) => item.id === active);
       pushToast(`${cleared ? stackLabel(cleared.name) : "Stack"} is complete.`);
+    } else if (milestone) {
+      pushToast(nextStreak === 100 ? "One hundred days. Unreal." : nextStreak === 30 ? "Thirty days. That's a month of showing up." : "Seven days. Look at you.");
     } else if (marking && habit) {
       pushToast(habitLabel(habit.name));
     }
+    if ((stackDone || milestone) && data.settings.celebrate && !data.settings.reduceMotion) burstConfetti();
     commit(next);
   }
 
@@ -246,12 +265,41 @@ export default function HeytickDashboard() {
     router.replace("/login");
   }
 
+  function resetProgress() {
+    if (!data) return;
+    commit(clearProgress(data));
+    pushToast("Progress cleared. Your habits stayed.");
+  }
+
+  function deleteAccount() {
+    window.localStorage.removeItem("heytick_dash_v1");
+    clearSession();
+    router.replace("/login");
+  }
+
+  function changeSettings(patch: Partial<DashSettings>) {
+    if (!data) return;
+    if (patch.weekStart === 0 || patch.weekStart === 1) {
+      const prefs = getPreferences();
+      savePreferences({ ...prefs, weekStart: patch.weekStart });
+    }
+    commit({ ...data, settings: { ...data.settings, ...patch } });
+  }
+
   if (!data || !stack) {
     return <div className="heytick-root heytick-app min-h-screen" />;
   }
 
+  const dark = data.settings.theme === "dark" || (data.settings.theme === "system" && schemeDark);
+
   return (
-    <div className={`heytick-root heytick-app md:flex${view === "stats" ? " heytick-lock" : ""}`}>
+    <div
+      className={`heytick-root heytick-app md:flex${view === "stats" ? " heytick-lock" : ""}`}
+      data-theme={dark ? "dark" : "light"}
+      data-accent={data.settings.buddyTheme}
+      data-dots={data.settings.dots ? "on" : "off"}
+      data-motion={data.settings.reduceMotion ? "reduce" : "full"}
+    >
       <Chrome
         view={view}
         name={name}
@@ -341,13 +389,23 @@ export default function HeytickDashboard() {
             week={week}
             streak={streak}
             preview={postcard}
+            name={name}
+            email={getStoredEmail() || ""}
             onPreview={setPostcard}
-            onToggle={(key) => commit({ ...data, settings: { ...data.settings, [key]: !data.settings[key] } })}
+            onChange={changeSettings}
+            onProfile={(nextName, nextEmail) => {
+              setDisplayName(nextName);
+              if (nextEmail) setStoredUsername(nextEmail);
+              setName(nextName);
+            }}
             onTime={(value) => commit({ ...data, settings: { ...data.settings, morningTime: value } })}
             onFreeze={freezeToday}
             onExportJson={exportJson}
             onExportCsv={exportCsv}
-            onAskReset={() => setConfirmReset(true)}
+            onResetProgress={resetProgress}
+            onDeleteAccount={deleteAccount}
+            onSignOut={signOut}
+            onNote={pushToast}
           />
         ) : null}
       </main>
