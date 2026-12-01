@@ -447,13 +447,13 @@ export function bootHeytickLanding(navigate: (href: string) => void) {
 
       weeklyHabits.forEach((row, rIdx) => {
         const tr = document.createElement('tr');
-        let cellsHtml = `<td class="py-2.5 pr-3 font-semibold text-stone-800 whitespace-nowrap">${row.name}</td>`;
+        let cellsHtml = `<td class="week-name py-2 pr-1.5 font-semibold text-stone-800">${row.name}</td>`;
         row.days.forEach((val, dIdx) => {
           totalCells++;
           if (val) doneCells++;
           cellsHtml += `
             <td class="py-2.5 text-center">
-              <button type="button" data-row="${rIdx}" data-day="${dIdx}" class="week-cell w-7 h-7 rounded-lg border-2 transition-transform active:scale-90 inline-flex items-center justify-center ${
+              <button type="button" data-row="${rIdx}" data-day="${dIdx}" class="week-cell rounded-md sm:rounded-lg border-2 transition-transform active:scale-90 inline-flex items-center justify-center ${
                 val
                   ? 'bg-yellow-300 border-stone-900 shadow-[2px_2px_0px_#1c1917] text-stone-900 font-bold'
                   : 'bg-stone-50 border-stone-200 hover:border-stone-500 text-transparent'

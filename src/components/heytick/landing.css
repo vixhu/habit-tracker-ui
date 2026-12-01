@@ -371,6 +371,59 @@
 
     .faq-panel.is-open .faq-panel-inner { padding: 0 1.25rem 1rem; }
 
+    .week-tracker {
+      table-layout: fixed;
+      width: 100%;
+    }
+
+    .week-tracker th:first-child,
+    .week-tracker .week-name {
+      width: 34%;
+    }
+
+    .week-tracker .week-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 12px;
+    }
+
+    .week-tracker th:not(:first-child),
+    .week-tracker td:not(.week-name) {
+      width: 9.4%;
+      padding-left: 1px;
+      padding-right: 1px;
+      text-align: center;
+    }
+
+    .week-cell {
+      width: 100%;
+      aspect-ratio: 1;
+      max-width: 1.75rem;
+      height: auto;
+      font-size: 11px;
+    }
+
+    #weeklyScoreBadge {
+      white-space: nowrap;
+      flex: none;
+    }
+
+    #features .os-window .os-titlebar .font-mono-retro {
+      white-space: nowrap;
+    }
+
+    @media (max-width: 389px) {
+      .week-tracker th:first-child,
+      .week-tracker .week-name { width: 46%; }
+      .week-tracker .week-name { font-size: 11px; }
+    }
+
+    @media (min-width: 640px) {
+      .week-tracker .week-name { font-size: 14px; }
+      .week-cell { font-size: 13px; }
+    }
+
     #testimonialsGrid .os-window-soft,
     #pricing .os-window,
     #pricing .os-window-soft {
