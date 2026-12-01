@@ -27,7 +27,6 @@ export default function TodayWindow({
         <span className="h-2.5 w-2.5 rounded-full border border-[#1c1917] bg-red-400" />
         <span className="h-2.5 w-2.5 rounded-full border border-[#1c1917] bg-[#fde047]" />
         <span className="h-2.5 w-2.5 rounded-full border border-[#1c1917] bg-emerald-400" />
-        <span className="ml-1 font-mono text-[11px] text-stone-600">today.txt</span>
       </div>
       <div className="px-4 py-4">
         <p className="text-[42px] font-extrabold leading-none tracking-[-0.04em]">{percent}%</p>

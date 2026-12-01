@@ -33,7 +33,7 @@ export function CalendarView(props: {
 
 export function RoutinesView({ data }: { data: DashData }) {
   return (
-    <Window title="routines.txt">
+    <Window>
       <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Routines</h1>
       <p className="font-mono-retro mt-2 text-[12px] text-[#6b6862]">{data.stacks.length} stacks</p>
       <div className="mt-5 grid gap-4">
@@ -86,7 +86,7 @@ export function ChallengesView({
     { title: "Personal best", detail: `${streak} now · ${best} best`, met: streak > 0 && streak >= best },
   ];
   return (
-    <Window title="challenges.txt">
+    <Window>
       <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Challenges</h1>
       <p className="font-mono-retro mt-2 text-[12px] text-[#6b6862]">{data.shields} shields left</p>
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -130,7 +130,7 @@ export function StatsView({
     { label: "Today", value: `${doneToday}/${data.habits.length}` },
   ];
   return (
-    <Window title="progress.txt">
+    <Window>
       <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Progress</h1>
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {figures.map((figure) => (
@@ -173,7 +173,7 @@ export function AccountView({
 }) {
   const email = getStoredEmail() || "vichu";
   return (
-    <Window title="account.txt">
+    <Window>
       <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Account</h1>
       <p className="mt-3 text-[16px] font-bold">{name}</p>
       <p className="font-mono-retro mt-1 text-[12px] text-[#6b6862]">{email}</p>

@@ -109,7 +109,7 @@ export default function TodayView({
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.8fr)]">
-      <Window title="today.txt">
+      <Window>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">{longDate(date)}</h1>
@@ -277,7 +277,7 @@ export default function TodayView({
           atRisk={atRisk}
           focusCount={focusCount}
         />
-        <Window title="streak.txt">
+        <Window>
         <p className="font-mono-retro text-[11px] text-[#6b6862]">{asideLabel}</p>
         <p className="font-semibold tracking-tight mt-1 text-6xl leading-[1.15]">
           {dayDone} / {dayTotal}
@@ -301,7 +301,7 @@ export default function TodayView({
         </div>
         </Window>
 
-        <Window title="focus.txt">
+        <Window>
           <p className="font-mono text-4xl font-bold tabular-nums">{focus}</p>
           <div className="mt-3 flex gap-2">
             <button type="button" className="btn-retro rounded-xl bg-[#fde047] px-3 py-1.5 text-[13px] font-bold" onClick={onToggleTimer}>

@@ -24,7 +24,7 @@ export default function YearView({
   const stats = yearStats(data, start, habitId);
 
   return (
-    <Window title="year.txt" className="max-w-3xl">
+    <Window className="max-w-3xl">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Year</h1>

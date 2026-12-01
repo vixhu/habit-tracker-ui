@@ -22,7 +22,7 @@ export default function WeekView({
   const days = Array.from({ length: 7 }, (_, index) => addDays(start, index));
 
   return (
-    <Window title="this-week.txt">
+    <Window>
       <div className="flex items-end justify-between gap-4">
         <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">This week</h1>
         <span className="rounded-xl border-2 border-[#1c1917] bg-[#fde047] px-3 py-1 font-mono text-[12px] font-bold shadow-[2px_2px_0_#1c1917]">{week}%</span>

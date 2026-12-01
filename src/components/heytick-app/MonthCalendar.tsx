@@ -94,7 +94,7 @@ export default function MonthCalendar({
   }, []);
 
   return (
-    <Window title="calendar.txt">
+    <Window>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(260px,0.85fr)]">
         <div>
           <div className="flex items-end justify-between gap-3">

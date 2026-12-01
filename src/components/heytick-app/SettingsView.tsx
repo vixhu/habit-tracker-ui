@@ -41,7 +41,7 @@ export default function SettingsView({
   const kept = data.habits.filter((habit) => keptIds.has(habit.id));
 
   return (
-    <Window title="settings.txt" className="mx-auto max-w-[640px]">
+    <Window className="mx-auto max-w-[640px]">
       <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Settings</h1>
       <div className="mt-8 grid gap-8">
         <Group title="Reminders">

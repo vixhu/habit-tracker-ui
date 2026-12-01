@@ -50,6 +50,11 @@ export function Switch({ on, label, onToggle }: { on: boolean; label: string; on
   );
 }
 
+function dialogLabel(title: string) {
+  const plain = title.replace(/\.txt$/i, "").replace(/-/g, " ").trim();
+  return plain || "Dialog";
+}
+
 export function Sheet({
   title,
   onClose,
@@ -70,9 +75,8 @@ export function Sheet({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-label={title} className={`os-window w-full overflow-hidden ${wide ? "max-w-xl" : "max-w-md"}`}>
-        <div className="os-titlebar flex items-center justify-between px-3 py-2">
-          <span className="font-mono-retro text-[11px] text-[#6b6862]">{title}</span>
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label={dialogLabel(title)} className={`os-window w-full overflow-hidden ${wide ? "max-w-xl" : "max-w-md"}`}>
+        <div className="os-titlebar flex items-center justify-end px-3 py-2">
           <button type="button" className="font-mono-retro text-[11px] underline" onClick={onClose}>
             close
           </button>
