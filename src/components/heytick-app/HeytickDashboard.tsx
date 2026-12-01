@@ -261,7 +261,7 @@ export default function HeytickDashboard() {
         onProfile={() => openView("account")}
         onLogout={signOut}
       />
-      <main className="min-w-0 flex-1 px-3 py-4 pb-28 md:pb-6">
+      <main className="min-w-0 flex-1 px-3 pt-3 pb-28 md:flex md:min-h-screen md:flex-col md:py-3">
         {view === "habits" ? (
           <TodayView
             data={data}

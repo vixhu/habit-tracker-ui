@@ -2,7 +2,17 @@
 
 import type { ReactNode, Ref } from "react";
 
-export function Window({ title, children, className = "" }: { title?: string; children: ReactNode; className?: string }) {
+export function Window({
+  title,
+  children,
+  className = "",
+  bodyClassName = "",
+}: {
+  title?: string;
+  children: ReactNode;
+  className?: string;
+  bodyClassName?: string;
+}) {
   return (
     <section className={`os-window overflow-hidden ${className}`}>
       <div className="os-titlebar flex items-center gap-2 px-3 py-2">
@@ -11,7 +21,7 @@ export function Window({ title, children, className = "" }: { title?: string; ch
         <span className="h-3 w-3 rounded-full border border-stone-900 bg-emerald-400" />
         {title ? <span className="font-mono-retro ml-1 truncate text-xs font-semibold text-stone-700">{title}</span> : null}
       </div>
-      <div className="p-4 sm:p-5">{children}</div>
+      <div className={`p-4 sm:p-5 ${bodyClassName}`}>{children}</div>
     </section>
   );
 }

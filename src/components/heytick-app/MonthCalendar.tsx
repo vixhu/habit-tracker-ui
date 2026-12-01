@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatDisplayDate, monthGrid } from "@/lib/dates";
 import { getTimezone } from "@/lib/preferences";
 import { habitLabel, stackLabel } from "./labels";
@@ -8,7 +8,6 @@ import { type DashData, isChecked } from "./store";
 import { Check, Window } from "./ui";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const HOURS = Array.from({ length: 17 }, (_, index) => index + 6);
 const STACK_TIME: Record<string, string> = {
   gym: "17:00",
   focus: "10:00",
@@ -61,6 +60,7 @@ export default function MonthCalendar({
   const [anchor, setAnchor] = useState(today);
   const [selected, setSelected] = useState(today);
   const [clock, setClock] = useState(() => zonedClock(new Date()));
+  const scheduleRef = useRef<HTMLOListElement>(null);
   const days = monthGrid(anchor, 1);
   const habitEvents = data.habits.map((habit) => {
     const time = habitTime(data, habit.stackId);
@@ -86,23 +86,36 @@ export default function MonthCalendar({
       meta: "Task",
     }));
   const events = [...habitEvents, ...taskEvents].sort((a, b) => a.time.localeCompare(b.time) || a.name.localeCompare(b.name));
-  const hours = [...new Set([...HOURS, ...taskEvents.map((event) => event.hour)])].sort((a, b) => a - b);
+  const hours = [...new Set(events.map((event) => event.hour))].sort((a, b) => a - b);
 
   useEffect(() => {
     const id = window.setInterval(() => setClock(zonedClock(new Date())), 30000);
     return () => window.clearInterval(id);
   }, []);
 
+  useEffect(() => {
+    const container = scheduleRef.current;
+    if (!container || hours.length === 0) return;
+    const targetHour = hours.find((hour) => hour >= clock.hour) ?? hours[hours.length - 1];
+    const row = container.querySelector<HTMLElement>(`[data-hour="${targetHour}"]`);
+    if (!row) return;
+    const top = Math.max(0, row.offsetTop - container.offsetTop - 8);
+    container.scrollTo({ top, behavior: "smooth" });
+  }, [selected, clock.hour, hours]);
+
   return (
-    <Window>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(260px,0.85fr)]">
-        <div>
-          <div className="flex items-end justify-between gap-3">
-            <div>
-              <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Calendar</h1>
+    <Window
+      className="md:flex md:h-[calc(100vh-1.5rem)] md:flex-col"
+      bodyClassName="md:min-h-0 md:flex-1 md:overflow-y-auto lg:overflow-hidden"
+    >
+      <div className="grid min-w-0 gap-x-6 gap-y-5 lg:h-full lg:grid-cols-[minmax(0,1.15fr)_minmax(260px,0.85fr)] lg:grid-rows-[auto_minmax(0,1fr)]">
+        <div className="order-1 min-w-0 lg:col-start-1 lg:row-start-1 lg:self-end">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="font-semibold tracking-tight text-4xl leading-[1.15] sm:text-5xl">Calendar</h1>
               <p className="font-mono-retro mt-2 text-[12px] text-[#6b6862]">{monthTitle(anchor)}</p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button type="button" className="btn-retro rounded-xl bg-white px-3 py-1.5 text-[13px] font-bold" onClick={() => setAnchor(shiftMonth(anchor, -1))}>
                 Prev
               </button>
@@ -114,7 +127,8 @@ export default function MonthCalendar({
               </button>
             </div>
           </div>
-          <div className="mt-5 grid grid-cols-7 gap-1">
+        </div>
+        <div className="order-2 mt-5 grid h-full w-full grid-cols-7 grid-rows-[auto_repeat(6,minmax(2.25rem,1fr))] gap-1 lg:col-start-1 lg:row-start-2 lg:mt-0">
             {WEEKDAYS.map((label) => (
               <span key={label} className="pb-1 text-center font-mono-retro text-[11px] text-[#6b6862]">
                 {label}
@@ -133,7 +147,7 @@ export default function MonthCalendar({
                     setSelected(iso);
                     if (!inMonth) setAnchor(iso);
                   }}
-                  className={`flex h-12 flex-col items-center justify-center rounded-lg border text-[13px] font-semibold sm:h-14 ${
+                  className={`flex h-full min-h-9 min-w-0 flex-col items-center justify-center rounded-lg border px-0.5 text-[13px] font-semibold ${
                     active
                       ? "border-2 border-stone-900 bg-yellow-300 text-stone-900 shadow-[2px_2px_0_#1c1917]"
                       : isToday
@@ -147,21 +161,24 @@ export default function MonthCalendar({
               );
             })}
           </div>
-        </div>
-        <div>
-          <div className="flex items-end justify-between gap-3">
+        <div className="order-3 min-w-0 lg:col-start-2 lg:row-start-1 lg:self-end">
+          <div className="flex flex-wrap items-end justify-between gap-3">
             <h2 className="font-semibold tracking-tight text-2xl leading-[1.15]">{formatDisplayDate(selected)}</h2>
             <span className="rounded-xl border-2 border-stone-900 bg-yellow-300 px-3 py-1 font-mono-retro text-[12px] font-bold shadow-[2px_2px_0_#1c1917]">
               {clock.label}
             </span>
           </div>
-          <ol className="mt-4 max-h-[560px] overflow-y-auto">
+        </div>
+        {hours.length === 0 ? (
+          <p className="order-4 mt-4 text-[14px] text-[#6b6862] lg:col-start-2 lg:row-start-2 lg:mt-0">Nothing scheduled.</p>
+        ) : (
+          <ol ref={scheduleRef} className="no-scrollbar order-4 mt-4 flex flex-col lg:col-start-2 lg:row-start-2 lg:mt-0 lg:h-full lg:min-h-0 lg:overflow-y-auto">
             {hours.map((hour) => {
               const label = `${String(hour).padStart(2, "0")}:00`;
               const rows = events.filter((event) => event.hour === hour);
               const current = selected === today && clock.hour === hour;
               return (
-                <li key={hour} className={`grid grid-cols-[64px_minmax(0,1fr)] gap-2 border-t border-stone-200 py-2 ${current ? "bg-[#fffbeb]" : ""}`}>
+                <li key={hour} data-hour={hour} className={`grid grid-cols-[64px_minmax(0,1fr)] gap-2 border-t border-stone-200 py-2 ${current ? "bg-[#fffbeb]" : ""}`}>
                   <span className="font-mono-retro pt-1 text-[11px] text-[#6b6862]">{label}</span>
                   <div className="grid gap-1.5">
                     {rows.map((event) => (
@@ -189,7 +206,7 @@ export default function MonthCalendar({
               );
             })}
           </ol>
-        </div>
+        )}
       </div>
     </Window>
   );
