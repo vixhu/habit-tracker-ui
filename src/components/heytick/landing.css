@@ -371,6 +371,22 @@
 
     .faq-panel.is-open .faq-panel-inner { padding: 0 1.25rem 1rem; }
 
+    .footer-dock-actions > * {
+      white-space: nowrap;
+      flex: none;
+    }
+
+    @media (max-width: 767px) {
+      .footer-dock {
+        align-items: flex-start;
+      }
+
+      .footer-dock-actions {
+        flex-wrap: wrap;
+        width: 100%;
+      }
+    }
+
     .week-tracker {
       table-layout: fixed;
       width: 100%;
