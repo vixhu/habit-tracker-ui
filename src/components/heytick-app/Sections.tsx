@@ -1,14 +1,16 @@
 "use client";
 
-import { useState } from "react";
 import { getStoredEmail } from "@/lib/auth";
 import { addDays } from "@/lib/dates";
 import { habitLabel, stackLabel } from "./labels";
-import { type DashData, type Task, isChecked, mondayOf } from "./store";
-import { Check, Window } from "./ui";
+import { TasksView } from "./TasksView";
+import { type DashData, isChecked, mondayOf } from "./store";
+import { Window } from "./ui";
 import MonthCalendar from "./MonthCalendar";
 import WeekView from "./WeekView";
 import YearView from "./YearView";
+
+export { TasksView };
 
 export function CalendarView(props: {
   data: DashData;
@@ -18,63 +20,14 @@ export function CalendarView(props: {
   onHabit: (id: string) => void;
   onCheck: (habitId: string, date: string) => void;
   onCycle: (date: string) => void;
+  onToggleTask: (id: string) => void;
 }) {
   return (
     <div className="grid gap-4">
-      <MonthCalendar data={props.data} today={props.today} onCheck={props.onCheck} />
+      <MonthCalendar data={props.data} today={props.today} onCheck={props.onCheck} onToggleTask={props.onToggleTask} />
       <WeekView data={props.data} today={props.today} week={props.week} onCheck={props.onCheck} />
       <YearView data={props.data} today={props.today} habitId={props.habitId} onHabit={props.onHabit} onCycle={props.onCycle} />
     </div>
-  );
-}
-
-export function TasksView({
-  tasks,
-  onToggle,
-  onAdd,
-  onRemove,
-}: {
-  tasks: Task[];
-  onToggle: (id: string) => void;
-  onAdd: (name: string) => void;
-  onRemove: (id: string) => void;
-}) {
-  const [draft, setDraft] = useState("");
-  const open = tasks.filter((task) => !task.done).length;
-  return (
-    <Window title="tasks.txt">
-      <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Tasks</h1>
-      <p className="font-mono-retro mt-2 text-[12px] text-[#6b6862]">{open} open</p>
-      <ul className="mt-5 grid gap-2">
-        {tasks.map((task) => (
-          <li key={task.id} className="flex h-[52px] items-center gap-3 rounded-xl border-2 border-[#1c1917] bg-white px-3 shadow-[2px_2px_0_#1c1917]">
-            <Check on={task.done} label={task.name} onToggle={() => onToggle(task.id)} />
-            <span className={`min-w-0 flex-1 truncate text-[15px] font-bold ${task.done ? "text-[#a8a29e] line-through" : ""}`}>{task.name}</span>
-            <button type="button" className="text-[12px] font-bold text-[#6b6862]" onClick={() => onRemove(task.id)}>
-              Delete
-            </button>
-          </li>
-        ))}
-      </ul>
-      <form
-        className="mt-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const name = draft.trim();
-          if (!name) return;
-          onAdd(name);
-          setDraft("");
-        }}
-      >
-        <input
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          placeholder="Add a task"
-          aria-label="Add a task"
-          className="w-full rounded-xl border-2 border-[#1c1917] bg-white px-3 py-2 text-[15px] shadow-[3px_3px_0_#1c1917] outline-none placeholder:text-[#6b6862]"
-        />
-      </form>
-    </Window>
   );
 }
 

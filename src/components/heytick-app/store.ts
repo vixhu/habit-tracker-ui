@@ -5,7 +5,20 @@ export type BuddyTheme = "yellow" | "pink" | "sky" | "mint";
 
 export type Stack = { id: string; name: string; emoji: string };
 export type Habit = { id: string; stackId: string; name: string; tag: string };
-export type Task = { id: string; name: string; done: boolean };
+export type TaskPriority = 0 | 1 | 2;
+export type Task = {
+  id: string;
+  name: string;
+  done: boolean;
+  due: string | null;
+  time: string | null;
+  priority: TaskPriority;
+  tag: string | null;
+  habitId: string | null;
+  focus: boolean;
+  createdAt: number;
+  order: number;
+};
 
 export type DashSettings = {
   morningPing: boolean;
@@ -55,9 +68,45 @@ export function seed(): DashData {
       { id: "sleep", name: "Sleep", emoji: "" },
     ],
     tasks: [
-      { id: "t1", name: "Reply to two messages", done: false },
-      { id: "t2", name: "Set tomorrow's clothes out", done: true },
-      { id: "t3", name: "Plan the deep-work block", done: false },
+      {
+        id: "t3",
+        name: "Plan the deep-work block",
+        done: false,
+        due: today,
+        time: "10:00",
+        priority: 2,
+        tag: "focus",
+        habitId: "block",
+        focus: true,
+        createdAt: 3,
+        order: 0,
+      },
+      {
+        id: "t1",
+        name: "Reply to two messages",
+        done: false,
+        due: today,
+        time: null,
+        priority: 1,
+        tag: null,
+        habitId: null,
+        focus: false,
+        createdAt: 1,
+        order: 1,
+      },
+      {
+        id: "t2",
+        name: "Set tomorrow's clothes out",
+        done: true,
+        due: addDays(today, -1),
+        time: null,
+        priority: 0,
+        tag: null,
+        habitId: null,
+        focus: false,
+        createdAt: 2,
+        order: 2,
+      },
     ],
     habits: [
       { id: "water", stackId: "morning", name: "drink water", tag: "2 min" },
@@ -81,13 +130,49 @@ export function seed(): DashData {
   };
 }
 
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const CLOCK = /^\d{2}:\d{2}(?::\d{2})?$/;
+
+export function normalizeTask(raw: Partial<Task> | null | undefined, index: number): Task | null {
+  if (!raw || typeof raw.id !== "string" || typeof raw.name !== "string" || !raw.name.trim()) return null;
+  const priority: TaskPriority = raw.priority === 1 || raw.priority === 2 ? raw.priority : 0;
+  return {
+    id: raw.id,
+    name: raw.name.trim(),
+    done: Boolean(raw.done),
+    due: typeof raw.due === "string" && ISO_DAY.test(raw.due) ? raw.due : null,
+    time: typeof raw.time === "string" && CLOCK.test(raw.time) ? raw.time.slice(0, 5) : null,
+    priority,
+    tag: typeof raw.tag === "string" && raw.tag.trim() ? raw.tag.trim() : null,
+    habitId: typeof raw.habitId === "string" && raw.habitId ? raw.habitId : null,
+    focus: Boolean(raw.focus),
+    createdAt: typeof raw.createdAt === "number" ? raw.createdAt : index,
+    order: typeof raw.order === "number" ? raw.order : index,
+  };
+}
+
 function normalize(raw: Partial<DashData> | null): DashData {
   const base = seed();
   if (!raw || !Array.isArray(raw.stacks) || !Array.isArray(raw.habits)) return base;
+  const tasks = Array.isArray(raw.tasks)
+    ? raw.tasks
+        .map((task, index) => normalizeTask(task, index))
+        .filter((task): task is Task => task !== null)
+        .sort((a, b) => a.order - b.order || a.createdAt - b.createdAt)
+    : base.tasks;
+  let focusLeft = 3;
+  const capped = tasks.map((task) => {
+    if (!task.focus) return task;
+    if (focusLeft > 0) {
+      focusLeft -= 1;
+      return task;
+    }
+    return { ...task, focus: false };
+  });
   return {
     stacks: raw.stacks.length ? raw.stacks : base.stacks,
     habits: raw.habits,
-    tasks: Array.isArray(raw.tasks) ? raw.tasks : base.tasks,
+    tasks: capped,
     checks: raw.checks && typeof raw.checks === "object" ? raw.checks : {},
     freezes: Array.isArray(raw.freezes) ? raw.freezes : [],
     shields: typeof raw.shields === "number" ? raw.shields : 2,

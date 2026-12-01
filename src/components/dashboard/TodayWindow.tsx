@@ -11,6 +11,7 @@ export default function TodayWindow({
   best,
   weeklyRate,
   atRisk,
+  focusCount = 0,
 }: {
   percent: number;
   nextName: string | null;
@@ -18,6 +19,7 @@ export default function TodayWindow({
   best: number;
   weeklyRate: number;
   atRisk: AtRiskItem[];
+  focusCount?: number;
 }) {
   return (
     <section className="overflow-hidden rounded-[14px] border-2 border-[#1c1917] bg-white shadow-[6px_6px_0_#1c1917]">
@@ -35,8 +37,11 @@ export default function TodayWindow({
         <p className="mt-3 text-[13px] text-stone-600">
           {nextName ? `next up: ${nextName}` : "nothing else due today."}
         </p>
+        <p className="mt-4 border-t border-stone-200 pt-3 font-mono text-[10px] uppercase tracking-[0.12em] text-stone-500">
+          Today&apos;s focus {focusCount}
+        </p>
         {rows.length > 0 ? (
-          <div className="mt-4 border-t border-stone-200 pt-3">
+          <div className="mt-3">
             <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-stone-500">this week</p>
             <div className="mt-2 grid grid-cols-[1fr_repeat(7,14px)] items-center gap-x-1 gap-y-1.5">
               <span />

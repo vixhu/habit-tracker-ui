@@ -74,8 +74,11 @@ export default function TodayView({
   onResetTimer: () => void;
 }) {
   const [menuHabit, setMenuHabit] = useState<string | null>(null);
-  const dayDone = data.habits.filter((habit) => isChecked(data, date, habit.id)).length;
-  const dayTotal = data.habits.length;
+  const habitDone = data.habits.filter((habit) => isChecked(data, date, habit.id)).length;
+  const dueTasks = data.tasks.filter((task) => task.due === date);
+  const dayDone = habitDone + dueTasks.filter((task) => task.done).length;
+  const dayTotal = data.habits.length + dueTasks.length;
+  const focusCount = data.tasks.filter((task) => task.focus && !task.done).length;
   const selected = data.stacks.find((stack) => stack.id === stackId) || data.stacks[0];
   const selectedProgress = selected ? stackProgress(data, selected.id, date) : { done: 0, total: 0 };
   const line = progressLine(selected ? stackLabel(selected.name) : "Today", selectedProgress.done, selectedProgress.total, dayTotal);
@@ -272,6 +275,7 @@ export default function TodayView({
           best={best}
           weeklyRate={week / 100}
           atRisk={atRisk}
+          focusCount={focusCount}
         />
         <Window title="streak.txt">
         <p className="font-mono-retro text-[11px] text-[#6b6862]">{asideLabel}</p>

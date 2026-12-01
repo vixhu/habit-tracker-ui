@@ -14,7 +14,7 @@ import { AccountView, CalendarView, ChallengesView, RoutinesView, StatsView, Tas
 import TodayView, { suggestHabit } from "./TodayView";
 import { Check, Sheet } from "./ui";
 
-type Toast = { id: number; text: string };
+type Toast = { id: number; text: string; undo?: () => void };
 
 function download(filename: string, text: string, type: string) {
   const blob = new Blob([text], { type });
@@ -55,10 +55,10 @@ export default function HeytickDashboard() {
   const toastId = useRef(1);
   const celebrated = useRef(new Set<string>());
 
-  const pushToast = useCallback((text: string) => {
+  const pushToast = useCallback((text: string, undo?: () => void) => {
     const id = toastId.current;
     toastId.current += 1;
-    setToasts([{ id, text }]);
+    setToasts([{ id, text, undo }]);
     window.setTimeout(() => {
       setToasts((current) => current.filter((toast) => toast.id !== id));
     }, 3200);
@@ -309,9 +309,11 @@ export default function HeytickDashboard() {
         {view === "tasks" ? (
           <TasksView
             tasks={data.tasks}
-            onToggle={(id) => commit({ ...data, tasks: data.tasks.map((task) => (task.id === id ? { ...task, done: !task.done } : task)) })}
-            onAdd={(taskName) => commit({ ...data, tasks: [...data.tasks, { id: `t-${Date.now()}`, name: taskName, done: false }] })}
-            onRemove={(id) => commit({ ...data, tasks: data.tasks.filter((task) => task.id !== id) })}
+            habits={data.habits}
+            today={today}
+            onChange={(tasks) => setData((current) => (current ? { ...current, tasks } : current))}
+            onUndo={(restore) => pushToast("Task deleted.", restore)}
+            onLimit={() => pushToast("Today's focus holds 3.")}
           />
         ) : null}
         {view === "calendar" ? (
@@ -323,6 +325,11 @@ export default function HeytickDashboard() {
             onHabit={setPixelHabit}
             onCheck={check}
             onCycle={(day) => commit(cyclePixel(data, day, pixelHabit))}
+            onToggleTask={(id) =>
+              setData((current) =>
+                current ? { ...current, tasks: current.tasks.map((task) => (task.id === id ? { ...task, done: !task.done } : task)) } : current,
+              )
+            }
           />
         ) : null}
         {view === "routines" ? <RoutinesView data={data} /> : null}
@@ -358,8 +365,20 @@ export default function HeytickDashboard() {
       />
       <div className="pointer-events-none fixed right-3 bottom-24 z-40 md:bottom-4">
         {toasts.map((toast) => (
-          <div key={toast.id} className="toast-enter pointer-events-auto rounded-2xl border-2 border-[#1c1917] bg-white px-3 py-2 text-[13px] font-bold shadow-[4px_4px_0_#1c1917]">
-            {toast.text}
+          <div key={toast.id} className="toast-enter pointer-events-auto flex items-center gap-3 rounded-2xl border-2 border-[#1c1917] bg-white px-3 py-2 text-[13px] font-bold shadow-[4px_4px_0_#1c1917]">
+            <span>{toast.text}</span>
+            {toast.undo ? (
+              <button
+                type="button"
+                className="underline"
+                onClick={() => {
+                  toast.undo?.();
+                  setToasts((current) => current.filter((item) => item.id !== toast.id));
+                }}
+              >
+                Undo
+              </button>
+            ) : null}
           </div>
         ))}
       </div>

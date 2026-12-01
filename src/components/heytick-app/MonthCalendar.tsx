@@ -51,27 +51,42 @@ export default function MonthCalendar({
   data,
   today,
   onCheck,
+  onToggleTask,
 }: {
   data: DashData;
   today: string;
   onCheck: (habitId: string, date: string) => void;
+  onToggleTask: (id: string) => void;
 }) {
   const [anchor, setAnchor] = useState(today);
   const [selected, setSelected] = useState(today);
   const [clock, setClock] = useState(() => zonedClock(new Date()));
   const days = monthGrid(anchor, 1);
-  const events = data.habits
-    .map((habit) => {
-      const time = habitTime(data, habit.stackId);
-      return {
-        habit,
-        time,
-        hour: Number(time.slice(0, 2)),
-        done: isChecked(data, selected, habit.id),
-        stack: stackLabel(data.stacks.find((stack) => stack.id === habit.stackId)?.name || ""),
-      };
-    })
-    .sort((a, b) => a.time.localeCompare(b.time));
+  const habitEvents = data.habits.map((habit) => {
+    const time = habitTime(data, habit.stackId);
+    return {
+      kind: "habit" as const,
+      id: habit.id,
+      name: habitLabel(habit.name),
+      time,
+      hour: Number(time.slice(0, 2)),
+      done: isChecked(data, selected, habit.id),
+      meta: stackLabel(data.stacks.find((stack) => stack.id === habit.stackId)?.name || ""),
+    };
+  });
+  const taskEvents = data.tasks
+    .filter((task) => task.due === selected && task.time)
+    .map((task) => ({
+      kind: "task" as const,
+      id: task.id,
+      name: task.name,
+      time: task.time as string,
+      hour: Number((task.time as string).slice(0, 2)),
+      done: task.done,
+      meta: "Task",
+    }));
+  const events = [...habitEvents, ...taskEvents].sort((a, b) => a.time.localeCompare(b.time) || a.name.localeCompare(b.name));
+  const hours = [...new Set([...HOURS, ...taskEvents.map((event) => event.hour)])].sort((a, b) => a - b);
 
   useEffect(() => {
     const id = window.setInterval(() => setClock(zonedClock(new Date())), 30000);
@@ -141,7 +156,7 @@ export default function MonthCalendar({
             </span>
           </div>
           <ol className="mt-4 max-h-[560px] overflow-y-auto">
-            {HOURS.map((hour) => {
+            {hours.map((hour) => {
               const label = `${String(hour).padStart(2, "0")}:00`;
               const rows = events.filter((event) => event.hour === hour);
               const current = selected === today && clock.hour === hour;
@@ -150,14 +165,21 @@ export default function MonthCalendar({
                   <span className="font-mono-retro pt-1 text-[11px] text-[#6b6862]">{label}</span>
                   <div className="grid gap-1.5">
                     {rows.map((event) => (
-                      <div key={event.habit.id} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-2 py-1.5">
-                        <Check on={event.done} label={habitLabel(event.habit.name)} onToggle={() => onCheck(event.habit.id, selected)} />
+                      <div
+                        key={`${event.kind}-${event.id}`}
+                        className={`flex items-center gap-2 rounded-lg border bg-white px-2 py-1.5 ${event.kind === "task" ? "border-2 border-[#1c1917] shadow-[2px_2px_0_#1c1917]" : "border-stone-200"}`}
+                      >
+                        <Check
+                          on={event.done}
+                          label={event.name}
+                          onToggle={() => (event.kind === "task" ? onToggleTask(event.id) : onCheck(event.id, selected))}
+                        />
                         <span className="min-w-0 flex-1">
                           <span className={`block truncate text-[13px] font-bold ${event.done ? "text-stone-400 line-through" : "text-stone-900"}`}>
-                            {habitLabel(event.habit.name)}
+                            {event.name}
                           </span>
                           <span className="font-mono-retro text-[10px] text-[#6b6862]">
-                            {event.time} · {event.stack}
+                            {event.time} · {event.meta}
                           </span>
                         </span>
                       </div>
