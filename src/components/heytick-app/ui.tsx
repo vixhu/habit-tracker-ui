@@ -61,12 +61,14 @@ export function Sheet({
   children,
   panelRef,
   wide = false,
+  showClose = true,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   panelRef?: Ref<HTMLDivElement>;
   wide?: boolean;
+  showClose?: boolean;
 }) {
   return (
     <div
@@ -76,12 +78,14 @@ export function Sheet({
       }}
     >
       <div ref={panelRef} role="dialog" aria-modal="true" aria-label={dialogLabel(title)} className={`os-window w-full overflow-hidden ${wide ? "max-w-xl" : "max-w-md"}`}>
-        <div className="os-titlebar flex items-center justify-end px-3 py-2">
-          <button type="button" className="font-mono-retro text-[11px] underline" onClick={onClose}>
-            close
-          </button>
-        </div>
-        <div className="bg-white p-4">{children}</div>
+        {showClose ? (
+          <div className="os-titlebar flex items-center justify-end px-3 py-2">
+            <button type="button" className="font-mono-retro text-[11px] underline" onClick={onClose}>
+              close
+            </button>
+          </div>
+        ) : null}
+        <div className={showClose ? "bg-white p-4" : "bg-white px-4 py-7"}>{children}</div>
       </div>
     </div>
   );

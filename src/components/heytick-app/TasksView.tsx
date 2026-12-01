@@ -626,7 +626,7 @@ function AddTaskDialog({
   };
 
   return (
-    <Sheet title="add-task.txt" onClose={requestClose} panelRef={panelRef} wide>
+    <Sheet title="add-task.txt" onClose={requestClose} panelRef={panelRef} wide showClose={false}>
       <form
         className="grid grid-cols-[84px_minmax(0,1fr)] items-center gap-x-3 gap-y-3.5"
         onSubmit={(event) => {
