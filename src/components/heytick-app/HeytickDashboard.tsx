@@ -319,11 +319,7 @@ export default function HeytickDashboard() {
           <CalendarView
             data={data}
             today={today}
-            week={week}
-            habitId={pixelHabit}
-            onHabit={setPixelHabit}
             onCheck={check}
-            onCycle={(day) => commit(cyclePixel(data, day, pixelHabit))}
             onToggleTask={(id) =>
               setData((current) =>
                 current ? { ...current, tasks: current.tasks.map((task) => (task.id === id ? { ...task, done: !task.done } : task)) } : current,
@@ -333,7 +329,19 @@ export default function HeytickDashboard() {
         ) : null}
         {view === "routines" ? <RoutinesView data={data} /> : null}
         {view === "challenges" ? <ChallengesView data={data} today={today} streak={streak} best={best} week={week} /> : null}
-        {view === "stats" ? <StatsView data={data} today={today} streak={streak} best={best} week={week} /> : null}
+        {view === "stats" ? (
+          <StatsView
+            data={data}
+            today={today}
+            streak={streak}
+            best={best}
+            week={week}
+            habitId={pixelHabit}
+            onHabit={setPixelHabit}
+            onCheck={check}
+            onCycle={(day) => commit(cyclePixel(data, day, pixelHabit))}
+          />
+        ) : null}
         {view === "account" ? (
           <AccountView name={name} onExportJson={exportJson} onExportCsv={exportCsv} onReset={() => setConfirmReset(true)} onSignOut={signOut} />
         ) : null}

@@ -15,20 +15,10 @@ export { TasksView };
 export function CalendarView(props: {
   data: DashData;
   today: string;
-  week: number;
-  habitId: string;
-  onHabit: (id: string) => void;
   onCheck: (habitId: string, date: string) => void;
-  onCycle: (date: string) => void;
   onToggleTask: (id: string) => void;
 }) {
-  return (
-    <div className="grid gap-4">
-      <MonthCalendar data={props.data} today={props.today} onCheck={props.onCheck} onToggleTask={props.onToggleTask} />
-      <WeekView data={props.data} today={props.today} week={props.week} onCheck={props.onCheck} />
-      <YearView data={props.data} today={props.today} habitId={props.habitId} onHabit={props.onHabit} onCycle={props.onCycle} />
-    </div>
-  );
+  return <MonthCalendar data={props.data} today={props.today} onCheck={props.onCheck} onToggleTask={props.onToggleTask} />;
 }
 
 export function RoutinesView({ data }: { data: DashData }) {
@@ -107,12 +97,20 @@ export function StatsView({
   streak,
   best,
   week,
+  habitId,
+  onHabit,
+  onCheck,
+  onCycle,
 }: {
   data: DashData;
   today: string;
   streak: number;
   best: number;
   week: number;
+  habitId: string;
+  onHabit: (id: string) => void;
+  onCheck: (habitId: string, date: string) => void;
+  onCycle: (date: string) => void;
 }) {
   const start = mondayOf(today);
   const doneToday = data.habits.filter((habit) => isChecked(data, today, habit.id)).length;
@@ -130,6 +128,7 @@ export function StatsView({
     { label: "Today", value: `${doneToday}/${data.habits.length}` },
   ];
   return (
+    <div className="grid gap-4">
     <Window>
       <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Progress</h1>
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -155,6 +154,9 @@ export function StatsView({
         ))}
       </ul>
     </Window>
+    <WeekView data={data} today={today} week={week} onCheck={onCheck} />
+    <YearView data={data} today={today} habitId={habitId} onHabit={onHabit} onCycle={onCycle} />
+    </div>
   );
 }
 

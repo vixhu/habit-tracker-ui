@@ -303,7 +303,8 @@ export function toCsv(data: DashData) {
 export function viewFromHash(hash: string): ViewId {
   const raw = hash.replace("#", "");
   if (raw === "tasks") return "tasks";
-  if (raw === "calendar" || raw === "weekly" || raw === "year" || raw === "pixels") return "calendar";
+  if (raw === "calendar") return "calendar";
+  if (raw === "weekly" || raw === "year" || raw === "pixels") return "stats";
   if (raw === "routines") return "routines";
   if (raw === "challenges") return "challenges";
   if (raw === "stats" || raw === "progress") return "stats";
