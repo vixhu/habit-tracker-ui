@@ -105,7 +105,7 @@ export default function InsightsPage() {
             <SectionLabel>Habits</SectionLabel>
             <div className="grid grid-cols-1 border-l border-t border-border sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
               {summary.habits.map((habit) => (
-                <a key={habit.id} href={`/habits/${habit.id}`} className="flex min-h-[140px] flex-col gap-3 border-b border-r border-border bg-surface p-4">
+                <a key={habit.id} href={`/today#edit-${habit.id}`} className="flex min-h-[140px] flex-col gap-3 border-b border-r border-border bg-surface p-4">
                   <HabitMark name={null} color={null} />
                   <span>
                     <span className="block truncate text-[14px] text-text">{habit.name}</span>

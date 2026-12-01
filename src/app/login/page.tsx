@@ -5,14 +5,18 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import TickAuth, { TickAlert, TickField, TickPasswordField, TickSubmit, tick } from "@/components/TickAuth";
 import { login } from "@/lib/api-client/auth";
-import { getAccessToken, setSession } from "@/lib/auth";
+import { getAccessToken, setDisplayName, setSession } from "@/lib/auth";
+import { DEMO_MODE, DEMO_PASSWORD, DEMO_USERNAME } from "@/lib/demo";
 
 export default function LoginPage() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [formData, setFormData] = useState({ username: "", password: "" });
+  const [formData, setFormData] = useState({
+    username: DEMO_MODE ? DEMO_USERNAME : "",
+    password: DEMO_MODE ? DEMO_PASSWORD : "",
+  });
 
   useEffect(() => {
     if (getAccessToken()) router.replace("/today");
@@ -41,6 +45,7 @@ export default function LoginPage() {
     try {
       const data = await login(username, formData.password);
       setSession(data.access_token, data.refresh_token, null, username);
+      if (DEMO_MODE) setDisplayName(DEMO_USERNAME);
       router.push("/today");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Something went wrong");
@@ -82,6 +87,11 @@ export default function LoginPage() {
           required
           autoComplete="current-password"
         />
+        {DEMO_MODE ? (
+          <p className={tick.sentTo}>
+            preview account <strong>{DEMO_USERNAME}</strong> · <strong>{DEMO_PASSWORD}</strong>
+          </p>
+        ) : null}
         <TickSubmit busy={isLoading} busyLabel="signing in...">
           sign in →
         </TickSubmit>

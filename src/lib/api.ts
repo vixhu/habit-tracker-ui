@@ -1,4 +1,5 @@
 import { clearSession, getAccessToken, getRefreshToken, setSession } from "./auth";
+import { DEMO_MODE, demoRequest } from "./demo";
 import { getTimezone } from "./preferences";
 
 const DEFAULT_API = "https://habit-tracker-api-iota.vercel.app";
@@ -69,6 +70,15 @@ async function refreshOnce(): Promise<boolean> {
 }
 
 export async function api<T>(path: string, options: Options = {}): Promise<T> {
+  if (DEMO_MODE) {
+    try {
+      return demoRequest(path, { method: options.method, body: options.body }) as T;
+    } catch (err) {
+      const status = err && typeof err === "object" && "status" in err ? Number(err.status) : 400;
+      throw new ApiError(status, err instanceof Error ? err.message : "Preview request failed");
+    }
+  }
+
   const { auth = true, retry = true, headers, ...rest } = options;
   const requestHeaders = new Headers(headers);
   if (rest.body && !requestHeaders.has("Content-Type")) {

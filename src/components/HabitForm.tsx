@@ -260,7 +260,7 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
         await habitsApi.updateHabit(habitToUpdate(rawHabit, createPayload));
         await schedules.replaceHabitSchedules(habitId, schedulePayload);
       }
-      router.push("/habits");
+      router.push("/today#habits");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save habit");
     } finally {
@@ -825,7 +825,7 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
 
       <div className="sticky bottom-0 z-20 border-t border-border bg-surface px-4 py-3">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
-          <Button variant="ghost" href="/habits">
+          <Button variant="ghost" href="/today#habits">
             Cancel
           </Button>
 

@@ -1,15 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import HabitForm from "@/components/HabitForm";
 import HabitRow from "@/components/HabitRow";
+import FormDrawer from "@/components/FormDrawer";
+import DashboardShell, { type DashPanel } from "@/components/dashboard/DashboardShell";
+import TodayWindow from "@/components/dashboard/TodayWindow";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorNote from "@/components/ui/ErrorNote";
-import GlassCard from "@/components/ui/GlassCard";
 import PageHeader from "@/components/ui/PageHeader";
 import SectionLabel from "@/components/ui/SectionLabel";
-import StatCell from "@/components/ui/StatCell";
-import WeekGrid, { type WeekCell } from "@/components/ui/WeekGrid";
+import type { WeekCell } from "@/components/ui/WeekGrid";
 import * as completions from "@/lib/api-client/completions";
 import * as dashboard from "@/lib/api-client/dashboard";
 import * as habitsApi from "@/lib/api-client/habits";
@@ -17,7 +19,7 @@ import * as schedules from "@/lib/api-client/schedules";
 import * as tracking from "@/lib/api-client/tracking";
 import { getDisplayName, getStoredEmail } from "@/lib/auth";
 import { addDays, todayISO, weekdayIndex } from "@/lib/dates";
-import { formatRate, TEMPLATES } from "@/lib/habits";
+import { TEMPLATES } from "@/lib/habits";
 import {
   buildScheduleEntries,
   defaultScheduleDays,
@@ -25,9 +27,11 @@ import {
 } from "@/lib/view-models/habit";
 import { todayFromDashboard } from "@/lib/view-models/today";
 import type { AtRiskItem, TodayHabit, TodayResponse } from "@/lib/types";
+import HabitsPage from "../habits/page";
+import InsightsPage from "../insights/page";
+import SettingsPage from "../settings/page";
 
 const pendingIds = new Set<number>();
-const WEEK_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 function mondayOf(iso: string) {
   const index = weekdayIndex(iso);
@@ -55,6 +59,41 @@ export default function TodayPage() {
   const [completionRate, setCompletionRate] = useState(0);
   const [streakById, setStreakById] = useState<Map<number, number>>(new Map());
   const [shownPercent, setShownPercent] = useState(0);
+  const [panel, setPanel] = useState<DashPanel>("today");
+  const [editId, setEditId] = useState<number | null>(null);
+  const [creating, setCreating] = useState(false);
+
+  function applyHash() {
+    const raw = window.location.hash.replace("#", "");
+    if (raw === "habits" || raw === "stats" || raw === "settings") {
+      setPanel(raw);
+      setEditId(null);
+      setCreating(false);
+      return;
+    }
+    if (raw === "new") {
+      setPanel("habits");
+      setEditId(null);
+      setCreating(true);
+      return;
+    }
+    if (raw.startsWith("edit-")) {
+      const id = Number(raw.slice(5));
+      setPanel("habits");
+      setCreating(false);
+      setEditId(Number.isFinite(id) && id > 0 ? id : null);
+      return;
+    }
+    setPanel("today");
+    setEditId(null);
+    setCreating(false);
+  }
+
+  function go(next: DashPanel | "new") {
+    const hash = next === "today" ? "/today" : `/today#${next}`;
+    window.history.pushState(null, "", hash);
+    applyHash();
+  }
 
   const load = useCallback(async () => {
     setError(null);
@@ -115,8 +154,31 @@ export default function TodayPage() {
   }, [date]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (panel === "today" || panel === "stats") void load();
+  }, [panel, load]);
+
+  useEffect(() => {
+    applyHash();
+    const onChange = () => applyHash();
+    window.addEventListener("hashchange", onChange);
+    window.addEventListener("popstate", onChange);
+    const pushState = history.pushState.bind(history);
+    const replaceState = history.replaceState.bind(history);
+    history.pushState = (data, unused, url) => {
+      pushState(data, unused, url);
+      onChange();
+    };
+    history.replaceState = (data, unused, url) => {
+      replaceState(data, unused, url);
+      onChange();
+    };
+    return () => {
+      history.pushState = pushState;
+      history.replaceState = replaceState;
+      window.removeEventListener("hashchange", onChange);
+      window.removeEventListener("popstate", onChange);
+    };
+  }, []);
 
   async function complete(habit: TodayHabit, value: number) {
     await completions.completeHabit({
@@ -185,10 +247,42 @@ export default function TodayPage() {
     return () => cancelAnimationFrame(frame);
   }, [percent]);
 
+  const showAside = panel === "today" || panel === "stats";
+
   return (
-    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-10">
+    <DashboardShell
+      panel={panel}
+      name={who}
+      onNavigate={go}
+      aside={
+        showAside ? (
+          <TodayWindow
+            percent={shownPercent}
+            nextName={nextHabit?.name ?? null}
+            rows={weekRows}
+            best={highlights?.best ?? 0}
+            weeklyRate={highlights?.weeklyRate ?? 0}
+            atRisk={atRisk}
+          />
+        ) : null
+      }
+    >
+      {panel === "habits" ? <HabitsPage /> : null}
+      {panel === "stats" ? <InsightsPage /> : null}
+      {panel === "settings" ? <SettingsPage /> : null}
+      {creating ? (
+        <FormDrawer title="Add habit" backHref="/today#habits">
+          <HabitForm />
+        </FormDrawer>
+      ) : null}
+      {editId ? (
+        <FormDrawer title="Edit habit" backHref="/today#habits">
+          <HabitForm habitId={editId} />
+        </FormDrawer>
+      ) : null}
+      {panel === "today" ? (
       <div>
-        <PageHeader badge="Today" title={`${hello}, ${who}.`} description={`${due} habits today. Keep your streak going.`} />
+        <PageHeader badge="Today" title={`${hello}, ${who}.`} description={`${totals?.done ?? 0} of ${due}`} />
         <ErrorNote>{error}</ErrorNote>
         {!loading && atRisk.length > 0 ? (
           <div className="mt-4 rounded-[10px] border border-border bg-surface px-4 py-3.5">
@@ -215,7 +309,7 @@ export default function TodayPage() {
             <EmptyState
               heading="No habits yet"
               body="A short list is enough to begin."
-              action={<Button href="/habits/new">Add your first habit</Button>}
+              action={<Button href="/today#new">Add your first habit</Button>}
             />
             <div className="mt-4 grid grid-cols-1 border-l border-t border-border sm:grid-cols-2">
               {[
@@ -238,7 +332,7 @@ export default function TodayPage() {
         ) : null}
         {!loading && habitCount !== 0 && totals?.due === 0 ? (
           <div className="mt-6">
-            <EmptyState heading="Nothing due today" action={<Button href="/habits/new">Add a habit</Button>} />
+            <EmptyState heading="Nothing due today" action={<Button href="/today#new">Add a habit</Button>} />
           </div>
         ) : null}
         {!loading && listed.length > 0 ? (
@@ -274,37 +368,8 @@ export default function TodayPage() {
             </div>
           </section>
         ) : null}
-        {!loading && weekRows.length > 0 ? (
-          <section className="mt-10">
-            <SectionLabel>This week</SectionLabel>
-            <WeekGrid days={WEEK_LABELS.map((label) => ({ label }))} rows={weekRows} />
-          </section>
-        ) : null}
-        {!loading && highlights ? (
-          <section className="mt-10">
-            <SectionLabel>Highlights</SectionLabel>
-            <div className="grid grid-cols-2 border-l border-t border-border lg:grid-cols-3">
-              <StatCell label="Best streak" value={`${highlights.best} days`} accent />
-              <StatCell label="Weekly rate" value={formatRate(highlights.weeklyRate)} />
-              <StatCell label="Today done" value={`${totals?.done ?? 0} / ${due}`} />
-            </div>
-          </section>
-        ) : null}
       </div>
-      <GlassCard title="Today's progress">
-        <p className="font-cal text-[56px] font-normal leading-[0.95] tracking-[-0.04em] text-[#d86043]">{percent}%</p>
-        <div className="mt-4 h-0.5 bg-white/15">
-          <div className="progress-fill light" style={{ width: `${shownPercent}%` }} />
-        </div>
-        <p className="mt-4 text-[13px] text-white/65">
-          {nextHabit ? `Next habit due: ${nextHabit.name}` : "Nothing else due today."}
-        </p>
-        <div className="mt-4 border-t border-border pt-4">
-          <Button href="/insights" className="w-full !border-white !bg-white !text-[#210e0a] hover:!bg-[#eedcd7]">
-            Review week
-          </Button>
-        </div>
-      </GlassCard>
-    </div>
+      ) : null}
+    </DashboardShell>
   );
 }

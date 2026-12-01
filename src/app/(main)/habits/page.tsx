@@ -134,7 +134,7 @@ export default function HabitsPage() {
       <ErrorNote>{error}</ErrorNote>
       {loading ? <div className="mt-4 h-11 bg-surface-2" /> : null}
       {!loading && visible.length === 0 ? (
-        <EmptyState heading="No habits yet" body="A short list is enough to begin." action={<Button href="/habits/new">Add your first habit</Button>} />
+        <EmptyState heading="No habits yet" body="A short list is enough to begin." action={<Button href="/today#new">Add your first habit</Button>} />
       ) : null}
       <ul className="mt-2 grid grid-cols-1 border-l border-t border-border sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((habit) => (
@@ -145,7 +145,7 @@ export default function HabitsPage() {
                 More
               </button>
             </div>
-            <a href={`/habits/${habit.id}`} className="min-w-0">
+            <a href={`/today#edit-${habit.id}`} className="min-w-0">
               <span className="block truncate text-[14px] text-text">{habit.name}</span>
               <span className="mt-1 block text-[12px] text-text-muted">
                 {frequencyLabel(habit)} · {slotLabel(habit.time_slot)}
@@ -154,7 +154,7 @@ export default function HabitsPage() {
             <span className="mt-auto text-[12px] text-text-muted">{habit.is_archived ? "archived" : habit.frequency_type}</span>
             {menuId === habit.id ? (
               <div className="absolute right-3 top-10 z-10 w-36 overflow-hidden rounded-[10px] border border-white/20 bg-[#141414] text-white">
-                <a href={`/habits/${habit.id}/edit`} className="block px-3 py-2 text-[14px] hover:bg-white/10">
+                <a href={`/today#edit-${habit.id}`} className="block px-3 py-2 text-[14px] hover:bg-white/10">
                   Edit
                 </a>
                 {habit.is_archived ? (
