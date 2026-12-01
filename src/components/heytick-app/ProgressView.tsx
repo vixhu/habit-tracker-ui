@@ -1,0 +1,640 @@
+"use client";
+
+import { useMemo, useState, type ReactNode } from "react";
+import { addDays, weekdayIndex } from "@/lib/dates";
+import { habitLabel, stackLabel } from "./labels";
+import { type DashData } from "./store";
+
+const RANGES = [
+  [7, "7d"],
+  [30, "30d"],
+  [84, "12w"],
+  [365, "1y"],
+] as const;
+type RangeDays = (typeof RANGES)[number][0];
+const RANGE_NAME: Record<RangeDays, string> = {
+  7: "7 days",
+  30: "30 days",
+  84: "12 weeks",
+  365: "year",
+};
+const WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DAYS = 371;
+
+type HabitRow = { id: string; name: string; group: string };
+type DayPoint = { date: string; k: string; done: number; total: number; rate: number; wd: number };
+
+function wdOf(iso: string) {
+  return (weekdayIndex(iso) + 6) % 7;
+}
+
+function fmtDay(iso: string) {
+  const month = Number(iso.slice(5, 7));
+  const day = Number(iso.slice(8));
+  return `${WD[wdOf(iso)]}, ${day} ${MONTHS[month - 1]}`;
+}
+
+function monthShort(iso: string) {
+  return MONTHS[Number(iso.slice(5, 7)) - 1];
+}
+
+function fmtStamp(iso: string) {
+  return `${Number(iso.slice(8))} ${monthShort(iso)} ${iso.slice(0, 4)}`;
+}
+
+function pct(value: number) {
+  return Math.round(value * 100);
+}
+
+function sum(values: number[]) {
+  return values.reduce((total, value) => total + value, 0);
+}
+
+function toSets(logs: Record<string, string[]>) {
+  return Object.fromEntries(Object.entries(logs).map(([id, dates]) => [id, new Set(dates)]));
+}
+
+function run(flags: boolean[]) {
+  let best = 0;
+  let current = 0;
+  flags.forEach((flag) => {
+    current = flag ? current + 1 : 0;
+    best = Math.max(best, current);
+  });
+  let now = 0;
+  let index = flags.length - 1;
+  if (index >= 0 && !flags[index]) index -= 1;
+  while (index >= 0 && flags[index]) {
+    now += 1;
+    index -= 1;
+  }
+  return { now, best };
+}
+
+function rateOf(days: { done: number; total: number }[]) {
+  const total = sum(days.map((day) => day.total));
+  return total ? sum(days.map((day) => day.done)) / total : 0;
+}
+
+function WindowFrame({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return (
+    <section className={`pg-win ${className}`.trim()}>
+      <div className="pg-tb" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
+      <div className="pg-body">{children}</div>
+    </section>
+  );
+}
+
+function Seg({ value, onChange }: { value: RangeDays; onChange: (value: RangeDays) => void }) {
+  return (
+    <div className="pg-seg" role="group" aria-label="Range">
+      {RANGES.map(([days, label]) => (
+        <button key={days} type="button" aria-pressed={days === value} onClick={() => onChange(days)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Trend({ now, prev }: { now: number; prev: number | null }) {
+  if (prev == null) return null;
+  const delta = now - prev;
+  if (Math.abs(delta) < 0.05) return <span title="About the same as the previous period"> ·</span>;
+  const up = delta > 0;
+  return (
+    <span className={up ? "up" : "dn"} title={`${up ? "+" : ""}${pct(delta)} pts vs previous period`}>
+      {up ? " +" : " −"}
+    </span>
+  );
+}
+
+function logsFrom(data: DashData) {
+  const logs: Record<string, string[]> = {};
+  for (const habit of data.habits) logs[habit.id] = [];
+  for (const [date, ids] of Object.entries(data.checks)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    for (const id of ids) {
+      if (!logs[id]) logs[id] = [];
+      logs[id].push(date);
+    }
+  }
+  return logs;
+}
+
+export default function ProgressView({ data, today }: { data: DashData; today: string }) {
+  const habits = useMemo<HabitRow[]>(
+    () =>
+      data.habits.map((habit) => ({
+        id: habit.id,
+        name: habitLabel(habit.name),
+        group: stackLabel(data.stacks.find((stack) => stack.id === habit.stackId)?.name || ""),
+      })),
+    [data],
+  );
+  const sets = useMemo(() => toSets(logsFrom(data)), [data]);
+  const [range, setRange] = useState<RangeDays>(30);
+  const [focus, setFocus] = useState<string | null>(null);
+  const [hov, setHov] = useState<number | null>(null);
+  const [heat, setHeat] = useState<string | null>(null);
+
+  const visible = useMemo(() => (focus ? habits.filter((habit) => habit.id === focus) : habits), [focus, habits]);
+  const series = useMemo<DayPoint[]>(
+    () =>
+      Array.from({ length: DAYS }, (_, index) => {
+        const date = addDays(today, index - (DAYS - 1));
+        const done = visible.filter((habit) => sets[habit.id]?.has(date)).length;
+        return { date, k: date, done, total: visible.length, rate: visible.length ? done / visible.length : 0, wd: wdOf(date) };
+      }),
+    [sets, visible, today],
+  );
+  const byKey = useMemo(() => Object.fromEntries(series.map((day) => [day.k, day])), [series]);
+  const current = series.slice(-range);
+  const previous = series.slice(-2 * range, -range);
+  const currentRate = rateOf(current);
+  const delta = previous.length === range ? Math.round((currentRate - rateOf(previous)) * 100) : null;
+  const streak = run(series.map((day) => day.done > 0));
+  const perfect = current.filter((day) => day.total > 0 && day.done === day.total).length;
+  const last = series[series.length - 1];
+
+  const rows = useMemo(() => {
+    return habits
+      .map((habit) => {
+        const flags = Array.from({ length: DAYS }, (_, index) => Boolean(sets[habit.id]?.has(addDays(today, index - (DAYS - 1)))));
+        const recent = flags.slice(-range);
+        const prior = flags.slice(-2 * range, -range);
+        return {
+          ...habit,
+          ...run(flags),
+          today: flags[DAYS - 1],
+          spark: flags.slice(-14),
+          rate: sum(recent.map(Number)) / range,
+          prev: prior.length === range ? sum(prior.map(Number)) / range : null,
+        };
+      })
+      .sort((a, b) => b.rate - a.rate || a.name.localeCompare(b.name));
+  }, [sets, habits, range, today]);
+
+  const weekdayStats = WD.map((name, index) => ({ name, rate: rateOf(series.slice(-84).filter((day) => day.wd === index)) }));
+  const ranked = [...weekdayStats].sort((a, b) => b.rate - a.rate);
+  const spread = ranked[0].rate - ranked[6].rate >= 0.15;
+  const groups = [...new Set(habits.map((habit) => habit.group))].map((group) => {
+    const members = rows.filter((row) => row.group === group);
+    return { group, rate: members.length ? sum(members.map((row) => row.rate)) / members.length : 0 };
+  });
+
+  const insights: ReactNode[] = [];
+  if (spread) {
+    insights.push(
+      <li key="wd">
+        <b>{ranked[0].name}</b> is your strongest day ({pct(ranked[0].rate)}%) and <b>{ranked[6].name}</b> your weakest ({pct(ranked[6].rate)}%).
+      </li>,
+    );
+  }
+  if (!focus && rows.length) {
+    const risk = rows.filter((row) => row.now >= 3 && !row.today);
+    if (risk.length) {
+      insights.push(
+        <li key="risk">
+          Streaks at risk today: <b>{risk.map((row) => `${row.name} (${row.now}d)`).join(", ")}</b>.
+        </li>,
+      );
+    }
+    const weak = rows[rows.length - 1];
+    if (weak.rate < 0.5) {
+      insights.push(
+        <li key="weak">
+          <b>{weak.name}</b> is at {pct(weak.rate)}% this period. Make it smaller or move it to an easier time.
+        </li>,
+      );
+    }
+  }
+  if (!insights.length) insights.push(<li key="ok">Nothing flagged. Your pace is steady.</li>);
+
+  const size = range > 90 ? 7 : 1;
+  const buckets: { rate: number; done: number; total: number; label: string; k: string | null }[] = [];
+  for (let index = 0; index < current.length; index += size) {
+    const slice = current.slice(index, index + size);
+    buckets.push({
+      rate: rateOf(slice),
+      done: sum(slice.map((day) => day.done)),
+      total: sum(slice.map((day) => day.total)),
+      label: size === 1 ? fmtDay(slice[0].date) : `Week of ${fmtDay(slice[0].date)}`,
+      k: size === 1 ? slice[0].k : null,
+    });
+  }
+  const hovered = buckets[hov ?? buckets.length - 1];
+  const weeksShown = 53;
+  const yearActive = series.filter((day) => day.done > 0).length;
+  const yearPerfect = series.filter((day) => day.total > 0 && day.done === day.total).length;
+  const monday = addDays(today, -wdOf(today));
+  const columnMonday = (week: number) => addDays(monday, (week - (weeksShown - 1)) * 7);
+  const weeks = Array.from({ length: weeksShown }, (_, week) =>
+    Array.from({ length: 7 }, (_, day) => {
+      const date = addDays(columnMonday(week), day);
+      if (date > today) return null;
+      return byKey[date] ?? { date, k: date, done: 0, total: visible.length, rate: 0, wd: wdOf(date) };
+    }),
+  );
+  const months = Array.from({ length: weeksShown }, (_, week) => {
+    const start = columnMonday(week);
+    const prior = addDays(start, -7);
+    const show = week === 0 ? monthShort(addDays(start, 14)) === monthShort(start) : monthShort(start) !== monthShort(prior);
+    return show ? monthShort(start) : "";
+  });
+  const monthSpans: { label: string; count: number; active: number }[] = [];
+  months.forEach((label, week) => {
+    const active = weeks[week].filter((day) => day && day.done > 0).length;
+    const lastSpan = monthSpans[monthSpans.length - 1];
+    if (lastSpan && !label) {
+      lastSpan.count += 1;
+      lastSpan.active += active;
+    } else monthSpans.push({ label, count: 1, active });
+  });
+  const thisWeekDays = weeks[weeks.length - 1].filter((day) => day && day.done > 0).length;
+  const heatDay = heat ? byKey[heat] : null;
+  const shown = heatDay ?? last;
+  const weekCol = weeks.find((column) => column.some((day) => day?.k === shown.k)) ?? [];
+  const weekPoints = weekCol.filter((day): day is DayPoint => Boolean(day));
+  const dayList = (focus ? rows.filter((row) => row.id === focus) : rows).map((row) => ({
+    ...row,
+    on: Boolean(sets[row.id]?.has(shown.date)),
+  }));
+  const level = (day: DayPoint | null) => (!day || !day.done ? 0 : day.rate < 0.5 ? 1 : day.rate < 1 ? 2 : 3);
+  const focusName = habits.find((habit) => habit.id === focus)?.name;
+
+  if (!habits.length) return <p className="pg-meta">Add a habit to start tracking progress.</p>;
+
+  return (
+    <div className="pg">
+      <style>{CSS}</style>
+      <WindowFrame>
+        <div className="pg-top">
+          <div>
+            <h1 className="pg-title">Progress</h1>
+            <p className="pg-meta">
+              {last.done} of {last.total} done today · {streak.now} day streak {streak.now ? "active" : "to start"}
+            </p>
+          </div>
+          <div className="pg-ctl">
+            {focus ? (
+              <button type="button" className="pg-chip" onClick={() => setFocus(null)}>
+                {focusName} ×
+              </button>
+            ) : null}
+            <Seg value={range} onChange={setRange} />
+          </div>
+        </div>
+        <div className="pg-stats">
+          <div className="pg-stat">
+            <small>Completion</small>
+            <b>{pct(currentRate)}%</b>
+            {delta === null ? (
+              <span>{RANGE_NAME[range]} average</span>
+            ) : (
+              <span>
+                <em className={delta >= 0 ? "up" : "dn"}>
+                  {delta >= 0 ? "+" : "−"} {Math.abs(delta)} pts
+                </em>{" "}
+                vs previous {RANGE_NAME[range]}
+              </span>
+            )}
+          </div>
+          <div className="pg-stat hl">
+            <small>Active streak</small>
+            <b>{streak.now}d</b>
+            <span>best {streak.best}d</span>
+          </div>
+          <div className="pg-stat">
+            <small>Perfect days</small>
+            <b>{perfect}</b>
+            <span>of {current.length} days</span>
+          </div>
+          <div className="pg-stat">
+            <small>Check-ins</small>
+            <b>{sum(current.map((day) => day.done))}</b>
+            <span>of {sum(current.map((day) => day.total))} possible</span>
+          </div>
+        </div>
+        <ul className="pg-ins">{insights}</ul>
+      </WindowFrame>
+
+      <WindowFrame>
+        <div className="pg-top">
+          <div>
+            <h2 className="pg-h">Daily completion</h2>
+            {size === 1 ? null : <p className="pg-meta">Weekly average</p>}
+          </div>
+          {hovered ? (
+            <p className="pg-read">
+              {hovered.label} · {hovered.done} of {hovered.total} ({pct(hovered.rate)}%)
+            </p>
+          ) : null}
+        </div>
+        <div className={`pg-bars ${buckets.length > 40 ? "dense" : ""}`} onMouseLeave={() => setHov(null)}>
+          {buckets.map((bucket, index) => (
+            <button
+              key={bucket.k ?? bucket.label}
+              type="button"
+              aria-label={`${bucket.label}: ${pct(bucket.rate)}%`}
+              className={`pg-col ${index === buckets.length - 1 ? "today" : ""}`}
+              onMouseEnter={() => setHov(index)}
+              onFocus={() => setHov(index)}
+            >
+              <i style={{ height: `${Math.max(pct(bucket.rate), 2)}%` }} />
+            </button>
+          ))}
+        </div>
+        <div className="pg-axis">
+          <span>{fmtDay(current[0].date)}</span>
+          <span>Today</span>
+        </div>
+      </WindowFrame>
+
+      <div className="pg-cols">
+        <WindowFrame>
+          <h2 className="pg-h">By habit</h2>
+          <p className="pg-meta">Last {RANGE_NAME[range]} · click a habit to focus the whole page on it</p>
+          <div style={{ marginTop: 14 }}>
+            {rows.map((row) => (
+              <button
+                key={row.id}
+                type="button"
+                className="pg-habit"
+                aria-pressed={focus === row.id}
+                onClick={() => setFocus(focus === row.id ? null : row.id)}
+              >
+                <span className="pg-hname">
+                  <b>{row.name}</b>
+                  <small>{row.group}</small>
+                </span>
+                <span className="pg-spark" aria-hidden="true">
+                  {row.spark.map((on, index) => (
+                    <i key={index} className={on ? "on" : ""} />
+                  ))}
+                </span>
+                <span className="pg-pct pg-run">{row.now ? `${row.now}d` : ""}</span>
+                <span className="pg-meter">
+                  <i style={{ width: `${pct(row.rate)}%` }} />
+                </span>
+                <span className="pg-pct">
+                  {pct(row.rate)}%
+                  <Trend now={row.rate} prev={row.prev} />
+                </span>
+              </button>
+            ))}
+          </div>
+        </WindowFrame>
+
+        <WindowFrame className="pg-fill">
+          <h2 className="pg-h">Patterns</h2>
+          <p className="pg-meta">Average completion by weekday, last 12 weeks</p>
+          <div className="pg-wd">
+            {weekdayStats.map((day) => (
+              <div key={day.name} className={spread ? (day.name === ranked[0].name ? "best" : day.name === ranked[6].name ? "worst" : "") : ""}>
+                <span className="pg-wdn">{pct(day.rate)}%</span>
+                <span className="pg-track">
+                  <i style={{ height: `${pct(day.rate)}%` }} />
+                </span>
+                <span>{day.name}</span>
+              </div>
+            ))}
+          </div>
+          <div className="pg-groups">
+            <h3 className="pg-h2">By time of day</h3>
+            {groups.map((group) => (
+              <div key={group.group} className="pg-grp">
+                <span>{group.group}</span>
+                <span className="pg-meter">
+                  <i style={{ width: `${pct(group.rate)}%` }} />
+                </span>
+                <span className="pg-pct">{pct(group.rate)}%</span>
+              </div>
+            ))}
+          </div>
+        </WindowFrame>
+      </div>
+
+      <WindowFrame>
+        <div className="pg-top">
+          <div>
+            <h2 className="pg-h">Last 53 weeks</h2>
+            <p className="pg-meta">
+              {focus ? focusName : "All habits"} · {fmtStamp(weeks.flat().find((day) => day)?.date ?? today)} – {fmtStamp(today)}
+            </p>
+          </div>
+          <div className="pg-ystats">
+            <div className="pg-ystat">
+              <b>{yearActive}</b>
+              <span>Active days</span>
+            </div>
+            <div className="pg-ystat">
+              <b>{yearPerfect}</b>
+              <span>Perfect</span>
+            </div>
+            <div className="pg-ystat hl">
+              <b>{thisWeekDays}</b>
+              <span>This week</span>
+            </div>
+          </div>
+        </div>
+        <div className="pg-heatwrap">
+          <div className="pg-year">
+            <div className="pg-months">
+              {monthSpans.map((span, index) => {
+                const edge = index === 0 || index === monthSpans.length - 1;
+                const tight = index === monthSpans.length - 1 && span.count < 3;
+                const named = Boolean(span.label && (span.count > 1 || edge));
+                return (
+                  <span
+                    key={index}
+                    style={{ gridColumn: `span ${span.count}`, textAlign: tight ? "right" : undefined, overflow: tight ? "visible" : undefined }}
+                  >
+                    {named ? span.label : ""}
+                    {named && span.active > 0 ? <small>{span.active}</small> : null}
+                  </span>
+                );
+              })}
+            </div>
+            <div className="pg-dayl">
+              {WD.map((label) => (
+                <span key={label}>{label}</span>
+              ))}
+            </div>
+            <div className="pg-heat">
+              {weeks.flat().map((day, index) =>
+                day ? (
+                  <button
+                    key={day.k}
+                    type="button"
+                    aria-pressed={shown.k === day.k}
+                    aria-label={`${fmtDay(day.date)}: ${day.done} of ${day.total}`}
+                    className={`pg-cell l${level(day)} ${day.k === today ? "today" : ""} ${shown.k === day.k ? "hot" : ""}`}
+                    onMouseEnter={() => setHeat(day.k)}
+                    onFocus={() => setHeat(day.k)}
+                    onClick={() => setHeat(day.k)}
+                  />
+                ) : (
+                  <span key={`empty-${index}`} className="pg-cell void" />
+                ),
+              )}
+            </div>
+          </div>
+        </div>
+        <div className="pg-detail">
+          <div className="pg-detail-top">
+            <div>
+              <b>{shown.k === today ? `Today · ${fmtDay(shown.date)}` : fmtDay(shown.date)}</b>
+              <p>
+                {shown.done} of {shown.total} · {pct(shown.rate)}%
+                {weekPoints[0]
+                  ? ` · week of ${Number(weekPoints[0].date.slice(8))} ${monthShort(weekPoints[0].date)}, ${weekPoints.filter((day) => day.done > 0).length} active`
+                  : ""}
+              </p>
+            </div>
+            <div className="pg-legend">
+              {(
+                [
+                  ["l0", "None"],
+                  ["l1", "Some"],
+                  ["l2", "Most"],
+                  ["l3", "All"],
+                ] as const
+              ).map(([step, label]) => (
+                <span key={step}>
+                  <i className={`pg-swatch ${step}`} />
+                  {label}
+                </span>
+              ))}
+            </div>
+          </div>
+          <ul className="pg-days">
+            {dayList.map((row) => (
+              <li key={row.id} className={row.on ? "on" : ""}>
+                <i />
+                <b>{row.name}</b>
+                <small>{row.group}</small>
+                <em>{row.on ? "Done" : "Missed"}</em>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </WindowFrame>
+    </div>
+  );
+}
+
+const CSS = `
+.pg{--ink:#111;--yellow:#ffd93b;--green:#06d6a0;--muted:#6b6862;--line:#e4e1d9;--mono:var(--font-mono,ui-monospace,SFMono-Regular,Menlo,monospace);display:grid;gap:22px;color:var(--ink);font-family:inherit}
+.pg *{box-sizing:border-box}
+.pg button{font:inherit;color:inherit;cursor:pointer}
+.pg :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.pg .up{color:#0a8f6a}.pg .dn{color:#d1343a}.pg em{font-style:normal;font-weight:700}
+.pg-win{min-width:0;overflow:hidden;background:#fff;border:2px solid var(--ink);border-radius:18px;box-shadow:4px 5px 0 var(--ink)}
+.pg-tb{display:flex;align-items:center;gap:7px;height:32px;padding:0 14px;background:#efede8;border-bottom:2px solid var(--ink)}
+.pg-tb i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink)}
+.pg-tb i:nth-child(1){background:#ff5f57}.pg-tb i:nth-child(2){background:#febc2e}.pg-tb i:nth-child(3){background:#28c840}
+.pg-body{padding:22px 24px 26px}
+.pg-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:14px}
+.pg-title,.pg-h,.pg-h2{font-family:inherit}
+.pg-title{margin:0;font-size:clamp(36px,5vw,54px);line-height:1;letter-spacing:-.045em;font-weight:700}
+.pg-h{margin:0;font-size:25px;line-height:1.1;letter-spacing:-.035em;font-weight:700}
+.pg-h2{margin:0 0 8px;font-size:16px;letter-spacing:-.02em;font-weight:700}
+.pg-meta{margin:7px 0 0;font:12px var(--mono);color:var(--muted)}
+.pg-read{margin:0;font:13px var(--mono)}
+.pg-ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pg-seg{display:inline-flex;overflow:hidden;background:#fff;border:2px solid var(--ink);border-radius:999px;box-shadow:2px 3px 0 var(--ink)}
+.pg-seg button{padding:6px 14px;border:0;background:transparent;font-size:13px;font-weight:600}
+.pg-seg button+button{border-left:2px solid var(--ink)}
+.pg-seg [aria-pressed=true]{background:var(--yellow)}
+.pg-chip{padding:5px 12px;border:2px solid var(--ink);border-radius:999px;background:#fff;font-size:13px;font-weight:600}
+.pg-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-top:22px}
+.pg-stat{padding:14px 16px;background:#fff;border:2px solid var(--ink);border-radius:14px;box-shadow:2px 3px 0 var(--ink)}
+.pg-stat.hl{background:var(--yellow)}
+.pg-stat small{display:block;font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pg-stat.hl small,.pg-stat.hl span{color:#3d3300}
+.pg-stat b{display:block;margin:4px 0 2px;font-size:38px;line-height:1.15;letter-spacing:-.04em}
+.pg-stat span{font-size:13px;color:var(--muted)}
+.pg-ins{display:grid;gap:8px;margin:20px 0 0;padding:0;list-style:none}
+.pg-ins li{padding:10px 14px;background:#fffbe6;border:2px solid var(--ink);border-radius:12px;font-size:14px}
+.pg-bars{display:flex;align-items:stretch;gap:6px;height:190px;margin-top:16px;border-bottom:2px solid var(--ink);background:repeating-linear-gradient(to top,transparent 0 calc(25% - 1px),var(--line) calc(25% - 1px) 25%)}
+.pg-bars.dense{gap:2px}
+.pg-col{display:flex;align-items:flex-end;flex:1;min-width:0;padding:0;border:0;background:transparent}
+.pg-col i{display:block;width:100%;min-height:4px;background:var(--green);border:2px solid var(--ink);border-bottom:0;border-radius:8px 8px 0 0;transition:height .25s}
+.pg-bars.dense .pg-col i{border-width:1px;border-radius:3px 3px 0 0}
+.pg-col.today i{background:var(--yellow)}
+.pg-col.sel i{outline:2px solid var(--ink);outline-offset:2px}
+.pg-col:hover i{background:var(--ink)}
+.pg-axis{display:flex;justify-content:space-between;margin-top:8px;font:11px var(--mono);color:var(--muted)}
+.pg-cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px;align-items:stretch}
+.pg-fill{height:100%;display:flex;flex-direction:column}
+.pg-fill .pg-body{flex:1;display:flex;flex-direction:column}
+.pg-habit{display:grid;grid-template-columns:minmax(0,1.4fr) 112px 58px minmax(70px,1fr) 78px;gap:14px;align-items:center;width:100%;padding:12px 10px;text-align:left;background:transparent;border:2px solid transparent;border-radius:12px}
+.pg-habit:hover{background:#faf8f3}
+.pg-habit[aria-pressed=true]{background:#fffbe6;border-color:var(--ink);box-shadow:2px 3px 0 var(--ink)}
+.pg-hname{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pg-hname b{overflow:hidden;font-size:15px;white-space:nowrap;text-overflow:ellipsis}
+.pg-hname small{font:11px var(--mono);color:var(--muted)}
+.pg-spark{display:flex;gap:2px}
+.pg-spark i{width:6px;height:18px;border-radius:2px;background:var(--line)}
+.pg-spark i.on{background:var(--green)}
+.pg-pct{font:600 13px var(--mono);text-align:right;white-space:nowrap}
+.pg-meter{display:block;height:12px;overflow:hidden;background:#fff;border:2px solid var(--ink);border-radius:999px}
+.pg-meter i{display:block;height:100%;background:var(--yellow)}
+.pg-ystats{display:flex;flex-wrap:wrap;gap:8px}
+.pg-ystat{min-width:96px;padding:8px 12px 9px;background:#fff;border:2px solid var(--ink);border-radius:12px;box-shadow:2px 3px 0 var(--ink)}
+.pg-ystat b{display:block;font-size:26px;line-height:1;letter-spacing:-.04em}
+.pg-ystat span{display:block;margin-top:4px;font:10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pg-ystat.hl{background:var(--yellow)}
+.pg-ystat.hl span{color:#3d3300}
+.pg-heatwrap{margin-top:18px;overflow-x:auto}
+.pg-year{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:8px;row-gap:8px;width:max(100%,920px);padding:16px 16px 14px;background:#f6f4ee;border-radius:16px}
+.pg-months{grid-column:2;display:grid;grid-template-columns:repeat(53,minmax(11px,1fr));gap:3px;align-items:end;font:11px var(--mono);letter-spacing:.02em;color:var(--muted)}
+.pg-months span{display:flex;flex-direction:column;gap:2px;overflow:hidden;line-height:1.1;white-space:nowrap}
+.pg-months small{font-size:10px;font-weight:700;color:var(--ink)}
+.pg-dayl{grid-column:1;grid-row:2;display:grid;grid-template-rows:repeat(7,1fr);align-items:center;font:10px var(--mono);color:var(--muted)}
+.pg-dayl span{white-space:nowrap}
+.pg-heat{grid-column:2;grid-row:2;display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,minmax(11px,auto));grid-template-columns:repeat(53,minmax(11px,1fr));gap:3px}
+.pg-cell{display:block;width:100%;min-width:0;aspect-ratio:1;padding:0;background:#e5e1d8;border:0;border-radius:3px}
+.pg-swatch{display:block;width:12px;height:12px;padding:0;background:#e5e1d8;border:0;border-radius:3px}
+.pg-cell.l1,.pg-swatch.l1{background:#b9f3df}
+.pg-cell.l2,.pg-swatch.l2{background:#3ad7a8}
+.pg-cell.l3,.pg-swatch.l3{background:var(--green)}
+.pg-cell.today{background:var(--yellow);box-shadow:inset 0 0 0 2px var(--ink)}
+.pg-cell.today.l1,.pg-cell.today.l2,.pg-cell.today.l3{background:var(--green)}
+.pg-cell.hot{box-shadow:inset 0 0 0 2px var(--ink)}
+.pg-cell.void{visibility:hidden;pointer-events:none}
+.pg-cell:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.pg-detail{margin-top:14px;padding:14px;background:#f6f4ee;border-radius:16px}
+.pg-detail-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px 18px}
+.pg-detail-top b{font-size:16px;font-weight:700;letter-spacing:-.02em}
+.pg-detail-top p{margin:4px 0 0;font:12px var(--mono);color:var(--muted)}
+.pg-days{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.pg-days li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:8px;row-gap:2px;align-items:center;padding:10px 12px;background:#fff;border:2px solid var(--ink);border-radius:12px}
+.pg-days i{grid-row:1 / span 2;width:14px;height:14px;border-radius:4px;background:#e5e1d8}
+.pg-days li.on i{background:var(--green)}
+.pg-days b{font-size:14px;font-weight:700;line-height:1.25;overflow-wrap:break-word}
+.pg-days small{grid-column:2;font:11px var(--mono);color:var(--muted)}
+.pg-days em{grid-row:1 / span 2;grid-column:3;font:11px var(--mono);font-style:normal;font-weight:700;color:var(--muted)}
+.pg-days li.on em{color:#0a8f6a}
+.pg-legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font:11px var(--mono);color:var(--muted)}
+.pg-legend span{display:inline-flex;align-items:center;gap:6px}
+.pg-wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:stretch;flex:1;min-height:240px;margin-top:18px}
+.pg-wd>div{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:8px 4px 10px;background:#fff;border:2px solid var(--ink);border-radius:12px;font:11px var(--mono)}
+.pg-wdn{font-weight:700}
+.pg-track{display:flex;align-items:flex-end;flex:1;width:100%;min-height:140px;overflow:hidden;background:#f4f1ea;border:2px solid var(--ink);border-radius:8px}
+.pg-wd i{display:block;width:100%;background:#d7d3c8;border:0;border-radius:0}
+.pg-wd .best{background:#fffbe6}
+.pg-wd .best i{background:var(--yellow)}
+.pg-wd .worst i{background:#ff9b9b}
+.pg-groups{margin-top:22px}
+.pg-grp{display:grid;grid-template-columns:92px minmax(0,1fr) 48px;gap:10px;align-items:center;margin-top:8px;padding:10px 12px;background:#fff;border:2px solid var(--ink);border-radius:12px;font-size:14px;font-weight:600}
+@media(max-width:980px){.pg-cols{grid-template-columns:1fr}}
+@media(max-width:620px){.pg-body{padding:18px 16px 22px}.pg-habit{grid-template-columns:minmax(0,1fr) 58px 70px}.pg-spark,.pg-habit .pg-meter{display:none}}
+@media(prefers-reduced-motion:reduce){.pg-col i{transition:none}}
+`;

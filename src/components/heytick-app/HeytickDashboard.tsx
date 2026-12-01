@@ -9,7 +9,7 @@ import { burstConfetti } from "./confetti";
 import Chrome, { Dock } from "./Chrome";
 import { habitLabel, stackLabel } from "./labels";
 import SettingsView from "./SettingsView";
-import { type DashData, type Habit, type ViewId, bestStreak, currentStreak, cyclePixel, isChecked, loadDash, resetDash, saveDash, stackProgress, toCsv, toggleCheck, viewFromHash, weeklyScore } from "./store";
+import { type DashData, type Habit, type ViewId, bestStreak, currentStreak, isChecked, loadDash, resetDash, saveDash, stackProgress, toCsv, toggleCheck, viewFromHash, weeklyScore } from "./store";
 import { AccountView, CalendarView, ChallengesView, RoutinesView, StatsView, TasksView } from "./Sections";
 import TodayView, { suggestHabit } from "./TodayView";
 import { Check, Sheet } from "./ui";
@@ -49,7 +49,6 @@ export default function HeytickDashboard() {
   const [quick, setQuick] = useState(false);
   const [postcard, setPostcard] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
-  const [pixelHabit, setPixelHabit] = useState("all");
   const [seconds, setSeconds] = useState(25 * 60);
   const [running, setRunning] = useState(false);
   const toastId = useRef(1);
@@ -252,7 +251,7 @@ export default function HeytickDashboard() {
   }
 
   return (
-    <div className="heytick-root heytick-app md:flex">
+    <div className={`heytick-root heytick-app md:flex${view === "stats" ? " heytick-lock" : ""}`}>
       <Chrome
         view={view}
         name={name}
@@ -330,17 +329,7 @@ export default function HeytickDashboard() {
         {view === "routines" ? <RoutinesView data={data} /> : null}
         {view === "challenges" ? <ChallengesView data={data} today={today} streak={streak} best={best} week={week} /> : null}
         {view === "stats" ? (
-          <StatsView
-            data={data}
-            today={today}
-            streak={streak}
-            best={best}
-            week={week}
-            habitId={pixelHabit}
-            onHabit={setPixelHabit}
-            onCheck={check}
-            onCycle={(day) => commit(cyclePixel(data, day, pixelHabit))}
-          />
+          <StatsView data={data} today={today} />
         ) : null}
         {view === "account" ? (
           <AccountView name={name} onExportJson={exportJson} onExportCsv={exportCsv} onReset={() => setConfirmReset(true)} onSignOut={signOut} />

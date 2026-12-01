@@ -481,6 +481,21 @@
       }
     }
 
+@media (min-width: 768px) {
+  .heytick-app.heytick-lock {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+
+  .heytick-app.heytick-lock > main {
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
 .heytick-sidebar {
   --sidebar-pad: 14px;
   --sidebar-gap: 6px;
