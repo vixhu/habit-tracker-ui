@@ -8,14 +8,12 @@ import styles from "./AppShell.module.css";
 function legacyTarget(pathname: string): string | null {
   const path = pathname.replace(/\/$/, "") || "/";
   if (path === "/today") return null;
-  if (path === "/mood" || path === "/routines") return "/today";
-  if (path === "/habits") return "/today#habits";
-  if (path === "/habits/new") return "/today#new";
+  if (path === "/mood") return "/today";
+  if (path === "/routines") return "/today#routines";
+  if (path === "/habits" || path === "/habits/new") return "/today";
   if (path === "/insights") return "/today#stats";
   if (path === "/settings") return "/today#settings";
-  const edit = /^\/habits\/(\d+)\/edit$/.exec(path);
-  if (edit) return `/today#edit-${edit[1]}`;
-  if (/^\/habits\/\d+$/.test(path)) return "/today#habits";
+  if (/^\/habits\/\d+(\/edit)?$/.test(path)) return "/today";
   return null;
 }
 

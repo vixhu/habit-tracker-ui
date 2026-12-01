@@ -1,0 +1,72 @@
+"use client";
+
+import type { ReactNode } from "react";
+
+export function Window({ title, children, className = "" }: { title: string; children: ReactNode; className?: string }) {
+  return (
+    <section className={`os-window overflow-hidden ${className}`}>
+      <div className="os-titlebar flex items-center gap-2 px-3 py-2">
+        <span className="h-2.5 w-2.5 rounded-full border border-[#1c1917] bg-[#ef4444]" />
+        <span className="h-2.5 w-2.5 rounded-full border border-[#1c1917] bg-[#fde047]" />
+        <span className="h-2.5 w-2.5 rounded-full border border-[#1c1917] bg-[#16a34a]" />
+        <span className="font-mono-retro ml-1 truncate text-[11px] text-[#6b6862]">{title}</span>
+      </div>
+      <div className="p-4 sm:p-5">{children}</div>
+    </section>
+  );
+}
+
+export function Check({ on, label, onToggle }: { on: boolean; label: string; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={on}
+      aria-label={on ? `Uncheck ${label}` : `Check ${label}`}
+      onClick={onToggle}
+      className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 border-[#1c1917] ${on ? "bg-[#fde047]" : "bg-white"}`}
+    >
+      {on ? (
+        <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+          <path d="M20 6 9 17 4 12" fill="none" stroke="#1c1917" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      ) : null}
+    </button>
+  );
+}
+
+export function Switch({ on, label, onToggle }: { on: boolean; label: string; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      onClick={onToggle}
+      className={`relative h-7 w-12 shrink-0 rounded-full border-2 border-[#1c1917] ${on ? "bg-[#fde047]" : "bg-white"}`}
+    >
+      <span className={`absolute top-0.5 h-5 w-5 rounded-full border-2 border-[#1c1917] bg-white ${on ? "left-5" : "left-0.5"}`} />
+    </button>
+  );
+}
+
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#1c1917]/35 p-4 sm:items-center"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div role="dialog" aria-modal="true" aria-label={title} className="os-window w-full max-w-md overflow-hidden">
+        <div className="os-titlebar flex items-center justify-between px-3 py-2">
+          <span className="font-mono-retro text-[11px] text-[#6b6862]">{title}</span>
+          <button type="button" className="font-mono-retro text-[11px] underline" onClick={onClose}>
+            close
+          </button>
+        </div>
+        <div className="bg-white p-4">{children}</div>
+      </div>
+    </div>
+  );
+}

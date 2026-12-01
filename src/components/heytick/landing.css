@@ -30,6 +30,17 @@
       font-family: var(--font-hand), 'Caveat', cursive;
     }
 
+    .heytick-root h1,
+    .heytick-root h2,
+    .heytick-root h3,
+    .heytick-root.heytick-app h1,
+    .heytick-root.heytick-app h2,
+    .heytick-root.heytick-app h3 {
+      font-family: var(--font-cal), 'Cal Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+    }
+
     .font-mono-retro {
       font-family: var(--font-mono), 'JetBrains Mono', ui-monospace, monospace;
     }
