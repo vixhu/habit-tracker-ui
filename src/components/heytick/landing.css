@@ -480,3 +480,127 @@
         transition: none !important;
       }
     }
+
+.heytick-sidebar {
+  --sidebar-pad: 14px;
+  --sidebar-gap: 6px;
+  --sidebar-row: 40px;
+  --sidebar-slot: 28px;
+  --sidebar-section: 12px;
+  gap: var(--sidebar-gap);
+  padding: var(--sidebar-pad);
+  box-sizing: border-box;
+}
+
+.sidebar-nav {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: var(--sidebar-gap);
+  margin-top: var(--sidebar-section);
+  overflow-y: auto;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding-top: var(--sidebar-section);
+}
+
+.sidebar-item {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: var(--sidebar-row);
+  padding: 0 var(--sidebar-pad);
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: #57534e;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: left;
+}
+
+.sidebar-nav .sidebar-item:hover,
+.sidebar-footer .sidebar-item:hover {
+  background: #fff4b8;
+  color: #1c1917;
+}
+
+.sidebar-item.active {
+  background: #fde047;
+  border-color: #1c1917;
+  color: #1c1917;
+}
+
+.sidebar-item:focus-visible,
+.sidebar-menu button:focus-visible {
+  outline: 2px solid #1c1917;
+  outline-offset: 2px;
+}
+
+.sidebar-item.profile {
+  border-color: #1c1917;
+  background: #fff;
+  color: #1c1917;
+  box-shadow: 4px 4px 0 #1c1917;
+}
+
+.sidebar-slot {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: var(--sidebar-slot);
+  height: var(--sidebar-slot);
+  flex: 0 0 var(--sidebar-slot);
+}
+
+.sidebar-avatar,
+.sidebar-mark {
+  border: 2px solid #1c1917;
+  background: #fde047;
+  color: #1c1917;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sidebar-avatar { border-radius: 999px; }
+.sidebar-mark { border-radius: 8px; }
+
+.sidebar-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-item .streak {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.sidebar-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  overflow: hidden;
+  margin-top: 8px;
+  padding: 4px 0;
+  border: 2px solid #1c1917;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 4px 4px 0 #1c1917;
+}
+
+.sidebar-menu.up {
+  top: auto;
+  bottom: 100%;
+  margin-top: 0;
+  margin-bottom: 8px;
+}

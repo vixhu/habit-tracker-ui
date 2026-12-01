@@ -10,27 +10,52 @@ const NAV: [ViewId, string][] = [
   ["calendar", "Calendar"],
   ["routines", "Routines"],
   ["challenges", "Challenges"],
-  ["stats", "Stats"],
+  ["stats", "Progress"],
   ["settings", "Settings"],
 ];
 
-const ROW = "box-border flex w-full items-center gap-3 rounded-xl border-2 px-[14px] text-left";
-
-function itemClass(active: boolean) {
-  return active
-    ? "border-2 border-stone-900 bg-yellow-300 font-semibold text-stone-900 shadow-[4px_4px_0_#1c1917]"
-    : "border-2 border-transparent text-stone-600 hover:bg-stone-100 hover:text-stone-900";
+function NavIcon({ id }: { id: ViewId }) {
+  const common = {
+    width: 16,
+    height: 16,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 2,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+  };
+  if (id === "habits") {
+    return <svg {...common}><path d="M5 12.5 9.2 17 19 7" /></svg>;
+  }
+  if (id === "tasks") {
+    return <svg {...common}><rect x="4" y="4" width="16" height="16" rx="2" /><path d="m8 12 2.5 2.5L16 9" /></svg>;
+  }
+  if (id === "calendar") {
+    return <svg {...common}><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 10h16" /></svg>;
+  }
+  if (id === "routines") {
+    return <svg {...common}><path d="M4 12a8 8 0 0 1 14-5" /><path d="M18 4v4h-4" /><path d="M20 12a8 8 0 0 1-14 5" /><path d="M6 20v-4h4" /></svg>;
+  }
+  if (id === "challenges") {
+    return <svg {...common}><path d="M6 21V4h9l-1.5 4L15 12H6" /></svg>;
+  }
+  if (id === "stats") {
+    return <svg {...common}><path d="M5 19V10M12 19V5M19 19v-7" /></svg>;
+  }
+  return <svg {...common}><circle cx="12" cy="12" r="3" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4" /></svg>;
 }
 
 function Logo({ onView }: { onView: (view: ViewId) => void }) {
   return (
-    <button type="button" className={`${ROW} h-10 border-transparent`} onClick={() => onView("habits")}>
-      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 border-stone-900 bg-yellow-300">
+    <button type="button" className="sidebar-item" onClick={() => onView("habits")}>
+      <span className="sidebar-slot sidebar-mark">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1c1917" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <polyline points="20 6 9 17 4 12" />
         </svg>
       </span>
-      <span className="text-lg font-extrabold tracking-tight text-stone-900">heytick</span>
+      <span className="sidebar-label font-extrabold tracking-tight text-stone-900">heytick</span>
     </button>
   );
 }
@@ -51,10 +76,9 @@ export default function Chrome({
   onLogout: () => void;
 }) {
   return (
-    <aside className="sticky top-3 z-30 ml-3 hidden h-[calc(100vh-1.5rem)] w-56 shrink-0 flex-col gap-1.5 rounded-2xl border-2 border-stone-900 bg-white p-[14px] shadow-[4px_4px_0_#1c1917] md:flex">
+    <aside className="heytick-sidebar sticky top-3 z-30 ml-3 hidden h-[calc(100vh-1.5rem)] w-56 shrink-0 flex-col rounded-2xl border-2 border-stone-900 bg-white shadow-[4px_4px_0_#1c1917] md:flex">
       <ProfileMenu name={name} streak={streak} onProfile={onProfile} onLogout={onLogout} />
-
-      <nav className="mt-2 flex min-h-0 flex-col gap-1 overflow-y-auto pr-1 pb-1" aria-label="Dashboard">
+      <nav className="sidebar-nav" aria-label="Dashboard">
         {NAV.map(([id, label]) => {
           const active = view === id;
           return (
@@ -63,15 +87,17 @@ export default function Chrome({
               type="button"
               onClick={() => onView(id)}
               aria-current={active ? "page" : undefined}
-              className={`${ROW} h-10 text-sm font-medium transition-colors ${itemClass(active)}`}
+              className={active ? "sidebar-item active" : "sidebar-item"}
             >
-              {label}
+              <span className="sidebar-slot">
+                <NavIcon id={id} />
+              </span>
+              <span className="sidebar-label">{label}</span>
             </button>
           );
         })}
       </nav>
-
-      <div className="mt-auto pr-1">
+      <div className="sidebar-footer">
         <Logo onView={onView} />
       </div>
     </aside>
@@ -117,30 +143,25 @@ export function ProfileMenu({
   }
 
   return (
-    <div ref={root} className="relative min-w-0 pr-1">
+    <div ref={root} className="relative min-w-0">
       <button
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`${name}, ${streak} day streak, account menu`}
         onClick={() => setOpen((value) => !value)}
-        className={`${ROW} h-12 border-stone-900 bg-white shadow-[4px_4px_0_#1c1917]`}
+        className="sidebar-item profile"
       >
-        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 border-stone-900 bg-yellow-300 text-xs font-bold text-stone-900">
-          {initial}
-        </span>
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-stone-900">{name}</span>
-        <span className="ml-auto flex shrink-0 items-center gap-1">
+        <span className="sidebar-slot sidebar-avatar">{initial}</span>
+        <span className="sidebar-label">{name}</span>
+        <span className="streak">
           <span className="font-mono-retro text-[12px] font-semibold tabular-nums text-stone-700">{streak}</span>
-          <Image src="/icons8-fire.gif" alt="" width={24} height={24} className="h-6 w-6" />
+          <Image src="/icons8-fire.gif" alt="" width={20} height={20} className="h-5 w-5" />
         </span>
       </button>
       {open ? (
-        <div
-          role="menu"
-          className={`absolute left-0 right-0 z-50 overflow-hidden rounded-xl border-2 border-stone-900 bg-white py-1 shadow-[4px_4px_0_#1c1917] ${drop === "up" ? "bottom-full mb-2" : "mt-2"}`}
-        >
-          <button type="button" role="menuitem" className="block w-full px-3 py-2 text-left text-sm font-medium text-stone-900 hover:bg-stone-100" onClick={() => choose(onProfile)}>
+        <div role="menu" className={drop === "up" ? "sidebar-menu up" : "sidebar-menu"}>
+          <button type="button" role="menuitem" className="block w-full px-3 py-2 text-left text-sm font-medium text-stone-900 hover:bg-[#fff4b8]" onClick={() => choose(onProfile)}>
             Account
           </button>
           <button type="button" role="menuitem" className="block w-full px-3 py-2 text-left text-sm font-medium text-stone-900 hover:bg-yellow-300" onClick={() => choose(onLogout)}>
@@ -150,6 +171,12 @@ export function ProfileMenu({
       ) : null}
     </div>
   );
+}
+
+function dockItem(active: boolean) {
+  return active
+    ? "border-2 border-stone-900 bg-yellow-300 text-stone-900"
+    : "border-2 border-transparent text-stone-600 hover:bg-[#fff4b8] hover:text-stone-900";
 }
 
 export function Dock({
@@ -173,25 +200,25 @@ export function Dock({
         <ProfileMenu name={name} streak={streak} drop="up" onProfile={onProfile} onLogout={onLogout} />
       </div>
       <nav
-        className="min-w-0 flex-1 overflow-x-auto rounded-2xl border-2 border-stone-900 bg-white/95 p-1.5 shadow-[4px_4px_0_#1c1917] backdrop-blur-md"
+        className="min-w-0 flex-1 overflow-x-auto rounded-2xl border-2 border-stone-900 bg-white p-1.5 shadow-[4px_4px_0_#1c1917]"
         aria-label="Mobile dashboard"
       >
-      <div className="flex w-max items-center gap-1">
-        {NAV.map(([id, label]) => {
-          const active = view === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => onView(id)}
-              aria-current={active ? "page" : undefined}
-              className={`whitespace-nowrap rounded-xl px-3 py-2 text-[12px] font-medium transition-colors ${itemClass(active)}`}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
+        <div className="flex w-max items-center gap-1">
+          {NAV.map(([id, label]) => {
+            const active = view === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => onView(id)}
+                aria-current={active ? "page" : undefined}
+                className={`whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900 ${dockItem(active)}`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
       </nav>
     </div>
   );

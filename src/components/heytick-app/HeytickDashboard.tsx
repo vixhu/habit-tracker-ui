@@ -132,7 +132,8 @@ export default function HeytickDashboard() {
 
   function openView(next: ViewId) {
     setView(next);
-    const hash = next === "habits" ? "/today" : `/today#${next}`;
+    const slug = next === "stats" ? "progress" : next;
+    const hash = next === "habits" ? "/today" : `/today#${slug}`;
     window.history.pushState(null, "", hash);
   }
 

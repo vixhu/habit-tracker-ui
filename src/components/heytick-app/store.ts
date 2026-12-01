@@ -221,7 +221,7 @@ export function viewFromHash(hash: string): ViewId {
   if (raw === "calendar" || raw === "weekly" || raw === "year" || raw === "pixels") return "calendar";
   if (raw === "routines") return "routines";
   if (raw === "challenges") return "challenges";
-  if (raw === "stats") return "stats";
+  if (raw === "stats" || raw === "progress") return "stats";
   if (raw === "account") return "account";
   if (raw === "settings") return "settings";
   return "habits";

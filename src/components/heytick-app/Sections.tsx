@@ -177,8 +177,8 @@ export function StatsView({
     { label: "Today", value: `${doneToday}/${data.habits.length}` },
   ];
   return (
-    <Window title="stats.txt">
-      <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Stats</h1>
+    <Window title="progress.txt">
+      <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Progress</h1>
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {figures.map((figure) => (
           <div key={figure.label} className="rounded-xl border-2 border-[#1c1917] bg-white p-3 shadow-[2px_2px_0_#1c1917]">
