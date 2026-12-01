@@ -258,7 +258,6 @@ export default function HeytickDashboard() {
         streak={streak}
         onView={openView}
         onProfile={() => openView("account")}
-        onSettings={() => openView("settings")}
         onLogout={signOut}
       />
       <main className="min-w-0 flex-1 px-3 py-4 pb-28 md:pb-6">
@@ -354,7 +353,6 @@ export default function HeytickDashboard() {
         streak={streak}
         onView={openView}
         onProfile={() => openView("account")}
-        onSettings={() => openView("settings")}
         onLogout={signOut}
       />
       <div className="pointer-events-none fixed right-3 bottom-24 z-40 md:bottom-4">
