@@ -30,7 +30,7 @@ export default function HabitMark({
   return (
     <span
       aria-hidden="true"
-      className="inline-flex shrink-0 items-center justify-center rounded-[6px] border border-border bg-black/5 text-text"
+      className="inline-flex shrink-0 items-center justify-center rounded-lg border-2 border-[#1c1917] bg-[#fde047] text-[#1c1917] shadow-[2px_2px_0_#1c1917]"
       style={{ width: size, height: size }}
     >
       <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">

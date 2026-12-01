@@ -46,7 +46,7 @@ export default function HabitRow({
   }, [ratio]);
 
   return (
-    <div className="row-in px-4 py-3.5" style={{ animationDelay: `${index * 40}ms` }}>
+    <div className="row-in rounded-[14px] border-2 border-[#1c1917] bg-white px-4 py-3.5 shadow-[3px_3px_0_#1c1917]" style={{ animationDelay: `${index * 40}ms` }}>
       <div className="flex items-center gap-3">
         {quantity ? (
           <div className="flex items-center gap-1">
@@ -55,7 +55,7 @@ export default function HabitRow({
               aria-label="Decrease"
               disabled={!interactive}
               onClick={() => onQuantity?.(Math.max(0, logged - 1))}
-              className="h-7 w-7 rounded-full border border-border text-[14px] text-text hover:border-text"
+              className="h-7 w-7 rounded-lg border-2 border-[#1c1917] bg-white text-[14px] text-[#1c1917]"
             >
               −
             </button>
@@ -65,7 +65,7 @@ export default function HabitRow({
               aria-label="Increase"
               disabled={!interactive}
               onClick={() => onQuantity?.(logged + 1)}
-              className="h-7 w-7 rounded-full border border-border text-[14px] text-text hover:border-text"
+              className="h-7 w-7 rounded-lg border-2 border-[#1c1917] bg-white text-[14px] text-[#1c1917]"
             >
               +
             </button>
@@ -79,21 +79,21 @@ export default function HabitRow({
           />
         )}
         <div className="min-w-0 flex-1">
-          <p className={`truncate text-[14px] ${done || skipped ? "text-text-muted" : "text-text"} ${done ? "line-through decoration-black/30" : ""}`}>
+          <p className={`truncate text-[15px] font-bold ${done || skipped ? "text-stone-400" : "text-[#1c1917]"} ${done ? "line-through decoration-[#1c1917]/40" : ""}`}>
             {habit.name}
           </p>
-          <p className="mt-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted">
+          <p className="mt-0.5 font-mono text-[11px] lowercase text-stone-500">
             {routineName || slotLabel(habit.time_slot)}
           </p>
           {error ? <p className="mt-1 text-[12px] text-[#a94b34]">{error}</p> : null}
         </div>
         {streak != null ? (
-          <span className="rounded-full border border-black/20 px-2.5 py-0.5 font-mono text-[11px] text-text">
+          <span className="rounded-lg border-2 border-[#1c1917] bg-[#fde047] px-2 py-0.5 font-mono text-[11px] font-bold text-[#1c1917]">
             {streak}d
           </span>
         ) : null}
         {interactive ? (
-          <div className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted">
+          <div className="flex items-center gap-2 font-mono text-[11px] lowercase text-stone-500">
             {habit.journal_prompt ? (
               <button type="button" onClick={onNote} className="text-text hover:underline">
                 Note
@@ -111,7 +111,7 @@ export default function HabitRow({
           </div>
         ) : null}
       </div>
-      <div className="mt-3 h-0.5 bg-surface-2">
+      <div className="mt-3 h-2.5 overflow-hidden rounded-full border-2 border-[#1c1917] bg-stone-100">
         <div className="progress-fill" style={{ width: `${width}%` }} />
       </div>
     </div>

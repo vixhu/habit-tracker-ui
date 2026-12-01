@@ -6,23 +6,15 @@ export default function GlassPanel({
   rows: { label: string; value: string }[];
 }) {
   return (
-    <section className="mb-10 rounded-[10px] border border-[#e7e1d8] bg-white p-5 text-[#1a1412]">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[#783525]">
-          {title}
-        </p>
-        <span className="rounded-full border border-[#e6beb3] px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-[#a94b34]">
-          Summary
-        </span>
+    <section className="mb-6 overflow-hidden rounded-[14px] border-2 border-[#1c1917] bg-white text-[#1c1917] shadow-[4px_4px_0_#1c1917]">
+      <div className="border-b-2 border-[#1c1917] bg-[#f5f4f0] px-3 py-2">
+        <p className="font-mono text-[11px] lowercase text-stone-600">{title}.txt</p>
       </div>
-      <div>
+      <div className="px-4">
         {rows.map((row) => (
-          <div
-            key={row.label}
-            className="flex items-center justify-between gap-4 border-t border-[#eedcd7] py-3 text-[14px]"
-          >
-            <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#783525]">{row.label}</span>
-            <span className="font-medium text-[#1a1412]">{row.value}</span>
+          <div key={row.label} className="flex items-center justify-between gap-4 border-b border-stone-200 py-3 text-[14px] last:border-b-0">
+            <span className="font-mono text-[11px] lowercase text-stone-500">{row.label}</span>
+            <span className="font-bold">{row.value}</span>
           </div>
         ))}
       </div>

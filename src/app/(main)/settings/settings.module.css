@@ -15,10 +15,11 @@
 }
 
 .card {
-  background: var(--color-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-card);
-  padding: 24px;
+  background: #ffffff;
+  border: 2px solid #1c1917;
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 #1c1917;
+  padding: 20px;
 }
 
 .account {
@@ -36,17 +37,19 @@
 }
 
 .avatar {
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 9999px;
-  background: #1a1412;
-  color: #ffffff;
-  font-family: var(--font-cal);
-  font-size: 24px;
-  font-weight: 400;
+  border: 2px solid #1c1917;
+  border-radius: 12px;
+  background: #fde047;
+  box-shadow: 2px 2px 0 #1c1917;
+  color: #1c1917;
+  font-family: var(--font-hand), "Caveat", cursive;
+  font-size: 28px;
+  font-weight: 700;
 }
 
 .kicker {
@@ -76,11 +79,11 @@
 
 .heading {
   margin: 0 0 6px;
-  font-family: var(--font-cal);
-  font-size: 22px;
-  font-weight: 400;
-  letter-spacing: -0.02em;
-  color: #1a1412;
+  font-family: var(--font-hand), "Caveat", cursive;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  color: #1c1917;
 }
 
 .copy {
@@ -113,10 +116,11 @@
   width: 100%;
   height: 44px;
   padding: 0 14px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
+  border: 2px solid #1c1917;
+  border-radius: 12px;
   background: #ffffff;
-  color: #1a1412;
+  box-shadow: 3px 3px 0 #1c1917;
+  color: #1c1917;
   font: inherit;
   font-size: 15px;
 }
@@ -134,20 +138,19 @@
 
 .segment button {
   min-height: 44px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 9999px;
-  background: transparent;
-  color: #1a1412;
+  border: 2px solid #1c1917;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 2px 2px 0 #1c1917;
+  color: #1c1917;
   font: inherit;
   font-size: 14px;
-  font-weight: 500;
-  transition: background-color 150ms var(--ease), color 150ms var(--ease);
+  font-weight: 700;
 }
 
 .segment button[aria-pressed="true"] {
-  border-color: #1a1412;
-  background: #1a1412;
-  color: #ffffff;
+  background: #fde047;
+  color: #1c1917;
 }
 
 .swatch {
@@ -155,37 +158,38 @@
   align-items: center;
   gap: 14px;
   padding: 14px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  background: #ffffff;
-  color: #1a1412;
+  border: 2px solid #1c1917;
+  border-radius: 12px;
+  background: #faf9f6;
+  color: #1c1917;
 }
 
 .preview {
   width: 72px;
   height: 52px;
   flex: none;
-  border-radius: 6px;
-  background: #ffffff;
-  border: 1px solid rgba(26, 20, 18, 0.14);
+  border-radius: 8px;
+  background: #faf9f6;
+  border: 2px solid #1c1917;
   position: relative;
   overflow: hidden;
 }
 
 .previewBar {
   height: 10px;
-  background: #1a1412;
-  border-bottom: 1px solid rgba(26, 20, 18, 0.14);
+  background: #f5f4f0;
+  border-bottom: 2px solid #1c1917;
 }
 
 .previewDot {
   position: absolute;
   right: 8px;
   bottom: 8px;
-  width: 10px;
-  height: 10px;
-  border-radius: 9999px;
-  background: #d86043;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 2px solid #1c1917;
+  background: #fde047;
 }
 
 .swatch strong {

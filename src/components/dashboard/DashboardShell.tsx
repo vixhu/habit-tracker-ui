@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { hand } from "@/components/tick-font";
 import { clearSession } from "@/lib/auth";
 import styles from "./DashboardShell.module.css";
 
@@ -85,7 +86,7 @@ export default function DashboardShell({
   );
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ${hand.variable}`}>
       <div className={styles.top}>
         <div className={styles.brand}>
           <Mark />

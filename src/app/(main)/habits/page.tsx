@@ -116,8 +116,8 @@ export default function HabitsPage() {
             key={item}
             type="button"
             onClick={() => setFilter(item)}
-            className={`min-h-10 rounded-full border px-4 font-mono text-[12px] uppercase tracking-[0.08em] transition-colors ${
-              filter === item ? "border-[#1a1412] bg-[#1a1412] text-white" : "border-black/25 text-text hover:bg-black/5"
+            className={`min-h-10 rounded-xl border-2 border-[#1c1917] px-4 font-mono text-[12px] lowercase shadow-[2px_2px_0_#1c1917] ${
+              filter === item ? "bg-[#fde047] text-[#1c1917]" : "bg-white text-[#1c1917]"
             }`}
           >
             {item}
@@ -136,9 +136,9 @@ export default function HabitsPage() {
       {!loading && visible.length === 0 ? (
         <EmptyState heading="No habits yet" body="A short list is enough to begin." action={<Button href="/today#new">Add your first habit</Button>} />
       ) : null}
-      <ul className="mt-2 grid grid-cols-1 border-l border-t border-border sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {visible.map((habit) => (
-          <li key={habit.id} className="relative flex min-h-[148px] flex-col gap-3 border-b border-r border-border bg-surface p-4 transition-colors hover:border-text">
+          <li key={habit.id} className="relative flex min-h-[148px] flex-col gap-3 rounded-[14px] border-2 border-[#1c1917] bg-white p-4 shadow-[3px_3px_0_#1c1917]">
             <div className="flex items-start justify-between gap-2">
               <HabitMark name={habit.icon} color={habit.color} />
               <button type="button" className="text-[12px] text-text-muted" onClick={() => setMenuId(menuId === habit.id ? null : habit.id)}>
@@ -153,20 +153,20 @@ export default function HabitsPage() {
             </a>
             <span className="mt-auto text-[12px] text-text-muted">{habit.is_archived ? "archived" : habit.frequency_type}</span>
             {menuId === habit.id ? (
-              <div className="absolute right-3 top-10 z-10 w-36 overflow-hidden rounded-[10px] border border-white/20 bg-[#141414] text-white">
-                <a href={`/today#edit-${habit.id}`} className="block px-3 py-2 text-[14px] hover:bg-white/10">
+              <div className="absolute right-3 top-12 z-10 w-36 overflow-hidden rounded-xl border-2 border-[#1c1917] bg-white text-[#1c1917] shadow-[4px_4px_0_#1c1917]">
+                <a href={`/today#edit-${habit.id}`} className="block px-3 py-2 text-[14px] hover:bg-[#fde047]">
                   Edit
                 </a>
                 {habit.is_archived ? (
-                  <button type="button" className="block w-full px-3 py-2 text-left text-[14px] hover:bg-white/10" onClick={() => void restore(habit)}>
+                  <button type="button" className="block w-full px-3 py-2 text-left text-[14px] hover:bg-[#fde047]" onClick={() => void restore(habit)}>
                     Restore
                   </button>
                 ) : (
-                  <button type="button" className="block w-full px-3 py-2 text-left text-[14px] hover:bg-white/10" onClick={() => void archive(habit)}>
+                  <button type="button" className="block w-full px-3 py-2 text-left text-[14px] hover:bg-[#fde047]" onClick={() => void archive(habit)}>
                     Archive
                   </button>
                 )}
-                <button type="button" className="block w-full px-3 py-2 text-left text-[14px] text-[#df9e8d] hover:bg-white/10" onClick={() => { setMenuId(null); setPendingDelete(habit); }}>
+                <button type="button" className="block w-full px-3 py-2 text-left text-[14px] hover:bg-[#fecaca]" onClick={() => { setMenuId(null); setPendingDelete(habit); }}>
                   Delete
                 </button>
               </div>

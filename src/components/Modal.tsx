@@ -25,7 +25,7 @@ export default function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-[#210e0a]/60 p-4 backdrop-blur-xs sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#1c1917]/35 p-4 sm:items-center"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -35,19 +35,19 @@ export default function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        className="w-full max-w-[420px] rounded-[10px] border border-border bg-white p-6 text-text"
+        className="w-full max-w-[420px] rounded-[14px] border-2 border-[#1c1917] bg-white p-6 text-[#1c1917] shadow-[6px_6px_0_#1c1917]"
       >
         <div className="mb-4 flex items-start justify-between gap-3">
-          <h2 id="modal-title" className="font-cal text-[22px] font-normal tracking-[-0.02em]">
+          <h2 id="modal-title" className="font-hand text-[34px] leading-none">
             {title}
           </h2>
           <button
             ref={closeRef}
             type="button"
             onClick={onClose}
-            className="min-h-11 px-2 font-mono text-[11px] uppercase tracking-[0.1em] text-text-muted hover:text-text"
+            className="rounded-xl border-2 border-[#1c1917] bg-white px-3 py-1 font-mono text-[11px]"
           >
-            Close
+            close
           </button>
         </div>
         {children}

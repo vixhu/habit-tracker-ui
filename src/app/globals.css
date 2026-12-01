@@ -151,9 +151,13 @@ button {
   animation: row-in 320ms var(--ease) both;
 }
 
+.font-hand {
+  font-family: var(--font-hand), "Caveat", cursive;
+}
+
 .progress-fill {
-  height: 2px;
-  background: #1a1412;
+  height: 100%;
+  background: #fde047;
   transition: width var(--duration-bar) var(--ease);
 }
 

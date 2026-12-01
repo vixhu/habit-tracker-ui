@@ -153,15 +153,15 @@ export default function SettingsPage() {
 
         <section className={styles.card}>
           <h2 className={styles.heading}>Appearance</h2>
-          <p className={styles.copy}>White canvas, ink type, terracotta only on streaks and done days.</p>
+          <p className={styles.copy}>Cream paper, ink borders, and a yellow check when you show up.</p>
           <div className={styles.swatch}>
             <div className={styles.preview} aria-hidden="true">
               <div className={styles.previewBar} />
               <span className={styles.previewDot} />
             </div>
             <div>
-              <strong>Cal Sans White</strong>
-              <span>#FFFFFF · #1A1412 · #D86043</span>
+              <strong>heytick</strong>
+              <span>#FAF9F6 · #1C1917 · #FDE047</span>
             </div>
           </div>
         </section>

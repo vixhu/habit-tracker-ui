@@ -285,8 +285,8 @@ export default function TodayPage() {
         <PageHeader badge="Today" title={`${hello}, ${who}.`} description={`${totals?.done ?? 0} of ${due}`} />
         <ErrorNote>{error}</ErrorNote>
         {!loading && atRisk.length > 0 ? (
-          <div className="mt-4 rounded-[10px] border border-border bg-surface px-4 py-3.5">
-            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-text-muted">At risk</p>
+          <div className="rounded-[14px] border-2 border-[#1c1917] bg-[#fff7c2] px-4 py-3.5 shadow-[3px_3px_0_#1c1917]">
+            <p className="font-mono text-[11px] lowercase text-stone-600">at risk</p>
             <ul className="mt-2 space-y-1">
               {atRisk.slice(0, 4).map((item) => (
                 <li key={item.habit_id} className="text-[14px] text-text">
@@ -300,7 +300,7 @@ export default function TodayPage() {
         {loading ? (
           <div className="mt-6 grid gap-3">
             {Array.from({ length: 4 }, (_, index) => (
-              <div key={index} className="h-11 rounded-[10px] bg-surface-2" />
+              <div key={index} className="h-16 rounded-[14px] border-2 border-[#1c1917] bg-white shadow-[3px_3px_0_#1c1917]" />
             ))}
           </div>
         ) : null}
@@ -311,7 +311,7 @@ export default function TodayPage() {
               body="A short list is enough to begin."
               action={<Button href="/today#new">Add your first habit</Button>}
             />
-            <div className="mt-4 grid grid-cols-1 border-l border-t border-border sm:grid-cols-2">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
               {[
                 ["water", "Drink water", "8 glasses, daily"],
                 ["read", "Read", "20 pages, evening"],
@@ -321,7 +321,7 @@ export default function TodayPage() {
                   key={key}
                   type="button"
                   onClick={() => void createTemplate(key as keyof typeof TEMPLATES)}
-                  className="min-h-[120px] border-b border-r border-border bg-surface px-4 py-4 text-left"
+                  className="min-h-[120px] rounded-[14px] border-2 border-[#1c1917] bg-white px-4 py-4 text-left shadow-[3px_3px_0_#1c1917] hover:-translate-x-px hover:-translate-y-px hover:shadow-[4px_4px_0_#1c1917]"
                 >
                   <span className="block text-[14px] text-text">{title}</span>
                   <span className="mt-1 block text-[12px] text-text-muted">{detail}</span>
@@ -338,9 +338,9 @@ export default function TodayPage() {
         {!loading && listed.length > 0 ? (
           <section className="mt-2">
             <SectionLabel>Today</SectionLabel>
-            <div className="border-l border-t border-border">
+            <div className="grid gap-3">
               {listed.map((habit, index) => (
-                <div key={habit.id} className="border-b border-r border-border bg-surface transition-colors hover:border-text">
+                <div key={habit.id}>
                   <HabitRow
                     habit={habit}
                     index={index}

@@ -91,8 +91,8 @@ export default function InsightsPage() {
               const height = day.due > 0 ? Math.max((day.done / day.due) * 100, day.done > 0 ? 8 : 0) : day.rate * 100;
               return (
                 <div key={day.date} className="flex h-full min-w-0 flex-1 flex-col justify-end">
-                  <div className="rounded-t-[4px] bg-black/8" style={{ height: "100%" }}>
-                    <div className="w-full rounded-t-[4px] bg-accent" style={{ height: `${height}%`, marginTop: `${100 - height}%` }} />
+                  <div className="rounded-t-md border-2 border-b-0 border-[#1c1917] bg-white" style={{ height: "100%" }}>
+                    <div className="w-full rounded-t-[4px] bg-[#fde047]" style={{ height: `${height}%`, marginTop: `${100 - height}%` }} />
                   </div>
                   <span className="mt-1 h-4 truncate font-mono text-[12px] text-text-muted">
                     {index % 2 === 0 ? formatShortDate(day.date) : ""}
@@ -103,15 +103,15 @@ export default function InsightsPage() {
           </div>
           <section className="mt-8">
             <SectionLabel>Habits</SectionLabel>
-            <div className="grid grid-cols-1 border-l border-t border-border sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {summary.habits.map((habit) => (
-                <a key={habit.id} href={`/today#edit-${habit.id}`} className="flex min-h-[140px] flex-col gap-3 border-b border-r border-border bg-surface p-4">
+                <a key={habit.id} href={`/today#edit-${habit.id}`} className="flex min-h-[140px] flex-col gap-3 rounded-[14px] border-2 border-[#1c1917] bg-white p-4 shadow-[3px_3px_0_#1c1917]">
                   <HabitMark name={null} color={null} />
                   <span>
                     <span className="block truncate text-[14px] text-text">{habit.name}</span>
                     <span className="mt-1 block text-[12px] text-text-muted">{formatRate(habit.rate)}</span>
                   </span>
-                  <span className="mt-auto text-[12px] text-accent">{habit.streak} day streak</span>
+                  <span className="mt-auto font-mono text-[12px] text-stone-600">{habit.streak} day streak</span>
                 </a>
               ))}
             </div>
@@ -119,9 +119,9 @@ export default function InsightsPage() {
           {summary.recent.length > 0 ? (
             <section className="mt-8">
               <SectionLabel>Recent activity</SectionLabel>
-              <ul className="border-l border-t border-border">
+              <ul className="grid gap-2">
                 {summary.recent.map((item, index) => (
-                  <li key={`${item.at}-${index}`} className="border-b border-r border-border bg-surface px-4 py-3 text-[14px]">
+                  <li key={`${item.at}-${index}`} className="rounded-xl border-2 border-[#1c1917] bg-white px-4 py-3 text-[14px] shadow-[2px_2px_0_#1c1917]">
                     <span className="text-text">{item.title}</span>
                     <span className="text-text-muted"> · {item.type} · {formatShortDate(item.date)}</span>
                   </li>

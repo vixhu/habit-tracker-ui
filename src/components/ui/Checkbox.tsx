@@ -17,19 +17,14 @@ export default function Checkbox({
       aria-label={label}
       disabled={disabled}
       onClick={onChange}
-      className="flex h-7 w-7 shrink-0 items-center justify-center"
+      className="flex h-8 w-8 shrink-0 items-center justify-center"
     >
-      <span className="relative block h-[18px] w-[18px] rounded-[4px] border border-black/40 bg-transparent">
-        <span
-          className="absolute inset-0 rounded-[3px] bg-[#1a1412]"
-          style={{
-            transform: checked ? "scale(1)" : "scale(0)",
-            transition: "transform var(--duration-check) var(--ease)",
-          }}
-        />
+      <span
+        className={`grid h-7 w-7 place-items-center rounded-lg border-2 border-[#1c1917] shadow-[2px_2px_0_#1c1917] ${checked ? "bg-[#fde047]" : "bg-white"}`}
+      >
         {checked ? (
-          <svg viewBox="0 0 20 20" className="relative h-full w-full text-white" aria-hidden="true">
-            <path d="M5 10.5 8.2 14 15 6" fill="none" stroke="currentColor" strokeWidth="2.2" />
+          <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+            <path d="M20 6 9 17 4 12" fill="none" stroke="#1c1917" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         ) : null}
       </span>
