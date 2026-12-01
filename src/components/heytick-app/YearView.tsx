@@ -5,7 +5,7 @@ import { habitLabel } from "./labels";
 import { type DashData, mondayOf, pixelValue } from "./store";
 import { Window } from "./ui";
 
-const LEVELS = ["bg-white", "bg-[#fef9c3]", "bg-[#fde047]", "bg-[#86efac]"];
+const LEVELS = ["bg-stone-100", "bg-emerald-200", "bg-emerald-400", "bg-emerald-600"];
 
 export default function YearView({
   data,
@@ -57,19 +57,19 @@ export default function YearView({
               title={day}
               aria-label={`${day} intensity ${level}`}
               onClick={() => onCycle(day)}
-              className={`h-4 w-4 rounded-[4px] border border-[#1c1917] ${LEVELS[level]}`}
+              className={`h-4 w-4 rounded-[4px] border ${level === 0 ? "border-stone-300" : level === 3 ? "border-stone-900" : level === 1 ? "border-emerald-400" : "border-emerald-600"} ${LEVELS[level]}`}
             />
           );
         })}
       </div>
       <p className="font-mono-retro mt-4 flex items-center gap-3 text-[11px] text-[#6b6862]">
-        <span className="h-3 w-3 rounded-[3px] border border-[#1c1917] bg-white" />
+        <span className="h-3 w-3 rounded-[3px] border border-stone-300 bg-stone-100" />
         None
-        <span className="h-3 w-3 rounded-[3px] border border-[#1c1917] bg-[#fef9c3]" />
+        <span className="h-3 w-3 rounded-[3px] border border-emerald-400 bg-emerald-200" />
         Some
-        <span className="h-3 w-3 rounded-[3px] border border-[#1c1917] bg-[#fde047]" />
+        <span className="h-3 w-3 rounded-[3px] border border-emerald-600 bg-emerald-400" />
         Most
-        <span className="h-3 w-3 rounded-[3px] border border-[#1c1917] bg-[#86efac]" />
+        <span className="h-3 w-3 rounded-[3px] border border-stone-900 bg-emerald-600" />
         All
       </p>
     </Window>

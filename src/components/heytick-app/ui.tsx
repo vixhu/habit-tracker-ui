@@ -6,10 +6,10 @@ export function Window({ title, children, className = "" }: { title: string; chi
   return (
     <section className={`os-window overflow-hidden ${className}`}>
       <div className="os-titlebar flex items-center gap-2 px-3 py-2">
-        <span className="h-2.5 w-2.5 rounded-full border border-[#1c1917] bg-[#ef4444]" />
-        <span className="h-2.5 w-2.5 rounded-full border border-[#1c1917] bg-[#fde047]" />
-        <span className="h-2.5 w-2.5 rounded-full border border-[#1c1917] bg-[#16a34a]" />
-        <span className="font-mono-retro ml-1 truncate text-[11px] text-[#6b6862]">{title}</span>
+        <span className="h-3 w-3 rounded-full border border-stone-900 bg-red-400" />
+        <span className="h-3 w-3 rounded-full border border-stone-900 bg-yellow-300" />
+        <span className="h-3 w-3 rounded-full border border-stone-900 bg-emerald-400" />
+        <span className="font-mono-retro ml-1 truncate text-xs font-semibold text-stone-700">{title}</span>
       </div>
       <div className="p-4 sm:p-5">{children}</div>
     </section>
@@ -43,7 +43,7 @@ export function Switch({ on, label, onToggle }: { on: boolean; label: string; on
       aria-checked={on}
       aria-label={label}
       onClick={onToggle}
-      className={`relative h-7 w-12 shrink-0 rounded-full border-2 border-[#1c1917] ${on ? "bg-[#fde047]" : "bg-white"}`}
+      className={`relative h-7 w-12 shrink-0 rounded-full border-2 border-stone-900 ${on ? "bg-emerald-500" : "bg-stone-300"}`}
     >
       <span className={`absolute top-0.5 h-5 w-5 rounded-full border-2 border-[#1c1917] bg-white ${on ? "left-5" : "left-0.5"}`} />
     </button>

@@ -252,7 +252,15 @@ export default function HeytickDashboard() {
 
   return (
     <div className="heytick-root heytick-app md:flex">
-      <Chrome view={view} streak={streak} onView={openView} />
+      <Chrome
+        view={view}
+        name={name}
+        streak={streak}
+        onView={openView}
+        onProfile={() => openView("account")}
+        onSettings={() => openView("settings")}
+        onLogout={signOut}
+      />
       <main className="min-w-0 flex-1 px-3 py-4 pb-28 md:pb-6">
         {view === "habits" ? (
           <TodayView
@@ -340,7 +348,15 @@ export default function HeytickDashboard() {
           />
         ) : null}
       </main>
-      <Dock view={view} onView={openView} />
+      <Dock
+        view={view}
+        name={name}
+        streak={streak}
+        onView={openView}
+        onProfile={() => openView("account")}
+        onSettings={() => openView("settings")}
+        onLogout={signOut}
+      />
       <div className="pointer-events-none fixed right-3 bottom-24 z-40 md:bottom-4">
         {toasts.map((toast) => (
           <div key={toast.id} className="toast-enter pointer-events-auto rounded-2xl border-2 border-[#1c1917] bg-white px-3 py-2 text-[13px] font-bold shadow-[4px_4px_0_#1c1917]">

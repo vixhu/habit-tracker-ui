@@ -279,7 +279,7 @@ export default function TodayView({
           {dayDone} / {dayTotal}
         </p>
         <div className="mt-3 h-3 overflow-hidden rounded-full border-2 border-[#1c1917] bg-white">
-          <div className="h-full bg-[#fde047] transition-[width] duration-150" style={{ width: `${ratio * 100}%` }} />
+          <div className="h-full bg-emerald-400 transition-[width] duration-150" style={{ width: `${ratio * 100}%` }} />
         </div>
         <p className="font-semibold tracking-tight mt-3 text-3xl leading-[1.15]">{line}</p>
 

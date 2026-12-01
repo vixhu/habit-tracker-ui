@@ -6,6 +6,7 @@ import { addDays } from "@/lib/dates";
 import { habitLabel, stackLabel } from "./labels";
 import { type DashData, type Task, isChecked, mondayOf } from "./store";
 import { Check, Window } from "./ui";
+import MonthCalendar from "./MonthCalendar";
 import WeekView from "./WeekView";
 import YearView from "./YearView";
 
@@ -20,6 +21,7 @@ export function CalendarView(props: {
 }) {
   return (
     <div className="grid gap-4">
+      <MonthCalendar data={props.data} today={props.today} onCheck={props.onCheck} />
       <WeekView data={props.data} today={props.today} week={props.week} onCheck={props.onCheck} />
       <YearView data={props.data} today={props.today} habitId={props.habitId} onHabit={props.onHabit} onCycle={props.onCycle} />
     </div>
@@ -194,7 +196,7 @@ export function StatsView({
               <span className="font-mono-retro text-[11px] text-[#6b6862]">{row.count}/7</span>
             </div>
             <div className="mt-1 h-3 overflow-hidden rounded-full border-2 border-[#1c1917] bg-white">
-              <div className="h-full bg-[#fde047]" style={{ width: `${(row.count / 7) * 100}%` }} />
+              <div className="h-full bg-emerald-400" style={{ width: `${(row.count / 7) * 100}%` }} />
             </div>
           </li>
         ))}
