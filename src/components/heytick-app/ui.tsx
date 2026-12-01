@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 export function Window({ title, children, className = "" }: { title?: string; children: ReactNode; className?: string }) {
   return (
@@ -50,7 +50,19 @@ export function Switch({ on, label, onToggle }: { on: boolean; label: string; on
   );
 }
 
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({
+  title,
+  onClose,
+  children,
+  panelRef,
+  wide = false,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  panelRef?: Ref<HTMLDivElement>;
+  wide?: boolean;
+}) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-[#1c1917]/35 p-4 sm:items-center"
@@ -58,7 +70,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div role="dialog" aria-modal="true" aria-label={title} className="os-window w-full max-w-md overflow-hidden">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label={title} className={`os-window w-full overflow-hidden ${wide ? "max-w-xl" : "max-w-md"}`}>
         <div className="os-titlebar flex items-center justify-between px-3 py-2">
           <span className="font-mono-retro text-[11px] text-[#6b6862]">{title}</span>
           <button type="button" className="font-mono-retro text-[11px] underline" onClick={onClose}>

@@ -12,7 +12,7 @@ export type Task = {
   done: boolean;
   due: string | null;
   time: string | null;
-  priority: TaskPriority;
+  priority: TaskPriority | null;
   tag: string | null;
   habitId: string | null;
   focus: boolean;
@@ -135,7 +135,7 @@ const CLOCK = /^\d{2}:\d{2}(?::\d{2})?$/;
 
 export function normalizeTask(raw: Partial<Task> | null | undefined, index: number): Task | null {
   if (!raw || typeof raw.id !== "string" || typeof raw.name !== "string" || !raw.name.trim()) return null;
-  const priority: TaskPriority = raw.priority === 1 || raw.priority === 2 ? raw.priority : 0;
+  const priority: TaskPriority | null = raw.priority === 0 || raw.priority === 1 || raw.priority === 2 ? raw.priority : null;
   return {
     id: raw.id,
     name: raw.name.trim(),
