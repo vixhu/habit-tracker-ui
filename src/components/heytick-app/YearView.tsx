@@ -6,6 +6,7 @@ import { type DashData, mondayOf, pixelValue } from "./store";
 import { Window } from "./ui";
 
 const LEVELS = ["bg-stone-100", "bg-emerald-200", "bg-emerald-400", "bg-emerald-600"];
+const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export default function YearView({
   data,
@@ -24,19 +25,19 @@ export default function YearView({
   const stats = yearStats(data, start, habitId);
 
   return (
-    <Window className="max-w-3xl">
+    <Window>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Year</h1>
-          <p className="font-mono-retro mt-2 text-[12px] text-[#6b6862]">
-            84 days · {stats.active} active · longest run {stats.longest}
+          <h2 className="text-2xl font-normal tracking-tight text-[#1c1917] sm:text-3xl">Last 12 weeks</h2>
+          <p className="font-mono-retro mt-1 text-[12px] text-[#6b6862]">
+            84 days · {stats.active} active · longest run {stats.longest}d
           </p>
         </div>
         <select
           aria-label="Filter habits"
           value={habitId}
           onChange={(event) => onHabit(event.target.value)}
-          className="btn-retro rounded-xl bg-white px-2 py-1.5 text-[13px] font-bold"
+          className="btn-retro rounded-xl bg-white px-3 py-1.5 text-[13px] font-bold"
         >
           <option value="all">All habits</option>
           {data.habits.map((habit) => (
@@ -46,32 +47,57 @@ export default function YearView({
           ))}
         </select>
       </div>
-      <div className="mt-8 grid w-fit grid-cols-7 gap-[3px]">
-        {Array.from({ length: 84 }, (_, index) => {
-          const day = addDays(start, index);
-          const level = pixelValue(data, day, habitId);
-          return (
-            <button
-              key={day}
-              type="button"
-              title={day}
-              aria-label={`${day} intensity ${level}`}
-              onClick={() => onCycle(day)}
-              className={`h-4 w-4 rounded-[4px] border ${level === 0 ? "border-stone-300" : level === 3 ? "border-stone-900" : level === 1 ? "border-emerald-400" : "border-emerald-600"} ${LEVELS[level]}`}
-            />
-          );
-        })}
+
+      <div className="mt-6 overflow-x-auto pb-1">
+        <div className="flex items-start gap-2.5">
+          <div className="grid grid-rows-7 gap-1.5 pt-0.5 font-mono-retro text-[10px] text-[#6b6862]">
+            {DAY_LABELS.map((label, index) => (
+              <span key={label} className="flex h-5 items-center">
+                {index % 2 === 0 ? label : ""}
+              </span>
+            ))}
+          </div>
+          <div className="grid grid-flow-col grid-rows-7 gap-1.5">
+            {Array.from({ length: 84 }, (_, index) => {
+              const day = addDays(start, index);
+              const level = pixelValue(data, day, habitId);
+              const isToday = day === today;
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  title={`${day} · level ${level}`}
+                  aria-label={`${day} intensity ${level}`}
+                  onClick={() => onCycle(day)}
+                  className={`h-5 w-5 rounded-[5px] border transition-transform hover:scale-110 ${
+                    isToday ? "ring-2 ring-[#1c1917] ring-offset-1" : ""
+                  } ${
+                    level === 0
+                      ? "border-stone-300"
+                      : level === 3
+                        ? "border-stone-900"
+                        : level === 1
+                          ? "border-emerald-400"
+                          : "border-emerald-600"
+                  } ${LEVELS[level]}`}
+                />
+              );
+            })}
+          </div>
+        </div>
       </div>
-      <p className="font-mono-retro mt-4 flex items-center gap-3 text-[11px] text-[#6b6862]">
-        <span className="h-3 w-3 rounded-[3px] border border-stone-300 bg-stone-100" />
-        None
-        <span className="h-3 w-3 rounded-[3px] border border-emerald-400 bg-emerald-200" />
-        Some
-        <span className="h-3 w-3 rounded-[3px] border border-emerald-600 bg-emerald-400" />
-        Most
-        <span className="h-3 w-3 rounded-[3px] border border-stone-900 bg-emerald-600" />
-        All
-      </p>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-stone-200 pt-3 font-mono-retro text-[11px] text-[#6b6862]">
+        <span>Click any square to cycle activity</span>
+        <div className="flex items-center gap-2">
+          <span>Less</span>
+          <span className="h-3.5 w-3.5 rounded-[3px] border border-stone-300 bg-stone-100" />
+          <span className="h-3.5 w-3.5 rounded-[3px] border border-emerald-400 bg-emerald-200" />
+          <span className="h-3.5 w-3.5 rounded-[3px] border border-emerald-600 bg-emerald-400" />
+          <span className="h-3.5 w-3.5 rounded-[3px] border border-stone-900 bg-emerald-600" />
+          <span>More</span>
+        </div>
+      </div>
     </Window>
   );
 }
