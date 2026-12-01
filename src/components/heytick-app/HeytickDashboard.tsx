@@ -309,7 +309,6 @@ export default function HeytickDashboard() {
         {view === "tasks" ? (
           <TasksView
             tasks={data.tasks}
-            habits={data.habits}
             today={today}
             onChange={(tasks) => setData((current) => (current ? { ...current, tasks } : current))}
             onUndo={(restore) => pushToast("Task deleted.", restore)}

@@ -2,8 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { addDays, formatShortDate } from "@/lib/dates";
-import { habitLabel } from "./labels";
-import { type Habit, type Task, type TaskPriority } from "./store";
+import { type Task, type TaskPriority } from "./store";
 import { Check, Sheet, Window } from "./ui";
 
 const PRIORITY_CHOICES: { label: string; value: TaskPriority }[] = [
@@ -46,16 +45,21 @@ function byOrder(a: Task, b: Task) {
   return a.order - b.order || a.createdAt - b.createdAt;
 }
 
+function pinnedFirst(compare: (a: Task, b: Task) => number) {
+  return (a: Task, b: Task) => {
+    if (a.focus !== b.focus) return a.focus ? -1 : 1;
+    return compare(a, b);
+  };
+}
+
 export function TasksView({
   tasks,
-  habits,
   today,
   onChange,
   onUndo,
   onLimit,
 }: {
   tasks: Task[];
-  habits: Habit[];
   today: string;
   onChange: (tasks: Task[]) => void;
   onUndo: (restore: () => void) => void;
@@ -77,14 +81,14 @@ export function TasksView({
   const groups = useMemo(() => {
     const next: Record<Bucket, Task[]> = { overdue: [], today: [], upcoming: [], none: [] };
     for (const task of openAll) next[bucket(task, today)].push(task);
-    next.overdue.sort((a, b) => (a.due || "").localeCompare(b.due || "") || byOrder(a, b));
-    next.today.sort(byOrder);
-    next.upcoming.sort((a, b) => (a.due || "").localeCompare(b.due || "") || byOrder(a, b));
-    next.none.sort(byOrder);
+    next.overdue.sort(pinnedFirst((a, b) => (a.due || "").localeCompare(b.due || "") || byOrder(a, b)));
+    next.today.sort(pinnedFirst(byOrder));
+    next.upcoming.sort(pinnedFirst((a, b) => (a.due || "").localeCompare(b.due || "") || byOrder(a, b)));
+    next.none.sort(pinnedFirst(byOrder));
     return next;
   }, [openAll, today]);
   const visible = useMemo(() => [...groups.overdue, ...groups.today, ...groups.upcoming, ...groups.none], [groups]);
-  const done = useMemo(() => tasks.filter((task) => task.done).sort(byOrder), [tasks]);
+  const done = useMemo(() => tasks.filter((task) => task.done).sort(pinnedFirst(byOrder)), [tasks]);
 
   const patch = (id: string, next: Partial<Task>) => {
     onChange(tasks.map((task) => (task.id === id ? { ...task, ...next } : task)));
@@ -142,7 +146,9 @@ export function TasksView({
       onLimit();
       return;
     }
-    patch(task.id, { focus: true });
+    const section = task.done ? done : groups[bucket(task, today)];
+    const top = section.reduce((min, item) => Math.min(min, item.order), task.order);
+    patch(task.id, { focus: true, order: top - 1 });
   };
 
   const applyVisibleOrder = (nextVisible: Task[]) => {
@@ -240,7 +246,7 @@ export function TasksView({
   return (
     <Window>
       <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Tasks</h1>
-      <div className="mt-2 flex items-center gap-2">
+      <div className="mt-4 flex items-center gap-2">
         <p className="font-mono-retro text-[12px] text-[#6b6862]">{openAll.length} open</p>
         <button
           type="button"
@@ -250,19 +256,19 @@ export function TasksView({
         >
           ?
         </button>
+        <button
+          ref={addButtonRef}
+          type="button"
+          onClick={() => setAdding(true)}
+          style={{ fontSize: 14, fontWeight: 600 }}
+          className="btn-retro ml-auto inline-flex h-10 items-center gap-2 rounded-xl bg-[#22c55e] px-3.5"
+        >
+          <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+          </svg>
+          Add task
+        </button>
       </div>
-      <button
-        ref={addButtonRef}
-        type="button"
-        onClick={() => setAdding(true)}
-        style={{ fontSize: 14, fontWeight: 600 }}
-        className="btn-retro mt-4 inline-flex h-10 items-center gap-2 rounded-xl bg-[#22c55e] px-3.5"
-      >
-        <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
-          <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-        </svg>
-        Add task
-      </button>
       {visible.length === 0 ? <p className="mt-4 text-[15px] text-[#6b6862]">Nothing open. Nice.</p> : null}
       {([
         ["Overdue", groups.overdue],
@@ -281,7 +287,6 @@ export function TasksView({
                 <TaskRow
                   key={task.id}
                   task={task}
-                  habits={habits}
                   today={today}
                   active={activeId === task.id}
                   editing={editingId === task.id}
@@ -289,9 +294,8 @@ export function TasksView({
                   focusTick={titleFocusTick}
                   onActivate={() => setActiveId(task.id)}
                   onEdit={() => {
-                    const closing = editingId === task.id;
                     setActiveId(task.id);
-                    setEditingId(closing ? null : task.id);
+                    setEditingId(task.id);
                     setTitleFocusId(null);
                   }}
                   onEditDone={() => {
@@ -340,7 +344,6 @@ export function TasksView({
             <TaskRow
               key={task.id}
               task={task}
-              habits={habits}
               today={today}
               active={activeId === task.id}
               editing={editingId === task.id}
@@ -348,9 +351,8 @@ export function TasksView({
             focusTick={titleFocusTick}
               onActivate={() => setActiveId(task.id)}
               onEdit={() => {
-                const closing = editingId === task.id;
                 setActiveId(task.id);
-                setEditingId(closing ? null : task.id);
+                setEditingId(task.id);
                 setTitleFocusId(null);
               }}
               onEditDone={() => {
@@ -364,6 +366,7 @@ export function TasksView({
           ))}
         </ul>
       ) : null}
+      <div className="h-12" aria-hidden="true" />
       {help ? (
         <Sheet title="shortcuts.txt" onClose={() => setHelp(false)}>
           <ul className="grid gap-2 text-[14px]">
@@ -402,6 +405,18 @@ function choiceClass(on: boolean) {
 function formatChipDate(iso: string) {
   const [, month, day] = iso.split("-").map(Number);
   return `${day} ${CHIP_MONTHS[month - 1] ?? ""}`;
+}
+
+function openNativePicker(input: HTMLInputElement | null) {
+  try {
+    input?.showPicker();
+  } catch {
+    input?.focus();
+  }
+}
+
+function blurPicker(input: HTMLInputElement) {
+  window.setTimeout(() => input.blur(), 0);
 }
 
 function clockFromMatch(hourText: string, minuteText: string | undefined, suffix?: string) {
@@ -800,9 +815,181 @@ function PinIcon({ filled }: { filled: boolean }) {
   );
 }
 
+function TaskEditor({
+  task,
+  today,
+  draggable,
+  onSave,
+}: {
+  task: Task;
+  today: string;
+  draggable: boolean;
+  onSave: (next: Pick<Task, "due" | "time" | "priority" | "tag">) => void;
+}) {
+  const dateRef = useRef<HTMLInputElement>(null);
+  const timeRef = useRef<HTMLInputElement>(null);
+  const [due, setDue] = useState(task.due);
+  const [time, setTime] = useState(task.time);
+  const [priority, setPriority] = useState(task.priority);
+  const [tag, setTag] = useState(task.tag);
+  const tomorrow = addDays(today, 1);
+  const preset = due === today ? "today" : due === tomorrow ? "tomorrow" : null;
+  const custom = Boolean(due && !preset);
+  const tags = tag && !EXAMPLE_TAGS.includes(tag as (typeof EXAMPLE_TAGS)[number]) ? [...EXAMPLE_TAGS, tag] : EXAMPLE_TAGS;
+
+  return (
+    <div
+      className={`mt-4 grid grid-cols-1 gap-y-3 sm:grid-cols-[84px_minmax(0,1fr)] sm:items-center sm:gap-x-3 sm:gap-y-3.5 ${draggable ? "sm:pl-[3.75rem]" : "sm:pl-9"}`}
+      onClick={(event) => event.stopPropagation()}
+    >
+      <span className="self-start pt-2 text-[13px] leading-5 text-[#666]">Due</span>
+      <div className="flex flex-wrap items-center gap-2 self-start">
+        <button
+          type="button"
+          aria-pressed={preset === "today"}
+          onClick={() => {
+            if (preset === "today") {
+              setDue(null);
+              setTime(null);
+              return;
+            }
+            setDue(today);
+          }}
+          style={{ fontSize: 13, fontWeight: 500 }}
+          className={choiceClass(preset === "today")}
+        >
+          Today
+        </button>
+        <button
+          type="button"
+          aria-pressed={preset === "tomorrow"}
+          onClick={() => {
+            if (preset === "tomorrow") {
+              setDue(null);
+              setTime(null);
+              return;
+            }
+            setDue(tomorrow);
+          }}
+          style={{ fontSize: 13, fontWeight: 500 }}
+          className={choiceClass(preset === "tomorrow")}
+        >
+          Tomorrow
+        </button>
+        <span className="relative">
+          <button type="button" aria-pressed={custom} onClick={() => openNativePicker(dateRef.current)} style={{ fontSize: 13, fontWeight: 500 }} className={choiceClass(custom)}>
+            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true">
+              <rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
+              <path d="M8 3v4M16 3v4M4 10h16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+            {custom && due ? formatChipDate(due) : "Pick date"}
+          </button>
+          <input
+            ref={dateRef}
+            type="date"
+            value={custom ? due ?? "" : ""}
+            aria-label={`Due date for ${task.name}`}
+            tabIndex={-1}
+            onInput={(event) => {
+              if (/^\d{4}-\d{2}-\d{2}$/.test(event.currentTarget.value)) blurPicker(event.currentTarget);
+            }}
+            onChange={(event) => {
+              const next = event.target.value || null;
+              setDue(next);
+              if (!next) setTime(null);
+              blurPicker(event.currentTarget);
+            }}
+            className="pointer-events-none absolute inset-0 opacity-0"
+          />
+        </span>
+        {due ? (
+          <span className="relative">
+            <button type="button" onClick={() => openNativePicker(timeRef.current)} style={{ fontSize: 13, fontWeight: 500 }} className="inline-flex h-8 items-center rounded-full border-2 border-[#1c1917] bg-white px-3">
+              {time ? formatClock(time) : "Add time"}
+            </button>
+            <input
+              ref={timeRef}
+              type="time"
+              value={time ?? ""}
+              aria-label={`Time for ${task.name}`}
+              tabIndex={-1}
+              onInput={(event) => {
+                if (/^\d{2}:\d{2}$/.test(event.currentTarget.value)) blurPicker(event.currentTarget);
+              }}
+              onChange={(event) => {
+                if (!event.target.value) return;
+                setTime(event.target.value);
+                blurPicker(event.currentTarget);
+              }}
+              className="pointer-events-none absolute inset-0 opacity-0"
+            />
+          </span>
+        ) : null}
+        {due ? (
+          <button
+            type="button"
+            aria-label={`Clear due for ${task.name}`}
+            onClick={() => {
+              setDue(null);
+              setTime(null);
+            }}
+            className="grid h-7 w-7 place-items-center rounded-full text-[#666] hover:bg-[#eee]"
+          >
+            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </button>
+        ) : null}
+      </div>
+      <span className="text-[13px] leading-5 text-[#6b6862]">Priority</span>
+      <div className="grid h-10 w-full max-w-md grid-cols-3 overflow-hidden rounded-[10px] border-2 border-[#1c1917]" role="group" aria-label={`Priority for ${task.name}`}>
+        {PRIORITY_CHOICES.map((choice, index) => (
+          <button
+            key={choice.label}
+            type="button"
+            aria-pressed={priority === choice.value}
+            onClick={() => setPriority(choice.value)}
+            style={{ fontSize: 13, fontWeight: 500 }}
+            className={`h-full w-full border-0 ${priority === choice.value ? "bg-[#fde047]" : "bg-transparent"} ${index > 0 ? "border-l-2 border-[#1c1917]" : ""}`}
+          >
+            {choice.label}
+          </button>
+        ))}
+      </div>
+      <span className="text-[13px] leading-5 text-[#6b6862]">Tag</span>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={`Tag for ${task.name}`}>
+        {tags.map((item) => {
+          const on = tag === item;
+          return (
+            <button
+              key={item}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setTag(on ? null : item)}
+              style={{ fontSize: 13, fontWeight: 500 }}
+              className={choiceClass(on)}
+            >
+              {item}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex justify-end sm:col-span-2">
+        <button
+          type="button"
+          onClick={() => onSave({ due, time, priority, tag })}
+          style={{ fontSize: 14, fontWeight: 600 }}
+          className="btn-retro inline-flex h-10 items-center rounded-xl bg-[#22c55e] px-3.5"
+        >
+          Save
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function TaskRow({
   task,
-  habits,
   today,
   active,
   editing,
@@ -811,15 +998,14 @@ function TaskRow({
   onActivate,
   onEdit,
   onEditDone,
-  onPatch,
   onDelete,
+  onPatch,
   onPin,
   draggable = false,
   onDragStart,
   onDrop,
 }: {
   task: Task;
-  habits: Habit[];
   today: string;
   active: boolean;
   editing: boolean;
@@ -828,18 +1014,18 @@ function TaskRow({
   onActivate: () => void;
   onEdit: () => void;
   onEditDone: () => void;
-  onPatch: (id: string, patch: Partial<Task>) => void;
   onDelete: () => void;
+  onPatch: (id: string, patch: Partial<Task>) => void;
   onPin: () => void;
   draggable?: boolean;
   onDragStart?: () => void;
   onDrop?: () => void;
 }) {
   const titleRef = useRef<HTMLInputElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState(false);
-  const [dueOpen, setDueOpen] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const overdue = Boolean(task.due && task.due < today && !task.done);
-  const habit = habits.find((item) => item.id === task.habitId);
   const dueText = task.due ? `${dueLabel(task.due, today)}${task.time ? ` · ${formatClock(task.time)}` : ""}` : task.time ? formatClock(task.time) : "";
   const reveal = active ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100";
   const shadow = overdue ? "shadow-[inset_3px_0_0_#e5484d]" : "";
@@ -848,10 +1034,33 @@ function TaskRow({
     if (editing && focusTitle) titleRef.current?.focus();
   }, [editing, focusTitle, focusTick]);
 
+  useEffect(() => {
+    if (!menu) return;
+    const close = (event: PointerEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setMenu(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [menu]);
+
   return (
     <li
-      className={`group relative box-border rounded-[14px] border-2 border-[#1c1917] bg-white px-3 outline-none ${editing ? "py-3" : "h-[52px]"} ${shadow} ${active && !editing ? "bg-[#fffbeb]" : ""}`}
+      draggable={draggable}
+      className={`group relative box-border rounded-[14px] border-2 border-[#1c1917] bg-white px-3 outline-none ${editing ? "py-4" : "h-[52px]"} ${menu ? "z-20" : ""} ${shadow} ${active && !editing ? "bg-[#fffbeb]" : ""} ${dragging ? "opacity-60" : ""}`}
       onMouseDown={onActivate}
+      onDragStart={(event) => {
+        if (!draggable) {
+          event.preventDefault();
+          return;
+        }
+        event.dataTransfer.setData("text/plain", task.id);
+        event.dataTransfer.effectAllowed = "move";
+        const rect = event.currentTarget.getBoundingClientRect();
+        event.dataTransfer.setDragImage(event.currentTarget, event.clientX - rect.left, event.clientY - rect.top);
+        setDragging(true);
+        onDragStart?.();
+      }}
+      onDragEnd={() => setDragging(false)}
       onDragOver={(event) => {
         if (!draggable) return;
         event.preventDefault();
@@ -861,18 +1070,12 @@ function TaskRow({
         onDrop?.();
       }}
     >
-      <div className={`grid items-center gap-3 outline-none ${draggable ? "grid-cols-[16px_28px_minmax(0,1fr)_auto_auto]" : "grid-cols-[28px_minmax(0,1fr)_auto_auto]"} ${editing ? "" : "h-full"}`} onClick={() => { setMenu(false); onEdit(); }}>
+      <div className={`grid items-center gap-3 outline-none ${draggable ? "grid-cols-[16px_28px_minmax(0,1fr)_auto_auto]" : "grid-cols-[28px_minmax(0,1fr)_auto_auto]"} ${editing ? "" : "h-full"}`} onClick={() => { setMenu(false); onEditDone(); }}>
         {draggable ? (
           <button
             type="button"
-            draggable
             aria-label={`Reorder ${task.name}`}
             onClick={(event) => event.stopPropagation()}
-            onDragStart={(event) => {
-              event.dataTransfer.setData("text/plain", task.id);
-              event.dataTransfer.effectAllowed = "move";
-              onDragStart?.();
-            }}
             className={`grid h-4 w-4 cursor-grab place-items-center text-[#6b6862] ${reveal}`}
           >
             <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
@@ -929,7 +1132,6 @@ function TaskRow({
             />
           )}
           {task.tag ? <span className="text-[12px] text-[#6b6862]">#{task.tag}</span> : null}
-          {habit ? <span className="max-w-[7rem] truncate text-[12px] text-[#6b6862]">{habitLabel(habit.name)}</span> : null}
         </span>
         <span className="flex items-center">
           <button
@@ -944,133 +1146,61 @@ function TaskRow({
           >
             <PinIcon filled={task.focus} />
           </button>
-          <button
-            type="button"
-            aria-label={`More for ${task.name}`}
-            aria-expanded={menu}
-            onClick={(event) => {
-              event.stopPropagation();
-              setMenu((open) => !open);
-            }}
-            className={`grid h-7 w-7 place-items-center rounded-lg text-[16px] text-[#6b6862] ${reveal}`}
-          >
-            ···
-          </button>
-          {menu ? (
+          <div ref={menuRef} className="relative">
             <button
               type="button"
-              className="absolute top-11 right-3 z-10 rounded-lg border-2 border-[#1c1917] bg-white px-3 py-1.5 text-[13px] shadow-[3px_4px_0_#1c1917]"
+              aria-label={`Settings for ${task.name}`}
+              aria-expanded={menu}
+              aria-haspopup="menu"
               onClick={(event) => {
                 event.stopPropagation();
-                setMenu(false);
-                onDelete();
+                setMenu((open) => !open);
               }}
+              className={`grid h-7 w-7 place-items-center rounded-lg text-[16px] text-[#6b6862] ${menu ? "opacity-100" : reveal}`}
             >
-              Delete
+              ···
             </button>
-          ) : null}
+            {menu ? (
+              <div role="menu" className="absolute top-9 right-0 z-10 grid min-w-32 overflow-hidden rounded-lg border-2 border-[#1c1917] bg-white shadow-[3px_4px_0_#1c1917]">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="px-3 py-1.5 text-left text-[13px] hover:bg-[#fffbeb]"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setMenu(false);
+                    onEdit();
+                  }}
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="border-t-2 border-[#1c1917] px-3 py-1.5 text-left text-[13px] hover:bg-[#fffbeb]"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setMenu(false);
+                    onDelete();
+                  }}
+                >
+                  Delete
+                </button>
+              </div>
+            ) : null}
+          </div>
         </span>
       </div>
       {editing ? (
-        <div className={`mt-2 grid gap-2 ${draggable ? "pl-[3.75rem]" : "pl-9"}`} onClick={(event) => event.stopPropagation()}>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="w-[4.75rem] shrink-0 text-[13px] text-[#6b6862]">Due</span>
-            <button
-              type="button"
-              aria-expanded={dueOpen}
-              onClick={() => setDueOpen((open) => !open)}
-              style={{ fontSize: 13, fontWeight: 500 }}
-              className={`inline-flex h-8 items-center rounded-lg border-2 px-2.5 ${overdue ? "border-[#b42318] bg-[#ffe1e1] text-[#b42318]" : task.due === today ? "border-[#1c1917] bg-[#fde047]" : "border-[#d6d3cd] bg-transparent"}`}
-            >
-              {dueText || "Add due"}
-            </button>
-          </div>
-          {dueOpen ? (
-            <div className="ml-[4.75rem] grid w-fit gap-2 rounded-xl border-2 border-[#1c1917] bg-white p-2">
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => onPatch(task.id, { due: task.due === today ? null : today })}
-                  style={{ fontSize: 13, fontWeight: 500 }}
-                  className={`h-8 rounded-lg border-2 px-2.5 ${task.due === today ? "border-[#1c1917] bg-[#fde047]" : "border-[#d6d3cd] bg-transparent text-[#6b6862]"}`}
-                >
-                  Today
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onPatch(task.id, { due: task.due === addDays(today, 1) ? null : addDays(today, 1) })}
-                  style={{ fontSize: 13, fontWeight: 500 }}
-                  className={`h-8 rounded-lg border-2 px-2.5 ${task.due === addDays(today, 1) ? "border-[#1c1917] bg-[#fde047]" : "border-[#d6d3cd] bg-transparent text-[#6b6862]"}`}
-                >
-                  Tomorrow
-                </button>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <input
-                  type="date"
-                  value={task.due ?? ""}
-                  aria-label={`Due date for ${task.name}`}
-                  onChange={(event) => onPatch(task.id, { due: event.target.value || null, time: event.target.value ? task.time : null })}
-                  style={{ fontSize: 13, fontWeight: 400, fontFamily: "inherit" }}
-                  className="h-8 rounded-lg border-2 border-[#1c1917] bg-white px-2"
-                />
-                <input
-                  type="time"
-                  value={task.time ?? ""}
-                  aria-label={`Time for ${task.name}`}
-                  onChange={(event) => {
-                    const time = event.target.value || null;
-                    onPatch(task.id, { time, due: time && !task.due ? today : task.due });
-                  }}
-                  style={{ fontSize: 13, fontWeight: 400, fontFamily: "inherit" }}
-                  className="h-8 rounded-lg border-2 border-[#1c1917] bg-white px-2"
-                />
-              </div>
-            </div>
-          ) : null}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="w-[4.75rem] shrink-0 text-[13px] text-[#6b6862]">Priority</span>
-            <div className="grid h-8 w-full max-w-[18rem] grid-cols-3 overflow-hidden rounded-[10px] border-2 border-[#1c1917]" role="group" aria-label={`Priority for ${task.name}`}>
-              {PRIORITY_CHOICES.map((choice, index) => (
-                <button
-                  key={choice.label}
-                  type="button"
-                  aria-pressed={task.priority === choice.value}
-                  onClick={() => onPatch(task.id, { priority: choice.value })}
-                  style={{ fontSize: 13, fontWeight: 500 }}
-                  className={`h-full w-full border-0 px-2 ${task.priority === choice.value ? "bg-[#fde047]" : "bg-transparent"} ${index > 0 ? "border-l-2 border-[#1c1917]" : ""}`}
-                >
-                  {choice.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="w-[4.75rem] shrink-0 text-[13px] text-[#6b6862]">Tag</span>
-            <input
-              aria-label={`Tag for ${task.name}`}
-              value={task.tag ?? ""}
-              onChange={(event) => onPatch(task.id, { tag: event.target.value.trim() ? event.target.value : null })}
-              style={{ fontSize: 13, fontWeight: 400, fontFamily: "inherit" }}
-              className="h-8 w-28 rounded-lg border-2 border-[#1c1917] bg-white px-2 outline-none"
-            />
-            <span className="text-[13px] text-[#6b6862]">Habit</span>
-            <select
-              aria-label={`Habit for ${task.name}`}
-              value={task.habitId ?? ""}
-              onChange={(event) => onPatch(task.id, { habitId: event.target.value || null })}
-              style={{ fontSize: 13, fontWeight: 400, fontFamily: "inherit" }}
-              className="h-8 max-w-[12rem] rounded-lg border-2 border-[#1c1917] bg-white px-2 outline-none"
-            >
-              <option value="">No habit</option>
-              {habits.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {habitLabel(item.name)}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+        <TaskEditor
+          task={task}
+          today={today}
+          draggable={draggable}
+          onSave={(next) => {
+            onPatch(task.id, next);
+            onEditDone();
+          }}
+        />
       ) : null}
     </li>
   );

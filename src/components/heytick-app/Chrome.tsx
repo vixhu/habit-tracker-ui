@@ -55,7 +55,7 @@ function Logo({ onView }: { onView: (view: ViewId) => void }) {
           <polyline points="20 6 9 17 4 12" />
         </svg>
       </span>
-      <span className="sidebar-label font-extrabold tracking-tight text-stone-900">heytick</span>
+      <span className="sidebar-label font-extrabold tracking-tight text-stone-900" style={{ fontSize: 20, fontWeight: 800 }}>heytick</span>
     </button>
   );
 }
