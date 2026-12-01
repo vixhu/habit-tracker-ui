@@ -38,8 +38,6 @@ Radius: **2px** everywhere. No glass blur stacks, no purple gradients.
 | `HabitRow` | Today check-in row |
 | `WeekGrid` | 7-day matrix |
 | `HabitMark` | Initials block (hash title color) |
-| `HabitRings` | Canvas hero (auth, optional stats) |
-| `AuthSplit` | Login/register split layout |
 
 ## Motion
 
