@@ -12,7 +12,7 @@ import Chrome, { Dock } from "./Chrome";
 import { habitLabel, stackLabel } from "./labels";
 import SettingsView from "./SettingsView";
 import type { HabitFormValue } from "./CreateHabitDialog";
-import { FocusView, NoteView, OverviewView, ReviewView } from "./RailViews";
+import { FocusView, NoteView, OverviewView, PlusView, ReviewView } from "./RailViews";
 import { type DashData, type DashSettings, type Habit, type ViewId, applyAmount, applyCsv, bestStreak, challengeFromHash, clearProgress, currentStreak, isChecked, loadDash, parseDash, pathForView, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, toggleTask, viewFromHash, weeklyScore } from "./store";
 import { CalendarView, ChallengesView, RoutinesView, StatsView, TasksView } from "./Sections";
 import TodayView, { suggestHabit } from "./TodayView";
@@ -445,7 +445,7 @@ export default function HeytickDashboard() {
         {view === "journal" ? <NoteView id="journal" /> : null}
         {view === "review" ? <ReviewView week={week} /> : null}
         {view === "integrations" ? <NoteView id="integrations" /> : null}
-        {view === "plus" ? <NoteView id="plus" /> : null}
+        {view === "plus" ? <PlusView onNote={pushToast} /> : null}
         {view === "habits" ? (
           <TodayView
             data={data}
