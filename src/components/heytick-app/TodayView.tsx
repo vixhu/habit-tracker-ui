@@ -5,7 +5,7 @@ import TodayWindow from "@/components/dashboard/TodayWindow";
 import type { WeekCell } from "@/components/ui/WeekGrid";
 import { addDays, weekdayIndex } from "@/lib/dates";
 import { habitLabel, longDate, progressLine, stackLabel } from "./labels";
-import { type DashData, type Habit, MICRO_HABITS, isChecked, stackProgress } from "./store";
+import { type DashData, type Habit, MICRO_HABITS, isChecked, isSkipped, stackProgress } from "./store";
 import { Check, Window } from "./ui";
 
 export default function TodayView({
@@ -33,6 +33,7 @@ export default function TodayView({
   onCancelEdit,
   onRemove,
   onCheck,
+  onSkip,
   onSuggest,
   onNaming,
   onStackName,
@@ -65,6 +66,7 @@ export default function TodayView({
   onCancelEdit: () => void;
   onRemove: (habit: Habit) => void;
   onCheck: (habitId: string) => void;
+  onSkip: (habitId: string) => void;
   onSuggest: (stackId: string) => void;
   onNaming: (open: boolean) => void;
   onStackName: (value: string) => void;
@@ -94,12 +96,13 @@ export default function TodayView({
     cells: weekDays.map((iso): WeekCell => {
       if (iso > date) return "upcoming";
       if (isChecked(data, iso, habit.id)) return "done";
+      if (isSkipped(data, iso, habit.id)) return "off";
       return iso === date ? "open" : "missed";
     }),
   }));
   const yesterday = addDays(date, -1);
   const atRisk = data.habits
-    .filter((habit) => !isChecked(data, yesterday, habit.id) && !isChecked(data, date, habit.id))
+    .filter((habit) => !isChecked(data, yesterday, habit.id) && !isSkipped(data, yesterday, habit.id) && !isChecked(data, date, habit.id))
     .map((habit, index) => ({
       habit_id: index + 1,
       title: habitLabel(habit.name),
@@ -148,6 +151,7 @@ export default function TodayView({
                 <ul>
                   {habits.map((habit) => {
                     const on = isChecked(data, date, habit.id);
+                    const skipped = isSkipped(data, date, habit.id);
                     const label = habitLabel(habit.name);
                     return (
                       <li key={habit.id} className="relative mt-2 flex h-[52px] items-center gap-3 rounded-xl border-2 border-[#1c1917] bg-white px-3 shadow-[2px_2px_0_#1c1917]">
@@ -173,9 +177,10 @@ export default function TodayView({
                           </form>
                         ) : (
                           <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onCheck(habit.id)}>
-                            <span className={`block truncate text-[15px] font-bold ${on ? "text-[#a8a29e] line-through" : ""}`}>{label}</span>
+                            <span className={`block truncate text-[15px] font-bold ${on || skipped ? "text-[#a8a29e]" : ""} ${on ? "line-through" : ""}`}>{label}</span>
                           </button>
                         )}
+                        {skipped ? <span className="rounded-md border border-[#1c1917] bg-[#fde047] px-1.5 py-0.5 font-mono text-[10px]">skipped</span> : null}
                         {habit.tag ? <span className="rounded-md border border-[#1c1917] bg-[#faf9f6] px-1.5 py-0.5 font-mono text-[10px]">{habit.tag}</span> : null}
                         <button
                           type="button"
@@ -209,6 +214,16 @@ export default function TodayView({
                               }}
                             >
                               Delete
+                            </button>
+                            <button
+                              type="button"
+                              className="block w-full px-3 py-2 text-left text-[13px] hover:bg-[#faf9f6]"
+                              onClick={() => {
+                                setMenuHabit(null);
+                                onSkip(habit.id);
+                              }}
+                            >
+                              {skipped ? "Undo skip" : "Skip"}
                             </button>
                           </div>
                         ) : null}

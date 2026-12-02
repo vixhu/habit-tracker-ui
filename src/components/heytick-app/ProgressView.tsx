@@ -23,7 +23,8 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const DAYS = 371;
 
 type HabitRow = { id: string; name: string; group: string };
-type DayPoint = { date: string; k: string; done: number; total: number; rate: number; wd: number };
+type DayPoint = { date: string; k: string; done: number; skipped: number; missed: number; total: number; rate: number; wd: number };
+type Mark = "done" | "skip" | "miss";
 
 function wdOf(iso: string) {
   return (weekdayIndex(iso) + 6) % 7;
@@ -114,10 +115,10 @@ function Trend({ now, prev }: { now: number; prev: number | null }) {
   );
 }
 
-function logsFrom(data: DashData) {
+function logsFrom(data: DashData, field: "checks" | "skips") {
   const logs: Record<string, string[]> = {};
   for (const habit of data.habits) logs[habit.id] = [];
-  for (const [date, ids] of Object.entries(data.checks)) {
+  for (const [date, ids] of Object.entries(data[field] || {})) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
     for (const id of ids) {
       if (!logs[id]) logs[id] = [];
@@ -125,6 +126,17 @@ function logsFrom(data: DashData) {
     }
   }
   return logs;
+}
+
+function tally(date: string, habits: HabitRow[], doneSets: Record<string, Set<string>>, skipSets: Record<string, Set<string>>) {
+  let done = 0;
+  let skipped = 0;
+  for (const habit of habits) {
+    if (doneSets[habit.id]?.has(date)) done += 1;
+    else if (skipSets[habit.id]?.has(date)) skipped += 1;
+  }
+  const total = habits.length;
+  return { done, skipped, missed: Math.max(total - done - skipped, 0), total, rate: total ? done / total : 0 };
 }
 
 export default function ProgressView({ data, today }: { data: DashData; today: string }) {
@@ -137,7 +149,8 @@ export default function ProgressView({ data, today }: { data: DashData; today: s
       })),
     [data],
   );
-  const sets = useMemo(() => toSets(logsFrom(data)), [data]);
+  const sets = useMemo(() => toSets(logsFrom(data, "checks")), [data]);
+  const skipSets = useMemo(() => toSets(logsFrom(data, "skips")), [data]);
   const [range, setRange] = useState<RangeDays>(30);
   const [focus, setFocus] = useState<string | null>(null);
   const [hov, setHov] = useState<number | null>(null);
@@ -148,10 +161,9 @@ export default function ProgressView({ data, today }: { data: DashData; today: s
     () =>
       Array.from({ length: DAYS }, (_, index) => {
         const date = addDays(today, index - (DAYS - 1));
-        const done = visible.filter((habit) => sets[habit.id]?.has(date)).length;
-        return { date, k: date, done, total: visible.length, rate: visible.length ? done / visible.length : 0, wd: wdOf(date) };
+        return { date, k: date, ...tally(date, visible, sets, skipSets), wd: wdOf(date) };
       }),
-    [sets, visible, today],
+    [sets, skipSets, visible, today],
   );
   const byKey = useMemo(() => Object.fromEntries(series.map((day) => [day.k, day])), [series]);
   const current = series.slice(-range);
@@ -165,20 +177,29 @@ export default function ProgressView({ data, today }: { data: DashData; today: s
   const rows = useMemo(() => {
     return habits
       .map((habit) => {
-        const flags = Array.from({ length: DAYS }, (_, index) => Boolean(sets[habit.id]?.has(addDays(today, index - (DAYS - 1)))));
+        const marks = Array.from({ length: DAYS }, (_, index): Mark => {
+          const date = addDays(today, index - (DAYS - 1));
+          if (sets[habit.id]?.has(date)) return "done";
+          if (skipSets[habit.id]?.has(date)) return "skip";
+          return "miss";
+        });
+        const flags = marks.map((mark) => mark === "done");
         const recent = flags.slice(-range);
         const prior = flags.slice(-2 * range, -range);
+        const window = marks.slice(-range);
         return {
           ...habit,
           ...run(flags),
           today: flags[DAYS - 1],
-          spark: flags.slice(-14),
+          spark: marks.slice(-14),
+          skipped: window.filter((mark) => mark === "skip").length,
+          missed: window.filter((mark) => mark === "miss").length,
           rate: sum(recent.map(Number)) / range,
           prev: prior.length === range ? sum(prior.map(Number)) / range : null,
         };
       })
       .sort((a, b) => b.rate - a.rate || a.name.localeCompare(b.name));
-  }, [sets, habits, range, today]);
+  }, [sets, skipSets, habits, range, today]);
 
   const weekdayStats = WD.map((name, index) => ({ name, rate: rateOf(series.slice(-84).filter((day) => day.wd === index)) }));
   const ranked = [...weekdayStats].sort((a, b) => b.rate - a.rate);
@@ -217,12 +238,14 @@ export default function ProgressView({ data, today }: { data: DashData; today: s
   if (!insights.length) insights.push(<li key="ok">Nothing flagged. Your pace is steady.</li>);
 
   const size = range > 90 ? 7 : 1;
-  const buckets: { rate: number; done: number; total: number; label: string; k: string | null }[] = [];
+  const buckets: { rate: number; done: number; skipped: number; missed: number; total: number; label: string; k: string | null }[] = [];
   for (let index = 0; index < current.length; index += size) {
     const slice = current.slice(index, index + size);
     buckets.push({
       rate: rateOf(slice),
       done: sum(slice.map((day) => day.done)),
+      skipped: sum(slice.map((day) => day.skipped)),
+      missed: sum(slice.map((day) => day.missed)),
       total: sum(slice.map((day) => day.total)),
       label: size === 1 ? fmtDay(slice[0].date) : `Week of ${fmtDay(slice[0].date)}`,
       k: size === 1 ? slice[0].k : null,
@@ -238,7 +261,7 @@ export default function ProgressView({ data, today }: { data: DashData; today: s
     Array.from({ length: 7 }, (_, day) => {
       const date = addDays(columnMonday(week), day);
       if (date > today) return null;
-      return byKey[date] ?? { date, k: date, done: 0, total: visible.length, rate: 0, wd: wdOf(date) };
+      return byKey[date] ?? { date, k: date, ...tally(date, visible, sets, skipSets), wd: wdOf(date) };
     }),
   );
   const months = Array.from({ length: weeksShown }, (_, week) => {
@@ -261,10 +284,14 @@ export default function ProgressView({ data, today }: { data: DashData; today: s
   const shown = heatDay ?? last;
   const weekCol = weeks.find((column) => column.some((day) => day?.k === shown.k)) ?? [];
   const weekPoints = weekCol.filter((day): day is DayPoint => Boolean(day));
-  const dayList = (focus ? rows.filter((row) => row.id === focus) : rows).map((row) => ({
-    ...row,
-    on: Boolean(sets[row.id]?.has(shown.date)),
-  }));
+  const dayList = (focus ? rows.filter((row) => row.id === focus) : rows)
+    .map((row) => {
+      const mark: Mark = sets[row.id]?.has(shown.date) ? "done" : skipSets[row.id]?.has(shown.date) ? "skip" : "miss";
+      return { ...row, mark };
+    })
+    .sort((a, b) => Number(a.mark !== "done") - Number(b.mark !== "done") || Number(a.mark !== "skip") - Number(b.mark !== "skip") || a.name.localeCompare(b.name));
+  const rangeSkipped = sum(current.map((day) => day.skipped));
+  const rangeMissed = sum(current.map((day) => day.missed));
   const level = (day: DayPoint | null) => (!day || !day.done ? 0 : day.rate < 0.5 ? 1 : day.rate < 1 ? 2 : 3);
   const focusName = habits.find((habit) => habit.id === focus)?.name;
 
@@ -278,7 +305,7 @@ export default function ProgressView({ data, today }: { data: DashData; today: s
           <div>
             <h1 className="pg-title">Progress</h1>
             <p className="pg-meta">
-              {last.done} of {last.total} done today · {streak.now} day streak {streak.now ? "active" : "to start"}
+              {last.done} done · {last.skipped} skipped · {last.missed} missed today · {streak.now} day streak {streak.now ? "active" : "to start"}
             </p>
           </div>
           <div className="pg-ctl">
@@ -318,7 +345,9 @@ export default function ProgressView({ data, today }: { data: DashData; today: s
           <div className="pg-stat">
             <small>Check-ins</small>
             <b>{sum(current.map((day) => day.done))}</b>
-            <span>of {sum(current.map((day) => day.total))} possible</span>
+            <span>
+              {rangeSkipped} skipped · {rangeMissed} missed
+            </span>
           </div>
         </div>
         <ul className="pg-ins">{insights}</ul>
@@ -332,7 +361,7 @@ export default function ProgressView({ data, today }: { data: DashData; today: s
           </div>
           {hovered ? (
             <p className="pg-read">
-              {hovered.label} · {hovered.done} of {hovered.total} ({pct(hovered.rate)}%)
+              {hovered.label} · {hovered.done} done · {hovered.skipped} skipped · {hovered.missed} missed
             </p>
           ) : null}
         </div>
@@ -374,13 +403,17 @@ export default function ProgressView({ data, today }: { data: DashData; today: s
                   <small>{row.group}</small>
                 </span>
                 <span className="pg-spark" aria-hidden="true">
-                  {row.spark.map((on, index) => (
-                    <i key={index} className={on ? "on" : ""} />
+                  {row.spark.map((mark, index) => (
+                    <i key={index} className={mark === "miss" ? "" : mark} />
                   ))}
                 </span>
                 <span className="pg-pct pg-run">{row.now ? `${row.now}d` : ""}</span>
                 <span className="pg-meter">
                   <i style={{ width: `${pct(row.rate)}%` }} />
+                </span>
+                <span className="pg-split">
+                  <em className="skip">{row.skipped} skipped</em>
+                  <em className="miss">{row.missed} missed</em>
                 </span>
                 <span className="pg-pct">
                   {pct(row.rate)}%
@@ -473,7 +506,7 @@ export default function ProgressView({ data, today }: { data: DashData; today: s
                     key={day.k}
                     type="button"
                     aria-pressed={shown.k === day.k}
-                    aria-label={`${fmtDay(day.date)}: ${day.done} of ${day.total}`}
+                    aria-label={`${fmtDay(day.date)}: ${day.done} done, ${day.skipped} skipped, ${day.missed} missed`}
                     className={`pg-cell l${level(day)} ${day.k === today ? "today" : ""} ${shown.k === day.k ? "hot" : ""}`}
                     onMouseEnter={() => setHeat(day.k)}
                     onFocus={() => setHeat(day.k)}
@@ -491,7 +524,7 @@ export default function ProgressView({ data, today }: { data: DashData; today: s
             <div>
               <b>{shown.k === today ? `Today · ${fmtDay(shown.date)}` : fmtDay(shown.date)}</b>
               <p>
-                {shown.done} of {shown.total} · {pct(shown.rate)}%
+                {shown.done} done · {shown.skipped} skipped · {shown.missed} missed · {pct(shown.rate)}%
                 {weekPoints[0]
                   ? ` · week of ${Number(weekPoints[0].date.slice(8))} ${monthShort(weekPoints[0].date)}, ${weekPoints.filter((day) => day.done > 0).length} active`
                   : ""}
@@ -515,11 +548,11 @@ export default function ProgressView({ data, today }: { data: DashData; today: s
           </div>
           <ul className="pg-days">
             {dayList.map((row) => (
-              <li key={row.id} className={row.on ? "on" : ""}>
+              <li key={row.id} className={row.mark}>
                 <i />
                 <b>{row.name}</b>
                 <small>{row.group}</small>
-                <em>{row.on ? "Done" : "Missed"}</em>
+                <em>{row.mark === "done" ? "Done" : row.mark === "skip" ? "Skipped" : "Missed"}</em>
               </li>
             ))}
           </ul>
@@ -574,7 +607,7 @@ const CSS = `
 .pg-cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px;align-items:stretch}
 .pg-fill{height:100%;display:flex;flex-direction:column}
 .pg-fill .pg-body{flex:1;display:flex;flex-direction:column}
-.pg-habit{display:grid;grid-template-columns:minmax(0,1.4fr) 112px 58px minmax(70px,1fr) 78px;gap:14px;align-items:center;width:100%;padding:12px 10px;text-align:left;background:transparent;border:2px solid transparent;border-radius:12px}
+.pg-habit{display:grid;grid-template-columns:minmax(0,1.3fr) 112px 42px minmax(70px,1fr) 92px 64px;gap:12px;align-items:center;width:100%;padding:12px 10px;text-align:left;background:transparent;border:2px solid transparent;border-radius:12px}
 .pg-habit:hover{background:#faf8f3}
 .pg-habit[aria-pressed=true]{background:#fffbe6;border-color:var(--ink);box-shadow:2px 3px 0 var(--ink)}
 .pg-hname{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -582,7 +615,11 @@ const CSS = `
 .pg-hname small{font:11px var(--mono);color:var(--muted)}
 .pg-spark{display:flex;gap:2px}
 .pg-spark i{width:6px;height:18px;border-radius:2px;background:var(--line)}
-.pg-spark i.on{background:var(--green)}
+.pg-spark i.done{background:var(--green)}
+.pg-spark i.skip{background:var(--yellow)}
+.pg-split{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font:11px var(--mono);font-style:normal;font-weight:700;line-height:1.2}
+.pg-split .skip{color:#3d3300}
+.pg-split .miss{color:#d1343a}
 .pg-pct{font:600 13px var(--mono);text-align:right;white-space:nowrap}
 .pg-meter{display:block;height:12px;overflow:hidden;background:#fff;border:2px solid var(--ink);border-radius:999px}
 .pg-meter i{display:block;height:100%;background:var(--yellow)}
@@ -617,11 +654,15 @@ const CSS = `
 .pg-days{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin:12px 0 0;padding:0;list-style:none}
 .pg-days li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:8px;row-gap:2px;align-items:center;padding:10px 12px;background:#fff;border:2px solid var(--ink);border-radius:12px}
 .pg-days i{grid-row:1 / span 2;width:14px;height:14px;border-radius:4px;background:#e5e1d8}
-.pg-days li.on i{background:var(--green)}
+.pg-days li.done i{background:var(--green)}
+.pg-days li.skip i{background:var(--yellow)}
+.pg-days li.miss i{background:#ff9b9b}
 .pg-days b{font-size:14px;font-weight:700;line-height:1.25;overflow-wrap:break-word}
 .pg-days small{grid-column:2;font:11px var(--mono);color:var(--muted)}
 .pg-days em{grid-row:1 / span 2;grid-column:3;font:11px var(--mono);font-style:normal;font-weight:700;color:var(--muted)}
-.pg-days li.on em{color:#0a8f6a}
+.pg-days li.done em{color:#0a8f6a}
+.pg-days li.skip em{color:#3d3300}
+.pg-days li.miss em{color:#d1343a}
 .pg-legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font:11px var(--mono);color:var(--muted)}
 .pg-legend span{display:inline-flex;align-items:center;gap:6px}
 .pg-wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:stretch;flex:1;min-height:240px;margin-top:18px}
@@ -635,6 +676,6 @@ const CSS = `
 .pg-groups{margin-top:22px}
 .pg-grp{display:grid;grid-template-columns:92px minmax(0,1fr) 48px;gap:10px;align-items:center;margin-top:8px;padding:10px 12px;background:#fff;border:2px solid var(--ink);border-radius:12px;font-size:14px;font-weight:600}
 @media(max-width:980px){.pg-cols{grid-template-columns:1fr}}
-@media(max-width:620px){.pg-body{padding:18px 16px 22px}.pg-habit{grid-template-columns:minmax(0,1fr) 58px 70px}.pg-spark,.pg-habit .pg-meter{display:none}}
+@media(max-width:620px){.pg-body{padding:18px 16px 22px}.pg-habit{grid-template-columns:minmax(0,1fr) 42px auto 70px}.pg-spark,.pg-habit .pg-meter{display:none}}
 @media(prefers-reduced-motion:reduce){.pg-col i{transition:none}}
 `;

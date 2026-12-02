@@ -11,7 +11,7 @@ import { burstConfetti } from "./confetti";
 import Chrome, { Dock } from "./Chrome";
 import { habitLabel, stackLabel } from "./labels";
 import SettingsView from "./SettingsView";
-import { type DashData, type DashSettings, type Habit, type ViewId, bestStreak, clearProgress, currentStreak, isChecked, loadDash, parseDash, resetDash, saveDash, stackProgress, toCsv, toggleCheck, viewFromHash, weeklyScore } from "./store";
+import { type DashData, type DashSettings, type Habit, type ViewId, bestStreak, clearProgress, currentStreak, isChecked, loadDash, parseDash, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, viewFromHash, weeklyScore } from "./store";
 import { AccountView, CalendarView, ChallengesView, RoutinesView, StatsView, TasksView } from "./Sections";
 import TodayView, { suggestHabit } from "./TodayView";
 import { Check, Sheet } from "./ui";
@@ -210,6 +210,14 @@ export default function HeytickDashboard() {
     commit(next);
   }
 
+  function skip(habitId: string, onDate = date) {
+    if (!data) return;
+    const habit = data.habits.find((item) => item.id === habitId);
+    const next = toggleSkip(data, onDate, habitId);
+    if (habit && (next.skips[onDate] || []).includes(habitId)) pushToast(`${habitLabel(habit.name)} skipped`);
+    commit(next);
+  }
+
   function addHabit() {
     if (!data || !stack) return;
     const title = draft.trim();
@@ -388,6 +396,7 @@ export default function HeytickDashboard() {
             onCancelEdit={() => setEditing(null)}
             onRemove={removeHabit}
             onCheck={(habitId) => check(habitId)}
+            onSkip={(habitId) => skip(habitId)}
             onSuggest={suggest}
             onNaming={setNaming}
             onStackName={setStackName}
