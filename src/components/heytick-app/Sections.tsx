@@ -2,7 +2,7 @@
 
 import { habitLabel, stackLabel } from "./labels";
 import { TasksView } from "./TasksView";
-import { type DashData, isChecked } from "./store";
+import { type DashData } from "./store";
 import { Window } from "./ui";
 import MonthCalendar from "./MonthCalendar";
 import ProgressView from "./ProgressView";
@@ -51,42 +51,7 @@ export function RoutinesView({ data }: { data: DashData }) {
   );
 }
 
-export function ChallengesView({
-  data,
-  today,
-  streak,
-  best,
-  week,
-}: {
-  data: DashData;
-  today: string;
-  streak: number;
-  best: number;
-  week: number;
-}) {
-  const done = data.habits.filter((habit) => isChecked(data, today, habit.id)).length;
-  const total = data.habits.length;
-  const cards = [
-    { title: "Seven-day streak", detail: `${Math.min(streak, 7)} of 7 days`, met: streak >= 7 },
-    { title: "Clear today", detail: `${done} of ${total} habits`, met: total > 0 && done === total },
-    { title: "Strong week", detail: `${week}% this week`, met: week >= 80 },
-    { title: "Personal best", detail: `${streak} now · ${best} best`, met: streak > 0 && streak >= best },
-  ];
-  return (
-    <Window>
-      <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Challenges</h1>
-      <p className="font-mono-retro mt-2 text-[12px] text-[#6b6862]">{data.shields} shields left</p>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        {cards.map((card) => (
-          <article key={card.title} className={`rounded-xl border-2 border-[#1c1917] p-4 shadow-[2px_2px_0_#1c1917] ${card.met ? "bg-[#fde047]" : "bg-white"}`}>
-            <h2 className="text-[16px] font-semibold tracking-tight">{card.title}</h2>
-            <p className="mt-1 text-[14px] font-bold">{card.detail}</p>
-          </article>
-        ))}
-      </div>
-    </Window>
-  );
-}
+export { default as ChallengesView } from "./ChallengesView";
 
 export function StatsView({ data, today }: { data: DashData; today: string }) {
   return <ProgressView data={data} today={today} />;

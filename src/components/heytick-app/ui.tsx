@@ -72,6 +72,10 @@ export function Sheet({
   panelRef,
   wide = false,
   showClose = true,
+  iconClose = false,
+  barTitle,
+  panelClassName = "",
+  bodyClassName,
 }: {
   title: string;
   onClose: () => void;
@@ -79,7 +83,22 @@ export function Sheet({
   panelRef?: Ref<HTMLDivElement>;
   wide?: boolean;
   showClose?: boolean;
+  iconClose?: boolean;
+  barTitle?: string;
+  panelClassName?: string;
+  bodyClassName?: string;
 }) {
+  const closeButton = iconClose ? (
+    <button type="button" aria-label="Close" className="grid h-6 w-6 shrink-0 place-items-center rounded-md border-2 border-[#1c1917] bg-white" onClick={onClose}>
+      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true">
+        <path d="M6 6l12 12M18 6 6 18" fill="none" stroke="#1c1917" strokeWidth="2.5" strokeLinecap="round" />
+      </svg>
+    </button>
+  ) : (
+    <button type="button" className="font-mono-retro shrink-0 text-[11px] underline" onClick={onClose}>
+      close
+    </button>
+  );
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-[#1c1917]/35 p-4 sm:items-center"
@@ -87,15 +106,20 @@ export function Sheet({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-label={dialogLabel(title)} className={`os-window w-full overflow-hidden ${wide ? "max-w-xl" : "max-w-md"}`}>
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label={dialogLabel(title)} className={`os-window flex w-full flex-col overflow-hidden ${wide ? "max-w-xl" : "max-w-md"} ${panelClassName}`}>
         {showClose ? (
-          <div className="os-titlebar flex items-center justify-end px-3 py-2">
-            <button type="button" className="font-mono-retro text-[11px] underline" onClick={onClose}>
-              close
-            </button>
+          <div className="os-titlebar flex items-center gap-3 px-3 py-2">
+            {barTitle ? (
+              <span className="min-w-0 flex-1 truncate text-[16px] text-[#1c1917]" style={{ fontWeight: 700 }}>
+                {barTitle}
+              </span>
+            ) : (
+              <span className="flex-1" />
+            )}
+            {closeButton}
           </div>
         ) : null}
-        <div className={showClose ? "bg-white p-4" : "bg-white px-4 py-7"}>{children}</div>
+        <div className={bodyClassName ?? (showClose ? "bg-white p-4" : "bg-white px-4 py-7")}>{children}</div>
       </div>
     </div>
   );

@@ -434,7 +434,7 @@ export default function HeytickDashboard() {
           />
         ) : null}
         {view === "routines" ? <RoutinesView data={data} /> : null}
-        {view === "challenges" ? <ChallengesView data={data} today={today} streak={streak} best={best} week={week} /> : null}
+        {view === "challenges" ? <ChallengesView data={data} onChange={commit} /> : null}
         {view === "stats" ? (
           <StatsView data={data} today={today} />
         ) : null}

@@ -43,6 +43,33 @@ export type DashSettings = {
   timeZone: string;
 };
 
+export type ChallengeVisibility = "public" | "private";
+
+export type Challenge = {
+  id: string;
+  name: string;
+  goal: string;
+  habitId: string | null;
+  days: number;
+  doneDays: number;
+  visibility: ChallengeVisibility;
+  host: boolean;
+  joined: boolean;
+  people: string[];
+  invited: string[];
+};
+
+export type ChallengeInvite = {
+  id: string;
+  name: string;
+  goal: string;
+  habitId: string | null;
+  days: number;
+  visibility: ChallengeVisibility;
+  from: string;
+  people: string[];
+};
+
 export type DashData = {
   stacks: Stack[];
   habits: Habit[];
@@ -52,6 +79,8 @@ export type DashData = {
   freezes: string[];
   shields: number;
   pixels: Record<string, number>;
+  challenges: Challenge[];
+  invites: ChallengeInvite[];
   settings: DashSettings;
 };
 
@@ -138,6 +167,72 @@ export function seed(): DashData {
     freezes: [],
     shields: 2,
     pixels: {},
+    challenges: [
+      {
+        id: "c-morning",
+        name: "Morning crew",
+        goal: "Show up for the morning stack",
+        habitId: "water",
+        days: 30,
+        doneDays: 18,
+        visibility: "private",
+        host: true,
+        joined: true,
+        people: ["You", "Ava", "Noah"],
+        invited: [],
+      },
+      {
+        id: "c-pages",
+        name: "Pages in public",
+        goal: "Read two pages a day",
+        habitId: "read",
+        days: 14,
+        doneDays: 4,
+        visibility: "public",
+        host: false,
+        joined: true,
+        people: ["You", "Mia", "Leo"],
+        invited: [],
+      },
+      {
+        id: "c-walk",
+        name: "Block walk",
+        goal: "Walk the block after lunch",
+        habitId: "walk",
+        days: 21,
+        doneDays: 9,
+        visibility: "public",
+        host: false,
+        joined: false,
+        people: ["Priya", "Omar", "Jules"],
+        invited: [],
+      },
+      {
+        id: "c-focus",
+        name: "Deep work hour",
+        goal: "One uninterrupted block",
+        habitId: "block",
+        days: 10,
+        doneDays: 6,
+        visibility: "public",
+        host: false,
+        joined: false,
+        people: ["Sam", "Rae"],
+        invited: [],
+      },
+    ],
+    invites: [
+      {
+        id: "inv-phone",
+        name: "Phone parking",
+        goal: "Leave the phone in another room",
+        habitId: "phone",
+        days: 7,
+        visibility: "private",
+        from: "ravi",
+        people: ["Ravi", "Noor"],
+      },
+    ],
     settings: {
       morningPing: true,
       morningTime: "08:00",
@@ -180,6 +275,40 @@ export function normalizeTask(raw: Partial<Task> | null | undefined, index: numb
   };
 }
 
+function normalizeChallenge(raw: Partial<Challenge> | null | undefined): Challenge | null {
+  if (!raw || typeof raw.id !== "string" || typeof raw.name !== "string" || !raw.name.trim()) return null;
+  const days = typeof raw.days === "number" && raw.days > 0 ? Math.round(raw.days) : 7;
+  const doneDays = typeof raw.doneDays === "number" && raw.doneDays > 0 ? Math.min(Math.round(raw.doneDays), days) : 0;
+  return {
+    id: raw.id,
+    name: raw.name.trim(),
+    goal: typeof raw.goal === "string" ? raw.goal.trim() : "",
+    habitId: typeof raw.habitId === "string" && raw.habitId ? raw.habitId : null,
+    days,
+    doneDays,
+    visibility: raw.visibility === "private" ? "private" : "public",
+    host: Boolean(raw.host),
+    joined: Boolean(raw.joined),
+    people: Array.isArray(raw.people) ? raw.people.filter((name): name is string => typeof name === "string" && Boolean(name.trim())) : [],
+    invited: Array.isArray(raw.invited) ? raw.invited.filter((name): name is string => typeof name === "string" && Boolean(name.trim())) : [],
+  };
+}
+
+function normalizeInvite(raw: Partial<ChallengeInvite> | null | undefined): ChallengeInvite | null {
+  if (!raw || typeof raw.id !== "string" || typeof raw.name !== "string" || !raw.name.trim()) return null;
+  const days = typeof raw.days === "number" && raw.days > 0 ? Math.round(raw.days) : 7;
+  return {
+    id: raw.id,
+    name: raw.name.trim(),
+    goal: typeof raw.goal === "string" ? raw.goal.trim() : "",
+    habitId: typeof raw.habitId === "string" && raw.habitId ? raw.habitId : null,
+    days,
+    visibility: raw.visibility === "public" ? "public" : "private",
+    from: typeof raw.from === "string" && raw.from.trim() ? raw.from.trim() : "someone",
+    people: Array.isArray(raw.people) ? raw.people.filter((name): name is string => typeof name === "string" && Boolean(name.trim())) : [],
+  };
+}
+
 function normalize(raw: Partial<DashData> | null): DashData {
   const base = seed();
   if (!raw || !Array.isArray(raw.stacks) || !Array.isArray(raw.habits)) return base;
@@ -207,6 +336,8 @@ function normalize(raw: Partial<DashData> | null): DashData {
     freezes: Array.isArray(raw.freezes) ? raw.freezes : [],
     shields: typeof raw.shields === "number" ? raw.shields : 2,
     pixels: raw.pixels && typeof raw.pixels === "object" ? raw.pixels : {},
+    challenges: Array.isArray(raw.challenges) ? raw.challenges.map((row) => normalizeChallenge(row)).filter((row): row is Challenge => row !== null) : base.challenges,
+    invites: Array.isArray(raw.invites) ? raw.invites.map((row) => normalizeInvite(row)).filter((row): row is ChallengeInvite => row !== null) : base.invites,
     settings: { ...base.settings, ...(raw.settings || {}) },
   };
 }
