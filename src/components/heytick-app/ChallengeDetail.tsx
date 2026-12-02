@@ -162,17 +162,6 @@ export default function ChallengeDetail({
     });
   }
 
-  function removePerson(name: string) {
-    const scores = { ...challenge.scores };
-    delete scores[name];
-    patch({
-      ...challenge,
-      people: challenge.people.filter((item) => item !== name),
-      invited: challenge.invited.filter((item) => item !== name),
-      scores,
-    });
-  }
-
   const note = finished
     ? "Look what you built together."
     : logged
@@ -189,38 +178,47 @@ export default function ChallengeDetail({
         @keyframes cd-pulse { 0%, 100% { box-shadow: 0 0 0 0 #fde047; } 50% { box-shadow: 0 0 0 3px #fde047; } }
         .cd-today { animation: cd-pulse 1.6s ease-in-out infinite; }
         @media (prefers-reduced-motion: reduce) { .cd-today { animation: none; } }
-        @media (hover: hover) {
-          .cd-member .cd-remove { opacity: 0; }
-          .cd-member:hover .cd-remove, .cd-member:focus-within .cd-remove { opacity: 1; }
-        }
         .heytick-app .os-window.challenge-open { overflow: visible; }
       `}</style>
       <Window className="challenge-open w-full">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">{challenge.name}</h1>
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <button type="button" className="btn-retro rounded-xl bg-white px-3 py-1.5 text-[13px]" style={{ fontWeight: 700 }} onClick={onBack}>
-              ← Challenges
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <button
+              type="button"
+              aria-label="Back to challenges"
+              onClick={onBack}
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border-2 border-[#1c1917] bg-white shadow-[2px_2px_0_#1c1917]"
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+                <path d="M15 5 8 12l7 7" fill="none" stroke="#1c1917" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </button>
-            <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1c1917] bg-white px-2.5 py-0.5 text-[12px]" style={{ fontWeight: 700 }}>
-              {challenge.visibility === "private" ? <LockIcon /> : <GlobeIcon />}
-              {challenge.visibility === "private" ? "Private" : "Public"}
-            </span>
-            {challenge.host ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1c1917] bg-[#fde047] px-2.5 py-0.5 text-[12px]" style={{ fontWeight: 700 }}>
-                <CrownIcon />
-                You&apos;re hosting
-              </span>
-            ) : null}
-            {logged && !finished ? (
-              <span className="rounded-md border-2 border-[#1c1917] bg-[#22c55e] px-2 py-1 text-[13px]" style={{ fontWeight: 700 }}>+1 day</span>
-            ) : challenge.joined ? (
-              <button type="button" disabled={finished || today > end} className="btn-retro rounded-xl bg-[#fde047] px-3 py-1.5 text-[13px]" style={{ fontWeight: 700 }} onClick={checkIn}>
+            <h1 className="min-w-0 font-semibold tracking-tight text-5xl leading-[1.15]">{challenge.name}</h1>
+          </div>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {challenge.joined && !logged ? (
+              <button type="button" disabled={finished || today > end} className="btn-retro rounded-xl bg-[#fde047] px-3.5 py-2 text-[13px]" style={{ fontWeight: 700 }} onClick={checkIn}>
                 Check in today
               </button>
             ) : null}
+            {challenge.host ? (
+              <button
+                type="button"
+                className={`btn-retro rounded-xl px-3.5 py-2 text-[13px] ${challenge.joined && !logged ? "bg-white" : "bg-[#fde047]"}`}
+                style={{ fontWeight: 700 }}
+                onClick={() => setInviting(true)}
+              >
+                Invite a friend
+              </button>
+            ) : null}
             <div className="relative">
-              <button type="button" aria-label="Challenge menu" aria-expanded={menuOpen} className="px-1 text-[16px] tracking-widest text-[#a8a29e]" onClick={() => { setEnding(false); setMenuOpen((open) => !open); }}>
+              <button
+                type="button"
+                aria-label="Challenge menu"
+                aria-expanded={menuOpen}
+                className="btn-retro grid h-9 w-9 place-items-center rounded-xl bg-white text-[15px] tracking-widest text-[#1c1917]"
+                onClick={() => { setEnding(false); setMenuOpen((open) => !open); }}
+              >
                 ···
               </button>
               {menuOpen ? (
@@ -247,11 +245,41 @@ export default function ChallengeDetail({
           </div>
         </div>
         <p className="mt-2 max-w-xl text-[15px] text-[#444]">{challenge.goal || "Show up for the habit you picked."}</p>
-        <p className="font-mono-retro mt-2 text-[12px] text-[#6b6862]">
-          {challenge.days}-day challenge · Day {Math.max(dayNumber, 1)} · {habitName} · {leftLabel} · Ends {endMeta(end)}
-        </p>
-        {allIn ? <p className="mt-4 rounded-xl border-2 border-[#1c1917] bg-[#22c55e] px-3 py-2 text-[14px]" style={{ fontWeight: 700 }}>The whole crew showed up today!</p> : null}
-        {note ? <p className="mt-4 rounded-xl border-2 border-[#1c1917] bg-[#fffbe6] px-3 py-2 text-[14px]">{note}</p> : null}
+        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#1c1917]/25 bg-[#faf9f6] px-2.5 py-0.5 font-mono-retro text-[11px] font-bold text-[#6b6862]">
+            {challenge.visibility === "private" ? <LockIcon /> : <GlobeIcon />}
+            {challenge.visibility === "private" ? "Private" : "Public"}
+          </span>
+          {challenge.host ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#1c1917]/25 bg-[#fffbeb] px-2.5 py-0.5 font-mono-retro text-[11px] font-bold text-[#1c1917]">
+              <CrownIcon />
+              Host
+            </span>
+          ) : null}
+          <p className="font-mono-retro text-[12px] text-[#6b6862]">
+            {challenge.days}-day challenge · Day {Math.max(dayNumber, 1)} · {habitName} · {leftLabel} · Ends {endMeta(end)}
+          </p>
+        </div>
+        {allIn || note ? (
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {allIn ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1c1917] bg-[#bbf7d0] px-3 py-1 text-[12px] font-bold text-[#1c1917]">
+                <span className="h-2 w-2 rounded-full border border-[#1c1917] bg-[#16a34a]" aria-hidden="true" />
+                The whole crew showed up today!
+              </span>
+            ) : null}
+            {note ? (
+              <span className="inline-flex items-center gap-2 rounded-full border-2 border-[#1c1917] bg-[#fffbe6] px-3 py-1 text-[12px] font-semibold text-[#1c1917]">
+                <span>{note}</span>
+                {logged && !finished ? (
+                  <span className="rounded-full border border-[#1c1917] bg-[#bbf7d0] px-2 py-0.5 font-mono-retro text-[11px] font-bold">
+                    +1 day
+                  </span>
+                ) : null}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
         <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat hot value={`${streak} ${streak === 1 ? "day" : "days"}`} label="Current streak" hint={streak > 0 ? "In a row" : "Check in to start"} />
           <Stat value={you ? `#${you.rank}` : "—"} label="Rank" hint={you?.tied ? "Shared" : you ? `of ${challenge.people.length}` : undefined} />
@@ -262,145 +290,219 @@ export default function ChallengeDetail({
           <div className="h-full bg-[#fde047]" style={{ width: `${pct}%` }} />
         </div>
         <p className="mt-2 font-mono-retro text-[12px] text-[#6b6862]">{pct}% complete · {challenge.doneDays} of {challenge.days} days</p>
-      </Window>
 
-      <Window className="w-full">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="tracking-tight text-[#1c1917]" style={{ fontSize: 25, fontWeight: 700, lineHeight: 1.1 }}>The journey</h2>
-          <p className="flex flex-wrap gap-3 font-mono-retro text-[11px] text-[#6b6862]">
-            <span>Green completed</span>
-            <span>Yellow still open</span>
-            <span>Ring halfway</span>
-            <span>Bar on the last day</span>
-          </p>
-        </div>
-        <div className="mt-3 grid grid-cols-[repeat(10,minmax(0,1fr))] gap-1.5 sm:grid-cols-[repeat(15,minmax(0,1fr))]" aria-label={`Your ${challenge.days} days`}>
-              {Array.from({ length: challenge.days }, (_, index) => {
-                const iso = addDays(challenge.startedOn, index);
-                const isToday = iso === today;
-                const future = iso > today;
-                const done = checkedDays.has(iso);
-                const waiting = isToday && !done;
-                const day = index + 1;
-                const mark = day === challenge.days ? "finish" : day === halfway ? "halfway" : "";
-                const state = future ? "upcoming" : done ? "completed" : waiting ? "today" : "missed";
-                return (
-                  <span
-                    key={iso}
-                    title={`Day ${day}, ${state}${mark ? `, ${mark}` : ""}`}
-                    aria-label={`Day ${day}, ${state}${mark ? `, ${mark}` : ""}`}
-                    className={`grid aspect-square place-items-center rounded-md border-2 text-[12px] sm:text-[13px] ${waiting ? "cd-today border-[#1c1917] bg-[#fde047]" : done ? "border-[#1c1917] bg-[#22c55e]" : future ? "border-dashed border-[#1c1917] bg-[#faf9f6] text-[#6b6862]" : "border-[#1c1917] bg-white"} ${done && isToday ? "shadow-[inset_0_0_0_1px_#1c1917]" : ""} ${mark === "halfway" ? "ring-2 ring-[#1c1917] ring-offset-1" : ""} ${mark === "finish" ? "shadow-[inset_0_-3px_0_#1c1917]" : ""}`}
-                    style={{ fontWeight: 700 }}
-                  >
-                    {day}
-                  </span>
-                );
-              })}
-        </div>
-      </Window>
-
-      <div className="grid items-stretch gap-5 lg:grid-cols-2">
-        <Window className="flex h-full flex-col" bodyClassName="flex min-h-0 flex-1 flex-col">
-            <h2 className="flex items-baseline gap-2 tracking-tight text-[#1c1917]" style={{ fontSize: 25, fontWeight: 700, lineHeight: 1.1 }}>
-              The leaderboard
-              <span className="font-normal text-[#a8a29e]" style={{ fontSize: 15, fontWeight: 400 }}>{challenge.people.length}</span>
-            </h2>
-          <ol className="-mx-4 mt-3 sm:-mx-5">
-              {board.map((row) => {
-                const yours = row.name.toLowerCase() === "you";
-                const checked = here(row.name);
-                return (
-                  <li key={row.name} className={`flex items-center gap-3 border-b-2 border-[#1c1917] px-4 py-2.5 last:border-b-0 sm:px-5 ${row.rank === 1 ? "bg-[#fde047]" : "bg-white"}`}>
-                    <span className="w-14 shrink-0 font-mono-retro text-[13px]" style={{ fontWeight: 700 }}>#{row.rank}{row.tied ? " tie" : ""}</span>
-                    <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-[#1c1917] text-[12px] ${yours ? "bg-[#fde047]" : "bg-white"}`} style={{ fontWeight: 700 }}>{initials(row.name)}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px]" style={{ fontWeight: 700 }}>{row.name}</span>
-                      <span className="text-[13px] text-[#444]">{row.days ?? 0}/{challenge.days} days · {checked ? "Checked in today" : "Yet to check in"}</span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-            {board.some((row) => row.tied) ? <p className="mt-3 font-mono-retro text-[11px] text-[#6b6862]">Same number of days shares a rank. The next place skips ahead.</p> : null}
-        </Window>
-
-        <Window className="flex h-full flex-col" bodyClassName="flex min-h-0 flex-1 flex-col">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="tracking-tight text-[#1c1917]" style={{ fontSize: 25, fontWeight: 700, lineHeight: 1.1 }}>Crew</h2>
-              {challenge.host ? (
-                <button type="button" className="btn-retro rounded-xl bg-[#fde047] px-3 py-1.5 text-[13px]" style={{ fontWeight: 700 }} onClick={() => setInviting(true)}>
-                  Invite a friend
-                </button>
-              ) : null}
+        <section className="mt-5 rounded-xl border-2 border-[#1c1917] bg-white p-4 shadow-[2px_2px_0_#1c1917]">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="tracking-tight text-[#1c1917]" style={{ fontSize: 25, fontWeight: 700, lineHeight: 1.1 }}>The journey</h2>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono-retro text-[11px] text-[#6b6862]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-3 w-3 rounded-[3px] border border-[#1c1917] bg-[#22c55e]" aria-hidden="true" />
+                Done
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-3 w-3 rounded-[3px] border border-[#1c1917] bg-[#fde047]" aria-hidden="true" />
+                Open
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-3 w-3 rounded-[3px] border border-dashed border-[#1c1917] bg-[#faf9f6]" aria-hidden="true" />
+                Upcoming
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-3 w-3 rounded-[3px] border border-[#1c1917] bg-white ring-1 ring-[#1c1917] ring-offset-1" aria-hidden="true" />
+                Halfway
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="relative h-3 w-3 overflow-hidden rounded-[3px] border border-[#1c1917] bg-[#fffbeb]" aria-hidden="true">
+                  <span className="absolute inset-x-0 bottom-0 h-1 bg-[repeating-linear-gradient(90deg,#1c1917_0_2px,#fff_2px_4px)]" />
+                </span>
+                Finish
+              </span>
             </div>
-            {allIn ? <p className="mt-3 rounded-xl border-2 border-[#1c1917] bg-[#22c55e] px-3 py-2 text-[14px]" style={{ fontWeight: 700 }}>Everyone&apos;s checked in</p> : null}
-            <ul className="-mx-4 mt-3 sm:-mx-5">
+          </div>
+          <div
+            className={`mt-4 grid gap-2 ${
+              challenge.days === 7
+                ? "grid-cols-7"
+                : challenge.days === 14
+                  ? "grid-cols-7 sm:grid-cols-14"
+                  : "grid-cols-5 sm:grid-cols-10 lg:grid-cols-[repeat(15,minmax(0,1fr))]"
+            }`}
+            aria-label={`Your ${challenge.days} days`}
+          >
+            {Array.from({ length: challenge.days }, (_, index) => {
+              const iso = addDays(challenge.startedOn, index);
+              const isToday = iso === today;
+              const future = iso > today;
+              const done = checkedDays.has(iso);
+              const waiting = isToday && !done;
+              const day = index + 1;
+              const mark = day === challenge.days ? "finish" : day === halfway ? "halfway" : "";
+              const state = future ? "upcoming" : done ? "completed" : waiting ? "today" : "missed";
+              const label = `${endMeta(iso)} · Day ${day}, ${state}${mark ? `, ${mark}` : ""}`;
+              return (
+                <span
+                  key={iso}
+                  title={label}
+                  aria-label={label}
+                  className={`relative grid h-10 w-full place-items-center overflow-hidden rounded-lg border-2 font-mono-retro text-[12px] transition-transform hover:-translate-y-0.5 ${
+                    waiting
+                      ? "cd-today border-[#1c1917] bg-[#fde047]"
+                      : done
+                        ? "border-[#1c1917] bg-[#22c55e]"
+                        : mark === "finish"
+                          ? "border-[#1c1917] bg-[#fffbeb] text-[#1c1917]"
+                          : future
+                            ? "border-dashed border-[#1c1917]/55 bg-[#faf9f6] text-[#6b6862]"
+                            : "border-[#1c1917] bg-white"
+                  } ${done && isToday ? "shadow-[inset_0_0_0_1px_#1c1917]" : ""} ${mark === "halfway" ? "ring-2 ring-[#1c1917] ring-offset-1" : ""}`}
+                  style={{ fontWeight: 700 }}
+                >
+                  <span className={mark === "finish" ? "-translate-y-0.5" : undefined}>{day}</span>
+                  {mark === "finish" ? (
+                    <span
+                      className="absolute inset-x-0 bottom-0 h-1.5 border-t border-[#1c1917] bg-[repeating-linear-gradient(90deg,#1c1917_0_4px,#ffffff_4px_8px)]"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </span>
+              );
+            })}
+          </div>
+        </section>
+
+        <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
+          <section className="rounded-xl border-2 border-[#1c1917] bg-white p-4 shadow-[2px_2px_0_#1c1917]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 tracking-tight text-[#1c1917]" style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.1 }}>
+                The leaderboard
+                <span className="rounded-full border border-[#1c1917]/25 bg-[#faf9f6] px-2 py-0.5 font-mono-retro text-[12px] font-bold text-[#6b6862]">
+                  {challenge.people.length}
+                </span>
+              </h2>
+            </div>
+            <ol className="mt-3.5 grid gap-2.5">
               {board.map((row) => {
                 const yours = row.name.toLowerCase() === "you";
                 const checked = here(row.name);
                 const sent = nudged.includes(row.name);
+                const score = row.days ?? 0;
+                const width = challenge.days ? Math.min(100, Math.round((score / challenge.days) * 100)) : 0;
                 return (
-                  <li key={row.name} className="cd-member flex items-center gap-3 border-b-2 border-[#1c1917] px-4 py-2.5 last:border-b-0 sm:px-5">
-                    <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-[#1c1917] text-[12px] ${yours ? "bg-[#fde047]" : "bg-white"}`} style={{ fontWeight: 700 }}>{initials(row.name)}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px]" style={{ fontWeight: 700 }}>{row.name}</span>
-                      <span className="text-[13px] text-[#444]">{checked ? "Checked in today" : "Yet to check in"}</span>
-                    </span>
-                    {!allIn && !checked && !yours ? (
-                      <button type="button" className="rounded-full border-2 border-[#1c1917] bg-white px-2.5 py-0.5 text-[12px]" style={{ fontWeight: 700 }} onClick={() => setNudged((current) => current.includes(row.name) ? current : [...current, row.name])}>
-                        {sent ? "Nudged" : "Nudge"}
-                      </button>
-                    ) : null}
-                    {challenge.host && !yours ? (
-                      <button type="button" className="cd-remove rounded-full border-2 border-[#1c1917] bg-white px-2 py-0.5 text-[12px] text-[#dc2626]" style={{ fontWeight: 700 }} onClick={() => removePerson(row.name)}>
-                        Remove
-                      </button>
-                    ) : null}
+                  <li
+                    key={row.name}
+                    className={`cd-member grid gap-2 rounded-xl border-2 border-[#1c1917] p-3 ${
+                      yours ? "bg-[#fff8c8] shadow-[2px_2px_0_#1c1917]" : "bg-white"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span className="rounded-md border border-[#1c1917]/25 bg-[#faf9f6] px-2 py-0.5 font-mono-retro text-[11px] font-bold text-[#1c1917]">
+                        #{row.rank}{row.tied ? " tie" : ""}
+                      </span>
+                      <span
+                        className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-[#1c1917] text-[12px] ${
+                          yours ? "bg-[#fde047]" : "bg-[#faf9f6]"
+                        }`}
+                        style={{ fontWeight: 700 }}
+                      >
+                        {initials(row.name)}
+                      </span>
+                      <div className="flex min-w-0 flex-1 items-center gap-2">
+                        <span className="truncate text-[15px]" style={{ fontWeight: 700 }}>{row.name}</span>
+                        {yours ? (
+                          <span className="rounded-full border border-[#1c1917] bg-[#fde047] px-2 py-0.5 font-mono-retro text-[10px] font-bold">
+                            YOU
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {!allIn && !checked && !yours ? (
+                          <button
+                            type="button"
+                            className="rounded-full border-2 border-[#1c1917] bg-white px-2.5 py-0.5 text-[11px] font-bold hover:bg-[#fffbe6]"
+                            onClick={() => setNudged((current) => current.includes(row.name) ? current : [...current, row.name])}
+                          >
+                            {sent ? "Nudged" : "Nudge"}
+                          </button>
+                        ) : null}
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full border border-[#1c1917] px-2.5 py-0.5 font-mono-retro text-[11px] font-bold ${
+                            checked ? "bg-[#bbf7d0] text-[#1c1917]" : "bg-[#faf9f6] text-[#6b6862]"
+                          }`}
+                        >
+                          <span className={`h-1.5 w-1.5 rounded-full ${checked ? "bg-[#16a34a]" : "bg-[#a8a29e]"}`} aria-hidden="true" />
+                          {checked ? "Done" : "Open"}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="grid gap-1">
+                      <div className="flex items-center justify-between font-mono-retro text-[11px] text-[#6b6862]">
+                        <span>{score}/{challenge.days} days</span>
+                        <span>{width}%</span>
+                      </div>
+                      <div className="h-2.5 w-full overflow-hidden rounded-full border-2 border-[#1c1917] bg-white">
+                        <div className="h-full bg-[#fde047] transition-[width] duration-300" style={{ width: `${width}%` }} />
+                      </div>
+                    </div>
                   </li>
                 );
               })}
               {challenge.invited.map((name) => (
-                <li key={`invited-${name}`} className="cd-member flex items-center gap-3 border-b-2 border-dashed border-[#1c1917] px-4 py-2.5 last:border-b-0 sm:px-5">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-dashed border-[#1c1917] text-[12px]" style={{ fontWeight: 700 }}>{initials(name)}</span>
+                <li key={`invited-${name}`} className="cd-member flex items-center gap-3 rounded-xl border-2 border-dashed border-[#1c1917] bg-[#faf9f6] px-3 py-2.5">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-dashed border-[#1c1917] bg-white text-[12px]" style={{ fontWeight: 700 }}>{initials(name)}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px]" style={{ fontWeight: 700 }}>@{name}</span>
+                    <span className="block truncate text-[14px]" style={{ fontWeight: 700 }}>@{name}</span>
                     <span className="font-mono-retro text-[11px] text-[#6b6862]">Invited</span>
                   </span>
-                  {challenge.host ? (
-                    <button type="button" className="cd-remove rounded-full border-2 border-[#1c1917] bg-white px-2 py-0.5 text-[12px] text-[#dc2626]" style={{ fontWeight: 700 }} onClick={() => removePerson(name)}>
-                      Remove
-                    </button>
-                  ) : null}
                 </li>
               ))}
-            </ul>
-        </Window>
-      </div>
+            </ol>
+            {board.some((row) => row.tied) ? (
+              <p className="mt-3 font-mono-retro text-[11px] text-[#6b6862]">
+                Same number of days shares a rank. The next place skips ahead.
+              </p>
+            ) : null}
+          </section>
 
-      <Window className="w-full">
-            <h2 className="tracking-tight text-[#1c1917]" style={{ fontSize: 25, fontWeight: 700, lineHeight: 1.1 }}>Crew activity</h2>
-            <ul className="-mx-4 mt-3 sm:-mx-5">
+          <section className="rounded-xl border-2 border-[#1c1917] bg-white p-4 shadow-[2px_2px_0_#1c1917]">
+            <h2 className="tracking-tight text-[#1c1917]" style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.1 }}>Crew activity</h2>
+            <ul className="mt-3.5 grid gap-2.5">
               {board.filter((row) => here(row.name)).map((row) => {
                 const id = `act-${row.name}`;
                 return (
-                  <li key={id} className="flex items-center gap-3 border-b-2 border-[#1c1917] px-4 py-2.5 last:border-b-0 sm:px-5">
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-[#1c1917] bg-[#fde047] text-[11px]" style={{ fontWeight: 700 }}>{initials(row.name)}</span>
-                    <span className="min-w-0 flex-1 text-[14px]"><span style={{ fontWeight: 700 }}>{row.name}</span> completed day {Math.max(dayNumber, 1)}.</span>
+                  <li key={id} className="flex items-center justify-between gap-3 rounded-xl border-2 border-[#1c1917] bg-[#faf9f6] px-3 py-2.5">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-[#1c1917] bg-[#fde047] text-[11px]" style={{ fontWeight: 700 }}>{initials(row.name)}</span>
+                      <div className="min-w-0">
+                        <p className="truncate text-[13px] text-[#1c1917]">
+                          <span style={{ fontWeight: 700 }}>{row.name}</span> completed day {Math.max(dayNumber, 1)}.
+                        </p>
+                        <p className="font-mono-retro text-[10px] text-[#6b6862]">Today</p>
+                      </div>
+                    </div>
                     <Cheers id={id} cheers={cheers} onToggle={toggleCheer} />
-                    <span className="font-mono-retro text-[11px] text-[#6b6862]">Today</span>
                   </li>
                 );
               })}
               {nudged.map((name) => (
-                <li key={`nudge-${name}`} className="flex items-center gap-3 border-b-2 border-[#1c1917] px-4 py-2.5 last:border-b-0 sm:px-5">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-[#1c1917] bg-white text-[11px]" style={{ fontWeight: 700 }}>{initials(name)}</span>
-                  <span className="min-w-0 flex-1 text-[14px]">You nudged {name}.</span>
+                <li key={`nudge-${name}`} className="flex items-center justify-between gap-3 rounded-xl border-2 border-[#1c1917] bg-white px-3 py-2.5">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-[#1c1917] bg-white text-[11px]" style={{ fontWeight: 700 }}>{initials(name)}</span>
+                    <div className="min-w-0">
+                      <p className="truncate text-[13px] text-[#1c1917]">You nudged {name}.</p>
+                      <p className="font-mono-retro text-[10px] text-[#6b6862]">Today</p>
+                    </div>
+                  </div>
                   <Cheers id={`nudge-${name}`} cheers={cheers} onToggle={toggleCheer} />
-                  <span className="font-mono-retro text-[11px] text-[#6b6862]">Today</span>
                 </li>
               ))}
-              {!board.some((row) => here(row.name)) && !nudged.length ? <li className="px-4 py-2.5 text-[14px] text-[#6b6862] sm:px-5">Quiet so far today. A check-in gets the crew moving.</li> : null}
+              {!board.some((row) => here(row.name)) && !nudged.length ? (
+                <li className="rounded-xl border-2 border-dashed border-[#1c1917]/30 bg-[#faf9f6] px-3 py-4 text-center text-[13px] text-[#6b6862]">
+                  Quiet so far today. A check-in gets the crew moving.
+                </li>
+              ) : null}
             </ul>
+          </section>
+        </div>
       </Window>
 
       {challenge.host && inviting ? (
