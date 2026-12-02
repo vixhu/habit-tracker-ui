@@ -181,13 +181,35 @@ export function AccountView({
           Change password
         </button>
       </div>
+      <section className="set-block">
+        <h2 className="set-title">Data</h2>
+        <div className="set-card">
+          <div className="set-row">
+            <div>
+              <p className="set-label">Export JSON</p>
+              <p className="set-hint">Download this account’s lists.</p>
+            </div>
+            <div className="set-controls">
+              <button type="button" className="set-text" onClick={onExportJson}>
+                Export
+              </button>
+            </div>
+          </div>
+          <div className="set-row">
+            <div>
+              <p className="set-label">Export CSV</p>
+              <p className="set-hint">A spreadsheet of checks.</p>
+            </div>
+            <div className="set-controls">
+              <button type="button" className="set-text" onClick={onExportCsv}>
+                Export
+              </button>
+            </div>
+          </div>
+          <p className="set-lead">Your lists stay on this device.</p>
+        </div>
+      </section>
       <div className="mt-5 flex flex-wrap gap-2">
-        <button type="button" className="btn-retro rounded-xl bg-white px-3 py-1.5 text-[13px] font-bold" onClick={onExportJson}>
-          Export JSON
-        </button>
-        <button type="button" className="btn-retro rounded-xl bg-white px-3 py-1.5 text-[13px] font-bold" onClick={onExportCsv}>
-          Export CSV
-        </button>
         <button type="button" className="btn-retro rounded-xl bg-white px-3 py-1.5 text-[13px] font-bold" onClick={onReset}>
           Reset sample data
         </button>
@@ -247,6 +269,11 @@ const ACCOUNT_CSS = `
 .heytick-app .set h1.set-title,.heytick-app .set h2.set-sheet-title{margin:0;font-family:inherit;font-weight:700;letter-spacing:-.035em}
 .heytick-app .set h1.set-title{font-size:clamp(40px,5vw,52px);line-height:1.05}
 .set-card{margin-top:28px;padding:2px 16px;background:#fff;border:2px solid #1c1917;border-radius:14px;box-shadow:3px 3px 0 #1c1917}
+.set-block{margin-top:28px}
+.set-block h2{margin:0;font-size:28px;font-weight:700;letter-spacing:-.035em;line-height:1.15}
+.set-block .set-card{margin-top:12px}
+.set-lead{margin:0;padding:14px 0 12px;border-top:1px solid #f0eeea;font-size:14px;color:#78716c}
+.set-card>.set-row:has(+ .set-lead){border-bottom:0}
 .set-profile{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #f0eeea}
 .set-avatar{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border:2px solid #1c1917;border-radius:999px;background:var(--tick-accent,#fde047);font-size:18px;font-weight:700}
 .set-name{margin:0;font-size:16px;font-weight:700}

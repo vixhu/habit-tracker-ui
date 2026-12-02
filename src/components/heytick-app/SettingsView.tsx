@@ -32,8 +32,6 @@ export default function SettingsView({
   onChange,
   onTime,
   onFreeze,
-  onExportJson,
-  onExportCsv,
   onResetProgress,
   onDeleteAccount,
   onSignOut,
@@ -48,8 +46,6 @@ export default function SettingsView({
   onChange: (patch: Partial<DashSettings>) => void;
   onTime: (value: string) => void;
   onFreeze: () => void;
-  onExportJson: () => void;
-  onExportCsv: () => void;
   onResetProgress: () => void;
   onDeleteAccount: () => void;
   onSignOut: () => void;
@@ -123,6 +119,29 @@ export default function SettingsView({
           />
         </Group>
 
+        <Group title="Little joys">
+          <Row
+            label="Sound effects"
+            hint="A satisfying little tick."
+            control={<Toggle on={settings.sound} label="Sound effects" onToggle={() => onChange({ sound: !settings.sound })} />}
+          />
+          <Row
+            label="Celebrations"
+            hint="Confetti for showing up."
+            control={<Toggle on={settings.celebrate} label="Celebrations" onToggle={() => onChange({ celebrate: !settings.celebrate })} />}
+          />
+          <Row
+            label="Milestone celebrations"
+            hint="Celebrate 7, 30, 100 days and beyond."
+            control={<Toggle on={settings.milestones} label="Milestone celebrations" onToggle={() => onChange({ milestones: !settings.milestones })} />}
+          />
+          <Row
+            label="Reduce motion"
+            hint="Keep things calm and simple."
+            control={<Toggle on={settings.reduceMotion} label="Reduce motion" onToggle={() => onChange({ reduceMotion: !settings.reduceMotion })} />}
+          />
+        </Group>
+
         <Group title="Preferences">
           <Row
             label="Start of the week"
@@ -174,6 +193,15 @@ export default function SettingsView({
           />
         </Group>
 
+        <Group title="Support & feedback">
+          <LinkRow label="Share feedback" onClick={() => { setNote(""); setSheet("feedback"); }} />
+          <LinkRow label="Report a bug" onClick={() => { setNote(""); setSheet("bug"); }} />
+          <LinkRow label="Request a feature" onClick={() => { setNote(""); setSheet("feature"); }} />
+          <LinkRow label="Keyboard shortcuts" onClick={() => setSheet("keys")} />
+          <LinkRow label="What's new" onClick={() => setSheet("news")} />
+          <LinkRow label="About heytick" onClick={() => setSheet("about")} />
+        </Group>
+
         <Group title="Reminders">
           <Row
             label="Gentle morning ping"
@@ -214,44 +242,6 @@ export default function SettingsView({
           />
         </Group>
 
-        <Group title="Little joys">
-          <Row
-            label="Sound effects"
-            hint="A satisfying little tick."
-            control={<Toggle on={settings.sound} label="Sound effects" onToggle={() => onChange({ sound: !settings.sound })} />}
-          />
-          <Row
-            label="Celebrations"
-            hint="Confetti for showing up."
-            control={<Toggle on={settings.celebrate} label="Celebrations" onToggle={() => onChange({ celebrate: !settings.celebrate })} />}
-          />
-          <Row
-            label="Milestone celebrations"
-            hint="Celebrate 7, 30, 100 days and beyond."
-            control={<Toggle on={settings.milestones} label="Milestone celebrations" onToggle={() => onChange({ milestones: !settings.milestones })} />}
-          />
-          <Row
-            label="Reduce motion"
-            hint="Keep things calm and simple."
-            control={<Toggle on={settings.reduceMotion} label="Reduce motion" onToggle={() => onChange({ reduceMotion: !settings.reduceMotion })} />}
-          />
-        </Group>
-
-        <Group title="Data">
-          <p className="set-lead">Your lists stay on this device.</p>
-          <Row label="Export JSON" hint="Download this account’s lists." extra={<TextButton onClick={onExportJson}>Export</TextButton>} />
-          <Row label="Export CSV" hint="A spreadsheet of checks." extra={<TextButton onClick={onExportCsv}>Export</TextButton>} />
-        </Group>
-
-        <Group title="Support & feedback">
-          <LinkRow label="Share feedback" onClick={() => { setNote(""); setSheet("feedback"); }} />
-          <LinkRow label="Report a bug" onClick={() => { setNote(""); setSheet("bug"); }} />
-          <LinkRow label="Request a feature" onClick={() => { setNote(""); setSheet("feature"); }} />
-          <LinkRow label="Keyboard shortcuts" onClick={() => setSheet("keys")} />
-          <LinkRow label="What's new" onClick={() => setSheet("news")} />
-          <LinkRow label="About heytick" onClick={() => setSheet("about")} />
-        </Group>
-
         <Group title="Danger zone" span>
           <Row
             label="Reset progress"
@@ -273,13 +263,13 @@ export default function SettingsView({
           />
         </Group>
 
-        <div className="set-logout set-span">
+        <div className="set-footbar set-span">
+          <p className="set-foot">made for humans, not machines.</p>
           <button type="button" className="set-logout-btn" onClick={onSignOut}>
             Log out
           </button>
         </div>
       </div>
-      <p className="set-foot">made for humans, not machines.</p>
 
       {sheet === "feedback" || sheet === "bug" || sheet === "feature" ? (
         <Sheet title={sheet} onClose={() => setSheet(null)}>
@@ -414,14 +404,6 @@ function LinkRow({ label, onClick }: { label: string; onClick: () => void }) {
   );
 }
 
-function TextButton({ children, onClick }: { children: string; onClick: () => void }) {
-  return (
-    <button type="button" className="set-text" onClick={onClick}>
-      {children}
-    </button>
-  );
-}
-
 function Toggle({ on, label, onToggle }: { on: boolean; label: string; onToggle: () => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} className={on ? "set-toggle on" : "set-toggle"} onClick={onToggle}>
@@ -481,44 +463,43 @@ function formatClock(value: string, clock: ClockFormat) {
 const CSS = `
 .heytick-app .set h1.set-title,.heytick-app .set h2.set-title,.heytick-app .set h2.set-sheet-title{margin:0;font-family:inherit;font-weight:700;letter-spacing:-.035em}
 .heytick-app .set h1.set-title{font-size:clamp(40px,5vw,52px);line-height:1.05}
-.heytick-app .set h2.set-title{font-size:28px;line-height:1.15}
+.heytick-app .set h2.set-title{margin:0 0 12px;font-size:28px;line-height:1.15}
 .set{container:settings / inline-size}
-.set-stack{margin-top:20px}
-.set-stack>section{container:setgroup / inline-size;min-width:0;margin:0 0 12px}
-.set-stack>.set-logout{margin:4px 0 0}
+.set-stack{display:grid;grid-template-columns:1fr;row-gap:36px;margin-top:28px;align-items:stretch}
+.set-stack>section{display:flex;flex-direction:column;min-width:0;height:100%}
 .heytick-app .set.os-window{overflow:visible}
-.set-card{container-type:inline-size;margin-top:10px;padding:2px 16px;background:#fff;border:2px solid #1c1917;border-radius:14px;box-shadow:3px 3px 0 #1c1917}
+.set-card{container-type:inline-size;display:flex;flex:1;flex-direction:column;margin:0;padding:0;background:#fff;border:2px solid #1c1917;border-radius:14px;box-shadow:3px 3px 0 #1c1917;overflow:hidden}
 .set-profile{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #f0eeea}
 .set-avatar{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border:2px solid #1c1917;border-radius:999px;background:var(--tick-accent,#fde047);font-size:18px;font-weight:700}
 .set-name{margin:0;font-size:16px;font-weight:700}
 .set-hint{margin:2px 0 0;font-size:13px;line-height:1.35;color:#78716c}
 .set-label{margin:0;font-size:14px;font-weight:650;line-height:1.3}
-.set-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 18px;padding:14px 0;border-bottom:1px solid #f0eeea}
-.set-card>.set-row:last-child,.set-linkrow:last-child{border-bottom:0}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;padding:12px 20px}
+.set-card>.set-row+.set-row,.set-card>.set-linkrow+.set-linkrow{border-top:2px solid #efece6}
 .set-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;min-width:0}
-.set-linkrow{display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 0;border:0;border-bottom:1px solid #f0eeea;background:transparent;font-size:14px;font-weight:650;text-align:left}
-.set-linkrow::after{content:">";font-size:16px;line-height:1;color:#78716c}
-.set-linkrow:hover{color:#111}
-.set-text{border:0;background:transparent;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
-.set-seg{display:inline-flex;max-width:100%;overflow:hidden;background:#fff;border:2px solid #1c1917;border-radius:999px;box-shadow:2px 3px 0 #1c1917}
-.set-seg button{padding:6px 12px;border:0;background:#fff;font-size:13px;font-weight:700;line-height:1.2;white-space:nowrap}
+.set-linkrow{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:64px;padding:12px 20px;border:0;background:transparent;font-size:14px;font-weight:700;text-align:left;cursor:pointer}
+.set-linkrow::after{content:"";flex:0 0 auto;width:8px;height:8px;border-right:2px solid #1c1917;border-bottom:2px solid #1c1917;transform:rotate(-45deg)}
+.set-linkrow:hover{background:#fff7cc}
+.set-text{display:inline-flex;align-items:center;height:38px;border:0;background:transparent;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.set-seg{display:inline-flex;align-items:stretch;height:38px;max-width:100%;overflow:hidden;background:#fff;border:2px solid #1c1917;border-radius:999px;box-shadow:2px 3px 0 #1c1917}
+.set-seg button{display:inline-flex;align-items:center;height:100%;padding:0 14px;border:0;background:#fff;font-size:14px;font-weight:700;line-height:1;white-space:nowrap}
 .set-seg button+button{border-left:2px solid #1c1917}
 .set-seg button.on{background:var(--tick-accent,#fde047)}
-.set-toggle{position:relative;box-sizing:border-box;flex:0 0 auto;width:52px;height:30px;padding:0;border:2px solid #1c1917;border-radius:999px;background:#fff;box-shadow:2px 2px 0 #1c1917;line-height:0}
-.set-toggle span{position:absolute;top:2px;left:2px;box-sizing:border-box;width:22px;height:22px;border:2px solid #1c1917;border-radius:999px;background:#fff}
+.set-toggle{position:relative;box-sizing:border-box;flex:0 0 auto;width:64px;height:38px;padding:0;border:2px solid #1c1917;border-radius:999px;background:#fff;box-shadow:2px 2px 0 #1c1917;line-height:0}
+.set-toggle span{position:absolute;top:4px;left:4px;box-sizing:border-box;width:26px;height:26px;border:2px solid #1c1917;border-radius:999px;background:#fff}
 .set-toggle.on{background:var(--tick-accent,#fde047)}
-.set-toggle.on span{left:24px}
-.set-swatches{display:flex;gap:8px}
-.set-swatches button{width:28px;height:28px;padding:0;border:2px solid #1c1917;border-radius:999px;box-shadow:none}
+.set-toggle.on span{left:30px}
+.set-swatches{display:flex;align-items:center;gap:8px;height:38px}
+.set-swatches button{width:32px;height:32px;padding:0;border:2px solid #1c1917;border-radius:999px;box-shadow:none}
 .set-swatches button.on{box-shadow:2px 2px 0 #1c1917}
-.set-clock{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:96px;padding:6px 12px;border:2px solid #1c1917;border-radius:999px;background:#fff;box-shadow:2px 3px 0 #1c1917;font-size:13px;font-weight:700;line-height:1.2}
+.set-clock{position:relative;display:inline-flex;align-items:center;justify-content:center;height:38px;min-width:104px;padding:0 14px;border:2px solid #1c1917;border-radius:999px;background:#fff;box-shadow:2px 3px 0 #1c1917;font-size:14px;font-weight:700;line-height:1}
 .set-clock input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.set-lead{margin:12px 0 0;font-size:13px;color:#78716c}
-.set-danger{padding:6px 12px;border:2px solid #1c1917;border-radius:999px;background:#fff;box-shadow:2px 2px 0 #1c1917;font-size:13px;font-weight:700}
+.set-lead{margin-top:auto;padding:12px 20px;border-top:2px solid #efece6;font-size:14px;color:#78716c}
+.set-danger{display:inline-flex;align-items:center;height:38px;padding:0 14px;border:2px solid #1c1917;border-radius:999px;background:#fff;box-shadow:2px 2px 0 #1c1917;font-size:14px;font-weight:700}
 .set-danger.bad{color:#b42318}
-.set-logout{display:flex;justify-content:flex-end}
-.set-logout-btn{padding:8px 16px;border:2px solid #1c1917;border-radius:999px;background:var(--tick-accent,#fde047);box-shadow:2px 3px 0 #1c1917;font-size:14px;font-weight:700}
-.set-foot{margin:16px 0 4px;text-align:center;font-size:13px;color:#78716c}
+.set-footbar{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.set-logout-btn{display:inline-flex;align-items:center;height:38px;padding:0 16px;border:2px solid #1c1917;border-radius:999px;background:var(--tick-accent,#fde047);box-shadow:2px 3px 0 #1c1917;font-size:14px;font-weight:700}
+.set-foot{margin:0;text-align:left;font-size:13px;color:#78716c}
 .set-sheet-title{margin:0 0 8px;font-family:inherit;font-weight:700;font-size:28px;letter-spacing:-.03em}
 .set-field{display:grid;gap:6px;margin-top:12px;font-size:13px;font-weight:700}
 .set-field input,.set-field textarea{width:100%;padding:8px 10px;border:2px solid #1c1917;border-radius:12px;background:#fff;font:inherit;font-weight:400}
@@ -527,22 +508,14 @@ const CSS = `
 .set-keys,.set-news{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none;font-size:14px}
 .set-keys kbd{padding:1px 6px;border:2px solid #1c1917;border-radius:6px;background:#fff;font-family:inherit;font-size:12px}
 .set-about,.set-recap{margin:8px 0 0;font-size:15px}
-@container settings (min-width:960px){
-  .set-stack{columns:2;column-gap:12px}
-  .set-stack>section,.set-stack>.set-logout{break-inside:avoid}
-  .set-span{column-span:all}
-}
-@container setgroup (min-width:500px){
-  .set-card{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-content:start}
-  .set-profile,.set-linkrow,.set-lead{grid-column:1 / -1}
-  .set-row{grid-column:1 / -1;grid-template-columns:subgrid}
-  .set-seg{width:100%;min-width:max-content}
-  .set-seg button{flex:1 1 0;text-align:center}
+@container settings (min-width:900px){
+  .set-stack{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+  .set-span{grid-column:1 / -1}
 }
 @container(max-width:480px){
-  .set-row.set-wide{grid-template-columns:minmax(0,1fr);gap:10px}
-  .set-row.set-wide .set-controls{justify-content:stretch}
-  .set-row.set-wide .set-seg{width:100%;min-width:0}
-  .set-row.set-wide .set-seg button{flex:1 1 0;padding:8px 4px}
+  .set-row.set-wide{flex-wrap:wrap}
+  .set-row.set-wide .set-controls{justify-content:stretch;width:100%}
+  .set-row.set-wide .set-seg{width:100%}
+  .set-row.set-wide .set-seg button{flex:1 1 0;justify-content:center;padding:0 4px}
 }
 `;

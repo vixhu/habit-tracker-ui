@@ -406,8 +406,6 @@ export default function HeytickDashboard() {
             onChange={changeSettings}
             onTime={(value) => commit({ ...data, settings: { ...data.settings, morningTime: value } })}
             onFreeze={freezeToday}
-            onExportJson={exportJson}
-            onExportCsv={exportCsv}
             onResetProgress={resetProgress}
             onDeleteAccount={deleteAccount}
             onSignOut={signOut}
