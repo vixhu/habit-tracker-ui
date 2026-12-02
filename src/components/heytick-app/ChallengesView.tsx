@@ -244,7 +244,7 @@ export default function ChallengesView({
 
   if (challengeId) {
     return (
-      <Window className="challenge-open w-full">
+      <>
         {opened ? (
           <ChallengeDetail
             data={data}
@@ -258,15 +258,15 @@ export default function ChallengesView({
             onEnd={() => endChallenge(opened.id)}
           />
         ) : (
-          <div>
+          <Window className="w-full">
             <button type="button" className="btn-retro rounded-xl bg-white px-3 py-1.5 text-[13px]" style={{ fontWeight: 700 }} onClick={() => onOpenChallenge(null)}>
               ← Challenges
             </button>
-            <h1 className="mt-3 font-semibold tracking-tight text-4xl">Challenge not found</h1>
-          </div>
+            <h1 className="mt-3 font-semibold tracking-tight text-5xl leading-[1.15]">Challenge not found</h1>
+          </Window>
         )}
         {editor}
-      </Window>
+      </>
     );
   }
 

@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { addDays, diffDays } from "@/lib/dates";
 import { habitLabel } from "./labels";
 import { type Challenge, type DashData, isChecked, toggleCheck } from "./store";
-import { Sheet } from "./ui";
+import { Sheet, Window } from "./ui";
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -91,6 +91,17 @@ export default function ChallengeDetail({
     setInviting(false);
     setShared(false);
   }, [challenge.id]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape" || inviting) return;
+      event.preventDefault();
+      setMenuOpen(false);
+      setEnding(false);
+    }
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [menuOpen, inviting]);
   const habit = data.habits.find((item) => item.id === challenge.habitId);
   const habitName = habit ? habitLabel(habit.name) : "Any habit";
   const end = addDays(challenge.startedOn, Math.max(challenge.days, 1) - 1);
@@ -115,16 +126,6 @@ export default function ChallengeDetail({
   for (let index = 0; index < Math.max(0, (today < challenge.startedOn ? 0 : Math.min(dayNumber, challenge.days)) - (logged ? 0 : 1)); index += 1) {
     if (!checkedDays.has(addDays(challenge.startedOn, index)) && addDays(challenge.startedOn, index) < today) missed = true;
   }
-  const status = finished
-    ? "Look what you built together."
-    : logged
-      ? "You're done for today!"
-      : left === 0
-        ? "One more day. Make it count."
-        : missed
-          ? "A fresh start is one check-in away."
-          : "Ready to show up?";
-  const statusDetail = finished ? "This challenge is complete." : logged ? "You showed up. That's what counts." : `${habitName} · Day ${Math.max(dayNumber, 1)}`;
   const toGo = Math.max(0, challenge.days - challenge.doneDays);
   const leftLabel = today > end ? "Finished" : left === 0 ? "Last day" : `${left} ${left === 1 ? "day" : "days"} left`;
   const halfway = Math.ceil(challenge.days / 2);
@@ -178,8 +179,18 @@ export default function ChallengeDetail({
     });
   }
 
+  const note = finished
+    ? "Look what you built together."
+    : logged
+      ? "You're done for today."
+      : left === 0
+        ? "One more day. Make it count."
+        : missed
+          ? "A fresh start is one check-in away."
+          : null;
+
   return (
-    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-5">
+    <div className="grid gap-5">
       <style>{`
         @keyframes cd-pulse { 0%, 100% { box-shadow: 0 0 0 0 #fde047; } 50% { box-shadow: 0 0 0 3px #fde047; } }
         .cd-today { animation: cd-pulse 1.6s ease-in-out infinite; }
@@ -190,12 +201,13 @@ export default function ChallengeDetail({
         }
         .heytick-app .os-window.challenge-open { overflow: visible; }
       `}</style>
-      <div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <button type="button" className="btn-retro rounded-xl bg-white px-3 py-1.5 text-[13px]" style={{ fontWeight: 700 }} onClick={onBack}>
-            ← Challenges
-          </button>
+      <Window className="challenge-open w-full">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">{challenge.name}</h1>
           <div className="flex flex-wrap items-center justify-end gap-2">
+            <button type="button" className="btn-retro rounded-xl bg-white px-3 py-1.5 text-[13px]" style={{ fontWeight: 700 }} onClick={onBack}>
+              ← Challenges
+            </button>
             <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1c1917] bg-white px-2.5 py-0.5 text-[12px]" style={{ fontWeight: 700 }}>
               {challenge.visibility === "private" ? <LockIcon /> : <GlobeIcon />}
               {challenge.visibility === "private" ? "Private" : "Public"}
@@ -205,6 +217,13 @@ export default function ChallengeDetail({
                 <CrownIcon />
                 You&apos;re hosting
               </span>
+            ) : null}
+            {logged && !finished ? (
+              <span className="rounded-md border-2 border-[#1c1917] bg-[#22c55e] px-2 py-1 text-[13px]" style={{ fontWeight: 700 }}>+1 day</span>
+            ) : challenge.joined ? (
+              <button type="button" disabled={finished || today > end} className="btn-retro rounded-xl bg-[#fde047] px-3 py-1.5 text-[13px]" style={{ fontWeight: 700 }} onClick={checkIn}>
+                Check in today
+              </button>
             ) : null}
             <div className="relative">
               <button type="button" aria-label="Challenge menu" aria-expanded={menuOpen} className="px-1 text-[16px] tracking-widest text-[#a8a29e]" onClick={() => { setEnding(false); setMenuOpen((open) => !open); }}>
@@ -233,46 +252,35 @@ export default function ChallengeDetail({
             </div>
           </div>
         </div>
-        <div className="mt-4">
-          <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">{challenge.name}</h1>
-          <p className="mt-2 max-w-xl text-[15px] text-[#444]">{challenge.goal || "Show up for the habit you picked."}</p>
-          <p className="font-mono-retro mt-2 text-[12px] text-[#6b6862]">
-            {challenge.days}-day challenge · {leftLabel} · Ends {endMeta(end)}
-          </p>
-        </div>
-      </div>
-
-      <section className="rounded-xl border-2 border-[#1c1917] bg-white p-4 shadow-[2px_2px_0_#1c1917]">
-        {allIn ? <p className="mb-3 rounded-lg border-2 border-[#1c1917] bg-[#22c55e] px-3 py-2 text-[14px]" style={{ fontWeight: 700 }}>The whole crew showed up today!</p> : null}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="font-semibold tracking-tight text-3xl leading-[1.15]">{status}</p>
-            <p className="mt-1 text-[14px] text-[#444]">{statusDetail}</p>
-          </div>
-          {logged && !finished ? (
-            <span className="rounded-md border-2 border-[#1c1917] bg-[#22c55e] px-2 py-1 text-[13px]" style={{ fontWeight: 700 }}>+1 day</span>
-          ) : challenge.joined ? (
-            <button type="button" disabled={finished || today > end} className="btn-retro rounded-xl bg-[#fde047] px-3 py-1.5 text-[13px]" style={{ fontWeight: 700 }} onClick={checkIn}>
-              Check in today
-            </button>
-          ) : null}
+        <p className="mt-2 max-w-xl text-[15px] text-[#444]">{challenge.goal || "Show up for the habit you picked."}</p>
+        <p className="font-mono-retro mt-2 text-[12px] text-[#6b6862]">
+          {challenge.days}-day challenge · Day {Math.max(dayNumber, 1)} · {habitName} · {leftLabel} · Ends {endMeta(end)}
+        </p>
+        {allIn ? <p className="mt-4 rounded-xl border-2 border-[#1c1917] bg-[#22c55e] px-3 py-2 text-[14px]" style={{ fontWeight: 700 }}>The whole crew showed up today!</p> : null}
+        {note ? <p className="mt-4 rounded-xl border-2 border-[#1c1917] bg-[#fffbe6] px-3 py-2 text-[14px]">{note}</p> : null}
+        <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Stat hot value={`${streak} ${streak === 1 ? "day" : "days"}`} label="Current streak" hint={streak > 0 ? "In a row" : "Check in to start"} />
+          <Stat value={you ? `#${you.rank}` : "—"} label="Rank" hint={you?.tied ? "Shared" : you ? `of ${challenge.people.length}` : undefined} />
+          <Stat value={`${checkedCount} / ${challenge.people.length}`} label="Checked in today" hint={allIn ? "Whole crew" : "Still open"} />
+          <Stat value={toGo === 0 ? `${challenge.days}/${challenge.days}` : `${toGo} more`} label="To finish" hint={toGo === 0 ? "Perfect" : `for a perfect ${challenge.days}/${challenge.days}`} />
         </div>
         <div className="mt-4 h-3 overflow-hidden rounded-full border-2 border-[#1c1917] bg-white">
           <div className="h-full bg-[#fde047]" style={{ width: `${pct}%` }} />
         </div>
         <p className="mt-2 font-mono-retro text-[12px] text-[#6b6862]">{pct}% complete · {challenge.doneDays} of {challenge.days} days</p>
-      </section>
+      </Window>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat value={`${streak} ${streak === 1 ? "day" : "days"}`} label="Current streak" />
-        <Stat value={you ? `#${you.rank}` : "—"} label="Rank" hint={you?.tied ? "Shared" : undefined} />
-        <Stat value={`${checkedCount} / ${challenge.people.length}`} label="Checked in today" />
-        <Stat value={toGo === 0 ? `${challenge.days}/${challenge.days}` : `${toGo} more`} label="To finish" hint={toGo === 0 ? "Perfect" : `for a perfect ${challenge.days}/${challenge.days}`} />
-      </div>
-
-      <section>
-        <h2 className="text-[13px] font-semibold text-[#1c1917]">The journey</h2>
-        <div className="mt-3 grid grid-cols-[repeat(10,minmax(0,1fr))] gap-1.5 sm:grid-cols-[repeat(15,2rem)] sm:justify-start" aria-label={`Your ${challenge.days} days`}>
+      <Window className="w-full">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="tracking-tight text-[#1c1917]" style={{ fontSize: 25, fontWeight: 700, lineHeight: 1.1 }}>The journey</h2>
+          <p className="flex flex-wrap gap-3 font-mono-retro text-[11px] text-[#6b6862]">
+            <span>Green completed</span>
+            <span>Yellow still open</span>
+            <span>Ring halfway</span>
+            <span>Bar on the last day</span>
+          </p>
+        </div>
+        <div className="mt-3 grid grid-cols-[repeat(10,minmax(0,1fr))] gap-1.5 sm:grid-cols-[repeat(15,minmax(0,1fr))]" aria-label={`Your ${challenge.days} days`}>
               {Array.from({ length: challenge.days }, (_, index) => {
                 const iso = addDays(challenge.startedOn, index);
                 const isToday = iso === today;
@@ -287,34 +295,28 @@ export default function ChallengeDetail({
                     key={iso}
                     title={`Day ${day}, ${state}${mark ? `, ${mark}` : ""}`}
                     aria-label={`Day ${day}, ${state}${mark ? `, ${mark}` : ""}`}
-                    className={`grid aspect-square place-items-center rounded-md border-2 text-[11px] ${waiting ? "cd-today border-[#1c1917] bg-[#fde047]" : done ? "border-[#1c1917] bg-[#22c55e]" : future ? "border-dashed border-[#1c1917] bg-[#faf9f6] text-[#6b6862]" : "border-[#1c1917] bg-white"} ${done && isToday ? "shadow-[inset_0_0_0_1px_#1c1917]" : ""} ${mark === "halfway" ? "ring-2 ring-[#1c1917] ring-offset-1" : ""}`}
+                    className={`grid aspect-square place-items-center rounded-md border-2 text-[12px] sm:text-[13px] ${waiting ? "cd-today border-[#1c1917] bg-[#fde047]" : done ? "border-[#1c1917] bg-[#22c55e]" : future ? "border-dashed border-[#1c1917] bg-[#faf9f6] text-[#6b6862]" : "border-[#1c1917] bg-white"} ${done && isToday ? "shadow-[inset_0_0_0_1px_#1c1917]" : ""} ${mark === "halfway" ? "ring-2 ring-[#1c1917] ring-offset-1" : ""} ${mark === "finish" ? "shadow-[inset_0_-3px_0_#1c1917]" : ""}`}
                     style={{ fontWeight: 700 }}
                   >
                     {day}
                   </span>
                 );
               })}
-            </div>
-            <p className="mt-2 flex flex-wrap gap-3 font-mono-retro text-[11px] text-[#6b6862]">
-              <span>Green completed</span>
-              <span>Yellow still open</span>
-          <span>Ring halfway</span>
-          <span>🏁 last day</span>
-        </p>
-      </section>
+        </div>
+      </Window>
 
-      <div className="grid items-start gap-5 lg:grid-cols-2">
-        <section>
-            <h2 className="flex items-baseline gap-2 text-[13px] font-semibold text-[#1c1917]">
+      <div className="grid items-stretch gap-5 lg:grid-cols-2">
+        <Window className="flex h-full flex-col" bodyClassName="flex min-h-0 flex-1 flex-col">
+            <h2 className="flex items-baseline gap-2 tracking-tight text-[#1c1917]" style={{ fontSize: 25, fontWeight: 700, lineHeight: 1.1 }}>
               The leaderboard
-              <span className="font-normal text-[#a8a29e]">{challenge.people.length}</span>
+              <span className="font-normal text-[#a8a29e]" style={{ fontSize: 15, fontWeight: 400 }}>{challenge.people.length}</span>
             </h2>
-          <ol className="mt-2 overflow-hidden rounded-xl border-2 border-[#1c1917] bg-white shadow-[2px_2px_0_#1c1917]">
+          <ol className="-mx-4 mt-3 sm:-mx-5">
               {board.map((row) => {
                 const yours = row.name.toLowerCase() === "you";
                 const checked = here(row.name);
                 return (
-                  <li key={row.name} className={`flex items-center gap-3 border-b-2 border-[#1c1917] px-3 py-2.5 last:border-b-0 ${row.rank === 1 ? "bg-[#fde047]" : "bg-white"}`}>
+                  <li key={row.name} className={`flex items-center gap-3 border-b-2 border-[#1c1917] px-4 py-2.5 last:border-b-0 sm:px-5 ${row.rank === 1 ? "bg-[#fde047]" : "bg-white"}`}>
                     <span className="w-14 shrink-0 font-mono-retro text-[13px]" style={{ fontWeight: 700 }}>#{row.rank}{row.tied ? " tie" : ""}</span>
                     <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-[#1c1917] text-[12px] ${yours ? "bg-[#fde047]" : "bg-white"}`} style={{ fontWeight: 700 }}>{initials(row.name)}</span>
                     <span className="min-w-0 flex-1">
@@ -325,21 +327,26 @@ export default function ChallengeDetail({
                 );
               })}
             </ol>
-            {board.some((row) => row.tied) ? <p className="mt-2 font-mono-retro text-[11px] text-[#6b6862]">Same number of days shares a rank. The next place skips ahead.</p> : null}
-          </section>
+            {board.some((row) => row.tied) ? <p className="mt-3 font-mono-retro text-[11px] text-[#6b6862]">Same number of days shares a rank. The next place skips ahead.</p> : null}
+        </Window>
 
-        <div className="grid gap-5">
-          <section>
-            <h2 className="text-[13px] font-semibold text-[#1c1917]">Crew</h2>
-            <div className="mt-2 overflow-hidden rounded-xl border-2 border-[#1c1917] bg-white shadow-[2px_2px_0_#1c1917]">
-            {allIn ? <p className="border-b-2 border-[#1c1917] bg-[#22c55e] px-3 py-2 text-[14px]" style={{ fontWeight: 700 }}>Everyone&apos;s checked in</p> : null}
-            <ul>
+        <Window className="flex h-full flex-col" bodyClassName="flex min-h-0 flex-1 flex-col">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="tracking-tight text-[#1c1917]" style={{ fontSize: 25, fontWeight: 700, lineHeight: 1.1 }}>Crew</h2>
+              {challenge.host ? (
+                <button type="button" className="btn-retro rounded-xl bg-[#fde047] px-3 py-1.5 text-[13px]" style={{ fontWeight: 700 }} onClick={() => setInviting(true)}>
+                  Invite a friend
+                </button>
+              ) : null}
+            </div>
+            {allIn ? <p className="mt-3 rounded-xl border-2 border-[#1c1917] bg-[#22c55e] px-3 py-2 text-[14px]" style={{ fontWeight: 700 }}>Everyone&apos;s checked in</p> : null}
+            <ul className="-mx-4 mt-3 sm:-mx-5">
               {board.map((row) => {
                 const yours = row.name.toLowerCase() === "you";
                 const checked = here(row.name);
                 const sent = nudged.includes(row.name);
                 return (
-                  <li key={row.name} className="cd-member flex items-center gap-3 border-b-2 border-[#1c1917] px-3 py-2.5 last:border-b-0">
+                  <li key={row.name} className="cd-member flex items-center gap-3 border-b-2 border-[#1c1917] px-4 py-2.5 last:border-b-0 sm:px-5">
                     <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-[#1c1917] text-[12px] ${yours ? "bg-[#fde047]" : "bg-white"}`} style={{ fontWeight: 700 }}>{initials(row.name)}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[15px]" style={{ fontWeight: 700 }}>{row.name}</span>
@@ -359,7 +366,7 @@ export default function ChallengeDetail({
                 );
               })}
               {challenge.invited.map((name) => (
-                <li key={`invited-${name}`} className="cd-member flex items-center gap-3 border-b-2 border-dashed border-[#1c1917] px-3 py-2.5 last:border-b-0">
+                <li key={`invited-${name}`} className="cd-member flex items-center gap-3 border-b-2 border-dashed border-[#1c1917] px-4 py-2.5 last:border-b-0 sm:px-5">
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-dashed border-[#1c1917] text-[12px]" style={{ fontWeight: 700 }}>{initials(name)}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px]" style={{ fontWeight: 700 }}>@{name}</span>
@@ -373,23 +380,16 @@ export default function ChallengeDetail({
                 </li>
               ))}
             </ul>
-            {challenge.host ? (
-              <div className="border-t-2 border-[#1c1917] px-3 py-2.5">
-                <button type="button" className="btn-retro rounded-xl bg-[#fde047] px-3 py-1.5 text-[13px]" style={{ fontWeight: 700 }} onClick={() => setInviting(true)}>
-                  Invite a friend
-                </button>
-              </div>
-            ) : null}
-            </div>
-          </section>
+        </Window>
+      </div>
 
-          <section>
-            <h2 className="text-[13px] font-semibold text-[#1c1917]">Crew activity</h2>
-            <ul className="mt-2 overflow-hidden rounded-xl border-2 border-[#1c1917] bg-white shadow-[2px_2px_0_#1c1917]">
+      <Window className="w-full">
+            <h2 className="tracking-tight text-[#1c1917]" style={{ fontSize: 25, fontWeight: 700, lineHeight: 1.1 }}>Crew activity</h2>
+            <ul className="-mx-4 mt-3 sm:-mx-5">
               {board.filter((row) => here(row.name)).map((row) => {
                 const id = `act-${row.name}`;
                 return (
-                  <li key={id} className="flex items-center gap-3 border-b-2 border-[#1c1917] px-3 py-2.5 last:border-b-0">
+                  <li key={id} className="flex items-center gap-3 border-b-2 border-[#1c1917] px-4 py-2.5 last:border-b-0 sm:px-5">
                     <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-[#1c1917] bg-[#fde047] text-[11px]" style={{ fontWeight: 700 }}>{initials(row.name)}</span>
                     <span className="min-w-0 flex-1 text-[14px]"><span style={{ fontWeight: 700 }}>{row.name}</span> completed day {Math.max(dayNumber, 1)}.</span>
                     <Cheers id={id} cheers={cheers} onToggle={toggleCheer} />
@@ -398,18 +398,16 @@ export default function ChallengeDetail({
                 );
               })}
               {nudged.map((name) => (
-                <li key={`nudge-${name}`} className="flex items-center gap-3 border-b-2 border-[#1c1917] px-3 py-2.5 last:border-b-0">
+                <li key={`nudge-${name}`} className="flex items-center gap-3 border-b-2 border-[#1c1917] px-4 py-2.5 last:border-b-0 sm:px-5">
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-[#1c1917] bg-white text-[11px]" style={{ fontWeight: 700 }}>{initials(name)}</span>
                   <span className="min-w-0 flex-1 text-[14px]">You nudged {name}.</span>
                   <Cheers id={`nudge-${name}`} cheers={cheers} onToggle={toggleCheer} />
                   <span className="font-mono-retro text-[11px] text-[#6b6862]">Today</span>
                 </li>
               ))}
-              {!board.some((row) => here(row.name)) && !nudged.length ? <li className="px-3 py-2.5 text-[14px] text-[#6b6862]">Quiet so far today. A check-in gets the crew moving.</li> : null}
+              {!board.some((row) => here(row.name)) && !nudged.length ? <li className="px-4 py-2.5 text-[14px] text-[#6b6862] sm:px-5">Quiet so far today. A check-in gets the crew moving.</li> : null}
             </ul>
-          </section>
-        </div>
-      </div>
+      </Window>
 
       {challenge.host && inviting ? (
         <Sheet title="Invite" barTitle="Invite" iconClose onClose={() => setInviting(false)}>
@@ -445,12 +443,12 @@ export default function ChallengeDetail({
   );
 }
 
-function Stat({ value, label, hint }: { value: string; label: string; hint?: string }) {
+function Stat({ value, label, hint, hot = false }: { value: string; label: string; hint?: string; hot?: boolean }) {
   return (
-    <div className="rounded-xl border-2 border-[#1c1917] bg-white p-3 shadow-[2px_2px_0_#1c1917]">
-      <p className="font-mono-retro text-[10px] text-[#6b6862]">{label}</p>
-      <p className="font-semibold tracking-tight text-4xl leading-[1.15]">{value}</p>
-      {hint ? <p className="mt-1 text-[12px] text-[#444]">{hint}</p> : null}
+    <div className={`rounded-xl border-2 border-[#1c1917] p-3.5 shadow-[2px_2px_0_#1c1917] ${hot ? "bg-[#fde047]" : "bg-white"}`}>
+      <p className={`font-mono-retro text-[11px] uppercase tracking-[0.08em] ${hot ? "text-[#3d3300]" : "text-[#6b6862]"}`}>{label}</p>
+      <p className="mt-1 font-semibold tracking-tight text-[38px] leading-[1.15]">{value}</p>
+      {hint ? <p className={`mt-0.5 text-[13px] ${hot ? "text-[#3d3300]" : "text-[#6b6862]"}`}>{hint}</p> : null}
     </div>
   );
 }
