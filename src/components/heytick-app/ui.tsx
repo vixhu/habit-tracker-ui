@@ -72,7 +72,7 @@ export function Sheet({
   panelRef,
   wide = false,
   showClose = true,
-  iconClose = false,
+  iconClose = true,
   barTitle,
   panelClassName = "",
   bodyClassName,
