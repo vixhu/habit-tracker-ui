@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { clearSession, getDisplayName, setDisplayName } from "@/lib/auth";
 import "@/components/heytick/landing.css";
 import { todayISO, todayWithReset } from "@/lib/dates";
-import { getPreferences, savePreferences } from "@/lib/preferences";
+import { getPreferences, getTimezone, savePreferences } from "@/lib/preferences";
 import { playTick } from "./audio";
 import { burstConfetti } from "./confetti";
 import Chrome, { Dock } from "./Chrome";
@@ -26,6 +26,35 @@ function download(filename: string, text: string, type: string) {
   link.download = filename;
   link.click();
   URL.revokeObjectURL(url);
+}
+
+function readAccountZone() {
+  try {
+    const raw = window.localStorage.getItem("heytick_account_v1");
+    if (!raw) return "";
+    const parsed = JSON.parse(raw) as { timeZone?: unknown };
+    return typeof parsed.timeZone === "string" ? parsed.timeZone : "";
+  } catch {
+    return "";
+  }
+}
+
+function withTimeZone(data: DashData): DashData {
+  let stored = "";
+  try {
+    const raw = window.localStorage.getItem("heytick_dash_v1");
+    if (raw) {
+      const parsed = JSON.parse(raw) as { settings?: { timeZone?: unknown } };
+      if (typeof parsed.settings?.timeZone === "string") stored = parsed.settings.timeZone;
+    }
+  } catch {
+    stored = "";
+  }
+  const timeZone = stored || readAccountZone() || getTimezone();
+  const prefs = getPreferences();
+  savePreferences({ ...prefs, timezone: timeZone, weekStart: data.settings.weekStart });
+  if (data.settings.timeZone === timeZone) return data;
+  return { ...data, settings: { ...data.settings, timeZone } };
 }
 
 function firstOpenStack(data: DashData, date: string) {
@@ -68,8 +97,8 @@ export default function HeytickDashboard() {
 
   useEffect(() => {
     const id = window.setTimeout(() => {
-      const loaded = loadDash();
-      const today = todayWithReset(loaded.settings.dayReset || "00:00");
+      const loaded = withTimeZone(loadDash());
+      const today = todayWithReset(loaded.settings.dayReset || "00:00", loaded.settings.timeZone || getTimezone());
       setData(loaded);
       setStackId(firstOpenStack(loaded, today) || loaded.stacks[0]?.id || "morning");
       const hash = window.location.hash.replace("#", "");
@@ -135,7 +164,8 @@ export default function HeytickDashboard() {
     return () => window.clearInterval(id);
   }, [running, pushToast]);
 
-  const today = data ? todayWithReset(data.settings.dayReset || "00:00") : todayISO();
+  const zone = data?.settings.timeZone || getTimezone();
+  const today = data ? todayWithReset(data.settings.dayReset || "00:00", zone) : todayISO();
   const stack = data?.stacks.find((item) => item.id === stackId) || data?.stacks[0];
   const streak = data ? currentStreak(data, today) : 0;
   const best = data ? bestStreak(data, today) : 0;
@@ -290,11 +320,21 @@ export default function HeytickDashboard() {
 
   function changeSettings(patch: Partial<DashSettings>) {
     if (!data) return;
-    if (patch.weekStart === 0 || patch.weekStart === 1) {
-      const prefs = getPreferences();
-      savePreferences({ ...prefs, weekStart: patch.weekStart });
+    const prefs = getPreferences();
+    const nextSettings = { ...data.settings, ...patch };
+    if (patch.weekStart === 0 || patch.weekStart === 1 || patch.timeZone) {
+      savePreferences({
+        ...prefs,
+        weekStart: patch.weekStart === 0 || patch.weekStart === 1 ? patch.weekStart : prefs.weekStart,
+        timezone: patch.timeZone || nextSettings.timeZone || prefs.timezone,
+      });
     }
-    commit({ ...data, settings: { ...data.settings, ...patch } });
+    if (patch.timeZone || patch.dayReset) {
+      const prevToday = todayWithReset(data.settings.dayReset || "00:00", data.settings.timeZone || prefs.timezone);
+      const nextToday = todayWithReset(nextSettings.dayReset || "00:00", nextSettings.timeZone || prefs.timezone);
+      if (date === prevToday && nextToday !== date) setDate(nextToday);
+    }
+    commit({ ...data, settings: nextSettings });
   }
 
   if (!data || !stack) {
@@ -317,7 +357,6 @@ export default function HeytickDashboard() {
         streak={streak}
         onView={openView}
         onProfile={() => openView("account")}
-        onLogout={signOut}
       />
       <main className="min-w-0 flex-1 px-3 pt-3 pb-28 md:flex md:min-h-screen md:flex-col md:py-3">
         {view === "habits" ? (
@@ -406,11 +445,13 @@ export default function HeytickDashboard() {
             onResetProgress={resetProgress}
             onDeactivate={signOut}
             onDeleteAccount={deleteAccount}
+            onSignOut={signOut}
           />
         ) : null}
         {view === "settings" ? (
           <SettingsView
             data={data}
+            name={name}
             today={today}
             week={week}
             streak={streak}
@@ -419,9 +460,7 @@ export default function HeytickDashboard() {
             onChange={changeSettings}
             onTime={(value) => commit({ ...data, settings: { ...data.settings, morningTime: value } })}
             onFreeze={freezeToday}
-            onResetProgress={resetProgress}
-            onDeleteAccount={deleteAccount}
-            onSignOut={signOut}
+            onAccount={() => openView("account")}
             onNote={pushToast}
           />
         ) : null}
@@ -432,7 +471,6 @@ export default function HeytickDashboard() {
         streak={streak}
         onView={openView}
         onProfile={() => openView("account")}
-        onLogout={signOut}
       />
       <div className="pointer-events-none fixed right-3 bottom-24 z-40 md:bottom-4">
         {toasts.map((toast) => (

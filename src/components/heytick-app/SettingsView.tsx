@@ -1,7 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import { useState, type ReactNode } from "react";
 import { addDays } from "@/lib/dates";
+import { useAccountProfile } from "./AccountView";
 import { habitLabel } from "./labels";
 import { type BuddyTheme, type ClockFormat, type DashData, type DashSettings, type LandingPage, mondayOf } from "./store";
 import { Sheet, Window } from "./ui";
@@ -20,10 +22,30 @@ const LANDINGS: { id: LandingPage; label: string }[] = [
   { id: "stats", label: "Progress" },
 ];
 
-type SheetKind = "feedback" | "bug" | "feature" | "keys" | "news" | "about" | "reset" | "delete" | null;
+type SheetKind = "feedback" | "bug" | "feature" | "keys" | "news" | "about" | "zone" | null;
+
+const ZONES = ["UTC", "America/Los_Angeles", "America/New_York", "Europe/London", "Asia/Kolkata", "Asia/Singapore", "Australia/Sydney"];
+
+function deviceZone() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}
+
+const SUPPORT: { id: Exclude<SheetKind, "zone" | null>; title: string; hint: string }[] = [
+  { id: "feedback", title: "Share feedback", hint: "Tell us what feels good." },
+  { id: "bug", title: "Report a bug", hint: "Something went sideways." },
+  { id: "feature", title: "Request a feature", hint: "An idea for what comes next." },
+  { id: "keys", title: "Keyboard shortcuts", hint: "The keys that get you around." },
+  { id: "news", title: "What's new", hint: "The latest little changes." },
+  { id: "about", title: "About heytick", hint: "Made for humans, not machines." },
+];
 
 export default function SettingsView({
   data,
+  name,
   today,
   week,
   streak,
@@ -32,12 +54,11 @@ export default function SettingsView({
   onChange,
   onTime,
   onFreeze,
-  onResetProgress,
-  onDeleteAccount,
-  onSignOut,
+  onAccount,
   onNote,
 }: {
   data: DashData;
+  name: string;
   today: string;
   week: number;
   streak: number;
@@ -46,11 +67,10 @@ export default function SettingsView({
   onChange: (patch: Partial<DashSettings>) => void;
   onTime: (value: string) => void;
   onFreeze: () => void;
-  onResetProgress: () => void;
-  onDeleteAccount: () => void;
-  onSignOut: () => void;
+  onAccount: () => void;
   onNote: (text: string) => void;
 }) {
+  const profile = useAccountProfile();
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [note, setNote] = useState("");
   const settings = data.settings;
@@ -60,6 +80,11 @@ export default function SettingsView({
     for (const id of data.checks[addDays(start, index)] || []) keptIds.add(id);
   }
   const kept = data.habits.filter((habit) => keptIds.has(habit.id));
+  const timeZone = settings.timeZone || "Asia/Kolkata";
+  const zones = [...new Set([timeZone, deviceZone(), ...ZONES])];
+  const displayName = name.trim() || profile.username;
+  const letter = (displayName[0] || profile.username[0] || "V").toUpperCase();
+  const avatar = ACCENTS.find((item) => item.id === profile.avatar)?.color ?? "#fde047";
 
   function sendNote() {
     const text = note.trim();
@@ -74,6 +99,26 @@ export default function SettingsView({
       <style>{CSS}</style>
       <h1 className="set-title">Settings</h1>
       <div className="set-stack">
+        <section className="set-span">
+          <button type="button" className="set-banner" onClick={onAccount}>
+            <span className="set-who">
+              <span className="set-avatar" style={{ background: avatar }} aria-hidden="true">{letter}</span>
+              <span>
+                <span className="set-name">{displayName}</span>
+                <span className="set-hint">@{profile.username}</span>
+              </span>
+            </span>
+            <span className="set-chips">
+              <span className={profile.publicOn ? "set-chip on" : "set-chip"}>{profile.publicOn ? "Public profile on" : "Public profile off"}</span>
+              <span className="set-chip">
+                {streak}
+                <Image src="/icons8-fire.gif" alt="" width={14} height={14} />
+                streak
+              </span>
+            </span>
+            <span className="set-manage">Manage account</span>
+          </button>
+        </section>
         <Group title="Appearance">
           <Row
             wide
@@ -164,6 +209,15 @@ export default function SettingsView({
             control={<ClockField value={settings.dayReset} clock={settings.clock} onChange={(dayReset) => onChange({ dayReset })} />}
           />
           <Row
+            label="Time zone"
+            hint={timeZone}
+            extra={
+              <button type="button" className="set-text" onClick={() => setSheet("zone")}>
+                Change
+              </button>
+            }
+          />
+          <Row
             wide
             label="Default landing page"
             hint="Where heytick opens."
@@ -193,15 +247,7 @@ export default function SettingsView({
           />
         </Group>
 
-        <Group title="Support & feedback">
-          <LinkRow label="Share feedback" onClick={() => { setNote(""); setSheet("feedback"); }} />
-          <LinkRow label="Report a bug" onClick={() => { setNote(""); setSheet("bug"); }} />
-          <LinkRow label="Request a feature" onClick={() => { setNote(""); setSheet("feature"); }} />
-          <LinkRow label="Keyboard shortcuts" onClick={() => setSheet("keys")} />
-          <LinkRow label="What's new" onClick={() => setSheet("news")} />
-          <LinkRow label="About heytick" onClick={() => setSheet("about")} />
-        </Group>
-
+        <div className="set-pair">
         <Group title="Reminders">
           <Row
             label="Gentle morning ping"
@@ -241,34 +287,31 @@ export default function SettingsView({
             }
           />
         </Group>
-
-        <Group title="Danger zone" span>
-          <Row
-            label="Reset progress"
-            hint="Start fresh without deleting your habits."
-            extra={
-              <button type="button" className="set-danger" onClick={() => setSheet("reset")}>
-                Reset
-              </button>
-            }
-          />
-          <Row
-            label="Delete account"
-            hint="Permanently delete your account and data."
-            extra={
-              <button type="button" className="set-danger bad" onClick={() => setSheet("delete")}>
-                Delete
-              </button>
-            }
-          />
-        </Group>
-
-        <div className="set-footbar set-span">
-          <p className="set-foot">made for humans, not machines.</p>
-          <button type="button" className="set-logout-btn" onClick={onSignOut}>
-            Log out
-          </button>
         </div>
+
+        <section className="set-span">
+          <h2 className="set-title">Support & feedback</h2>
+          <div className="set-tiles">
+            {SUPPORT.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className="set-tile"
+                onClick={() => {
+                  if (item.id === "feedback" || item.id === "bug" || item.id === "feature") setNote("");
+                  setSheet(item.id);
+                }}
+              >
+                <span className="ico" aria-hidden="true"><SupportIcon id={item.id} /></span>
+                <span className="set-tile-copy">
+                  <span className="set-tile-title">{item.title}</span>
+                  <span className="set-tile-hint">{item.hint}</span>
+                </span>
+                <span className="set-arrow" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        </section>
       </div>
 
       {sheet === "feedback" || sheet === "bug" || sheet === "feature" ? (
@@ -317,39 +360,26 @@ export default function SettingsView({
           <p className="set-about">A small place to keep habits, tasks, and the days you showed up. Made for humans, not machines.</p>
         </Sheet>
       ) : null}
-      {sheet === "reset" ? (
-        <Sheet title="reset progress" onClose={() => setSheet(null)}>
-          <h2 className="set-sheet-title">Reset progress?</h2>
-          <p className="set-hint">Checks and finished tasks clear. Your habits stay.</p>
-          <div className="set-actions">
-            <button type="button" className="set-text" onClick={() => setSheet(null)}>
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="set-danger"
-              onClick={() => {
-                setSheet(null);
-                onResetProgress();
-              }}
-            >
-              Reset
-            </button>
-          </div>
-        </Sheet>
-      ) : null}
-      {sheet === "delete" ? (
-        <Sheet title="delete account" onClose={() => setSheet(null)}>
-          <h2 className="set-sheet-title">Delete account?</h2>
-          <p className="set-hint">This removes the local account and the lists on this device.</p>
-          <div className="set-actions">
-            <button type="button" className="set-text" onClick={() => setSheet(null)}>
-              Cancel
-            </button>
-            <button type="button" className="set-danger bad" onClick={onDeleteAccount}>
-              Delete
-            </button>
-          </div>
+      {sheet === "zone" ? (
+        <Sheet title="time zone" onClose={() => setSheet(null)}>
+          <h2 className="set-sheet-title">Time zone</h2>
+          <p className="set-hint">Today and the day reset follow this zone.</p>
+          <ul className="set-zones">
+            {zones.map((zone) => (
+              <li key={zone}>
+                <button
+                  type="button"
+                  className={zone === timeZone ? "on" : ""}
+                  onClick={() => {
+                    onChange({ timeZone: zone });
+                    setSheet(null);
+                  }}
+                >
+                  {zone}
+                </button>
+              </li>
+            ))}
+          </ul>
         </Sheet>
       ) : null}
       {preview ? (
@@ -393,14 +423,6 @@ function Row({ label, hint, extra, control, wide = false }: { label: string; hin
         {control}
       </div>
     </div>
-  );
-}
-
-function LinkRow({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button type="button" className="set-linkrow" onClick={onClick}>
-      {label}
-    </button>
   );
 }
 
@@ -449,6 +471,16 @@ function ClockField({ value, clock, onChange, label = "Time" }: { value: string;
   );
 }
 
+function SupportIcon({ id }: { id: Exclude<SheetKind, "zone" | null> }) {
+  const common = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "#1c1917", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  if (id === "feedback") return <svg {...common}><path d="M5 6h14v9H8l-3 3V6z" /></svg>;
+  if (id === "bug") return <svg {...common}><path d="M8 9h8v6a4 4 0 0 1-8 0V9z" /><path d="M12 9V6M8 13H5M19 13h-3M8 7 6 5M16 7l2-2M8 17l-2 2M16 17l2 2" /></svg>;
+  if (id === "feature") return <svg {...common}><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2" /><circle cx="12" cy="12" r="3" /></svg>;
+  if (id === "keys") return <svg {...common}><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M7 10h.01M12 10h.01M17 10h.01M8 14h8" /></svg>;
+  if (id === "news") return <svg {...common}><path d="M5 6h11v12H5z" /><path d="M16 9h3v9H8" /><path d="M8 10h5M8 13h5" /></svg>;
+  return <svg {...common}><circle cx="12" cy="12" r="8" /><path d="M12 11v5M12 8h.01" /></svg>;
+}
+
 function formatClock(value: string, clock: ClockFormat) {
   const [hourRaw, minuteRaw] = value.split(":");
   const hour = Number(hourRaw);
@@ -466,20 +498,40 @@ const CSS = `
 .heytick-app .set h2.set-title{margin:0 0 12px;font-size:28px;line-height:1.15}
 .set{container:settings / inline-size}
 .set-stack{display:grid;grid-template-columns:1fr;row-gap:36px;margin-top:28px;align-items:stretch}
-.set-stack>section{display:flex;flex-direction:column;min-width:0;height:100%}
+.set-stack>section,.set-pair>section{display:flex;flex-direction:column;min-width:0}
+.set-pair{display:flex;flex-direction:column;gap:36px;min-width:0}
 .heytick-app .set.os-window{overflow:visible}
 .set-card{container-type:inline-size;display:flex;flex:1;flex-direction:column;margin:0;padding:0;background:#fff;border:2px solid #1c1917;border-radius:14px;box-shadow:3px 3px 0 #1c1917;overflow:hidden}
-.set-profile{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #f0eeea}
-.set-avatar{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border:2px solid #1c1917;border-radius:999px;background:var(--tick-accent,#fde047);font-size:18px;font-weight:700}
-.set-name{margin:0;font-size:16px;font-weight:700}
+.set-banner{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;width:100%;padding:16px 18px 16px 26px;border:2px solid #1c1917;border-radius:14px;background:#fff;box-shadow:3px 3px 0 #1c1917;text-align:left;cursor:pointer;transition:transform .14s ease,box-shadow .14s ease}
+.set-banner::before{content:"";position:absolute;top:0;bottom:0;left:0;width:8px;border-right:2px solid #1c1917;border-radius:12px 0 0 12px;background:var(--tick-accent,#fde047)}
+.set-banner:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 #1c1917}
+.set-banner:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #1c1917}
+.set-who{display:flex;align-items:center;gap:12px;min-width:0}
+.set-who .set-name,.set-who .set-hint{display:block}
+.set-avatar{display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;border:2px solid #1c1917;border-radius:999px;font-size:18px;font-weight:700}
+.set-name{margin:0;font-size:18px;font-weight:700;line-height:1.2}
+.set-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.set-chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border:2px solid #1c1917;border-radius:999px;background:#f5f5f4;font-size:12px;font-weight:700;line-height:1}
+.set-chip.on{background:#86efac}
+.set-chip img{width:14px;height:14px}
+.set-manage{display:inline-flex;align-items:center;height:38px;margin-left:auto;padding:0 16px;border:2px solid #1c1917;border-radius:999px;background:var(--tick-accent,#fde047);box-shadow:2px 3px 0 #1c1917;font-size:14px;font-weight:700;transition:transform .14s ease,box-shadow .14s ease}
+.set-banner:hover .set-manage{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #1c1917}
+.set-banner:active .set-manage{transform:translate(1px,1px);box-shadow:1px 1px 0 #1c1917}
+.set-tiles{display:grid;grid-template-columns:1fr;gap:12px}
+.set-tile{display:flex;align-items:center;gap:12px;min-height:84px;padding:14px;border:2px solid #1c1917;border-radius:14px;background:#fff;box-shadow:3px 3px 0 #1c1917;text-align:left;cursor:pointer;transition:transform .14s ease,box-shadow .14s ease,background-color .14s ease}
+.set-tile:hover{transform:translate(-1px,-1px);background:#fff7cc;box-shadow:5px 5px 0 #1c1917}
+.set-tile:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #1c1917}
+.ico{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border:2px solid #1c1917;border-radius:10px;background:var(--tick-accent,#fde047)}
+.set-tile-copy{display:grid;gap:2px;min-width:0;flex:1}
+.set-tile-title{font-size:14px;font-weight:700;line-height:1.3}
+.set-tile-hint{overflow:hidden;font-size:13px;line-height:1.35;color:#78716c;text-overflow:ellipsis;white-space:nowrap}
+.set-arrow{flex:0 0 auto;width:8px;height:8px;border-right:2px solid #1c1917;border-bottom:2px solid #1c1917;transform:rotate(-45deg);transition:transform .14s ease}
+.set-tile:hover .set-arrow{transform:translateX(4px) rotate(-45deg)}
 .set-hint{margin:2px 0 0;font-size:13px;line-height:1.35;color:#78716c}
 .set-label{margin:0;font-size:14px;font-weight:650;line-height:1.3}
 .set-row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;padding:12px 20px}
-.set-card>.set-row+.set-row,.set-card>.set-linkrow+.set-linkrow{border-top:2px solid #efece6}
+.set-card>.set-row+.set-row{border-top:2px solid #efece6}
 .set-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;min-width:0}
-.set-linkrow{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:64px;padding:12px 20px;border:0;background:transparent;font-size:14px;font-weight:700;text-align:left;cursor:pointer}
-.set-linkrow::after{content:"";flex:0 0 auto;width:8px;height:8px;border-right:2px solid #1c1917;border-bottom:2px solid #1c1917;transform:rotate(-45deg)}
-.set-linkrow:hover{background:#fff7cc}
 .set-text{display:inline-flex;align-items:center;height:38px;border:0;background:transparent;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .set-seg{display:inline-flex;align-items:stretch;height:38px;max-width:100%;overflow:hidden;background:#fff;border:2px solid #1c1917;border-radius:999px;box-shadow:2px 3px 0 #1c1917}
 .set-seg button{display:inline-flex;align-items:center;height:100%;padding:0 14px;border:0;background:#fff;font-size:14px;font-weight:700;line-height:1;white-space:nowrap}
@@ -495,11 +547,10 @@ const CSS = `
 .set-clock{position:relative;display:inline-flex;align-items:center;justify-content:center;height:38px;min-width:104px;padding:0 14px;border:2px solid #1c1917;border-radius:999px;background:#fff;box-shadow:2px 3px 0 #1c1917;font-size:14px;font-weight:700;line-height:1}
 .set-clock input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .set-lead{margin-top:auto;padding:12px 20px;border-top:2px solid #efece6;font-size:14px;color:#78716c}
-.set-danger{display:inline-flex;align-items:center;height:38px;padding:0 14px;border:2px solid #1c1917;border-radius:999px;background:#fff;box-shadow:2px 2px 0 #1c1917;font-size:14px;font-weight:700}
-.set-danger.bad{color:#b42318}
-.set-footbar{display:flex;justify-content:space-between;align-items:center;gap:16px}
 .set-logout-btn{display:inline-flex;align-items:center;height:38px;padding:0 16px;border:2px solid #1c1917;border-radius:999px;background:var(--tick-accent,#fde047);box-shadow:2px 3px 0 #1c1917;font-size:14px;font-weight:700}
-.set-foot{margin:0;text-align:left;font-size:13px;color:#78716c}
+.set-zones{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.set-zones button{width:100%;padding:8px 10px;border:2px solid #1c1917;border-radius:12px;background:#fff;font-size:14px;font-weight:700;text-align:left}
+.set-zones button.on{background:var(--tick-accent,#fde047)}
 .set-sheet-title{margin:0 0 8px;font-family:inherit;font-weight:700;font-size:28px;letter-spacing:-.03em}
 .set-field{display:grid;gap:6px;margin-top:12px;font-size:13px;font-weight:700}
 .set-field input,.set-field textarea{width:100%;padding:8px 10px;border:2px solid #1c1917;border-radius:12px;background:#fff;font:inherit;font-weight:400}
@@ -508,9 +559,21 @@ const CSS = `
 .set-keys,.set-news{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none;font-size:14px}
 .set-keys kbd{padding:1px 6px;border:2px solid #1c1917;border-radius:6px;background:#fff;font-family:inherit;font-size:12px}
 .set-about,.set-recap{margin:8px 0 0;font-size:15px}
+@container settings (min-width:640px){
+  .set-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @container settings (min-width:900px){
   .set-stack{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
   .set-span{grid-column:1 / -1}
+  .set-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .set-stack>section,.set-pair{height:100%}
+  .set-pair>section{flex:1}
+}
+@container settings (max-width:640px){
+  .set-manage{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .set-banner,.set-manage,.set-tile,.set-arrow{transition:none}
 }
 @container(max-width:480px){
   .set-row.set-wide{flex-wrap:wrap}

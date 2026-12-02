@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
 import type { ViewId } from "./store";
 
 const NAV: [ViewId, string][] = [
@@ -66,18 +65,16 @@ export default function Chrome({
   streak,
   onView,
   onProfile,
-  onLogout,
 }: {
   view: ViewId;
   name: string;
   streak: number;
   onView: (view: ViewId) => void;
   onProfile: () => void;
-  onLogout: () => void;
 }) {
   return (
     <aside className="heytick-sidebar sticky top-3 z-30 ml-3 hidden h-[calc(100vh-1.5rem)] w-56 shrink-0 flex-col rounded-2xl border-2 border-stone-900 bg-white shadow-[4px_4px_0_#1c1917] md:flex">
-      <ProfileMenu name={name} streak={streak} onProfile={onProfile} onLogout={onLogout} />
+      <ProfileChip name={name} streak={streak} onProfile={onProfile} />
       <nav className="sidebar-nav" aria-label="Dashboard">
         {NAV.map(([id, label]) => {
           const active = view === id;
@@ -104,72 +101,31 @@ export default function Chrome({
   );
 }
 
-export function ProfileMenu({
+export function ProfileChip({
   name,
   streak,
   onProfile,
-  onLogout,
-  drop = "down",
 }: {
   name: string;
   streak: number;
   onProfile: () => void;
-  onLogout: () => void;
-  drop?: "down" | "up";
 }) {
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
   const initial = (name.trim()[0] || "v").toUpperCase();
 
-  useEffect(() => {
-    if (!open) return;
-    function onPointer(event: MouseEvent) {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    }
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("mousedown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
-  function choose(action: () => void) {
-    setOpen(false);
-    action();
-  }
-
   return (
-    <div ref={root} className="relative min-w-0">
-      <button
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={`${name}, ${streak} day streak, account menu`}
-        onClick={() => setOpen((value) => !value)}
-        className="sidebar-item profile"
-      >
-        <span className="sidebar-slot sidebar-avatar">{initial}</span>
-        <span className="sidebar-label">{name}</span>
-        <span className="streak">
-          <span className="font-mono-retro text-[12px] font-semibold tabular-nums text-stone-700">{streak}</span>
-          <Image src="/icons8-fire.gif" alt="" width={20} height={20} className="h-5 w-5" />
-        </span>
-      </button>
-      {open ? (
-        <div role="menu" className={drop === "up" ? "sidebar-menu up" : "sidebar-menu"}>
-          <button type="button" role="menuitem" className="block w-full px-3 py-2 text-left text-sm font-medium text-stone-900 hover:bg-[#fff4b8]" onClick={() => choose(onProfile)}>
-            Account
-          </button>
-          <button type="button" role="menuitem" className="block w-full px-3 py-2 text-left text-sm font-medium text-stone-900 hover:bg-yellow-300" onClick={() => choose(onLogout)}>
-            Log out
-          </button>
-        </div>
-      ) : null}
-    </div>
+    <button
+      type="button"
+      aria-label={`${name}, ${streak} day streak, open account`}
+      onClick={onProfile}
+      className="sidebar-item profile"
+    >
+      <span className="sidebar-slot sidebar-avatar">{initial}</span>
+      <span className="sidebar-label">{name}</span>
+      <span className="streak">
+        <span className="font-mono-retro text-[12px] font-semibold tabular-nums text-stone-700">{streak}</span>
+        <Image src="/icons8-fire.gif" alt="" width={20} height={20} className="h-5 w-5" />
+      </span>
+    </button>
   );
 }
 
@@ -185,19 +141,17 @@ export function Dock({
   streak,
   onView,
   onProfile,
-  onLogout,
 }: {
   view: ViewId;
   name: string;
   streak: number;
   onView: (view: ViewId) => void;
   onProfile: () => void;
-  onLogout: () => void;
 }) {
   return (
     <div className="fixed inset-x-3 bottom-3 z-30 flex items-end gap-2 md:hidden">
       <div className="w-44 shrink-0">
-        <ProfileMenu name={name} streak={streak} drop="up" onProfile={onProfile} onLogout={onLogout} />
+        <ProfileChip name={name} streak={streak} onProfile={onProfile} />
       </div>
       <nav
         className="min-w-0 flex-1 overflow-x-auto rounded-2xl border-2 border-stone-900 bg-white p-1.5 shadow-[4px_4px_0_#1c1917]"

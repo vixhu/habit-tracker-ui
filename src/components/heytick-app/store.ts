@@ -40,6 +40,7 @@ export type DashSettings = {
   celebrate: boolean;
   milestones: boolean;
   reduceMotion: boolean;
+  timeZone: string;
 };
 
 export type DashData = {
@@ -150,6 +151,7 @@ export function seed(): DashData {
       celebrate: true,
       milestones: true,
       reduceMotion: false,
+      timeZone: "Asia/Kolkata",
     },
   };
 }

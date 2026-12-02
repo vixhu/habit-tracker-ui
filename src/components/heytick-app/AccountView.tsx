@@ -26,7 +26,7 @@ const SOCIALS: { id: SocialId; label: string }[] = [
 ];
 
 type SocialId = "x" | "instagram" | "github" | "linkedin" | "website";
-type SheetKind = "username" | "name" | "email" | "habits" | "social" | "password" | "zone" | "reset" | "deactivate" | "delete" | null;
+type SheetKind = "username" | "name" | "email" | "habits" | "social" | "password" | "reset" | "deactivate" | "delete" | null;
 
 type AccountProfile = {
   username: string;
@@ -38,16 +38,7 @@ type AccountProfile = {
   showStreak: boolean;
   showCharts: boolean;
   socials: Record<SocialId, string>;
-  timeZone: string;
 };
-
-function deviceZone() {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  } catch {
-    return "UTC";
-  }
-}
 
 function blankProfile(): AccountProfile {
   return {
@@ -60,7 +51,6 @@ function blankProfile(): AccountProfile {
     showStreak: true,
     showCharts: true,
     socials: { x: "", instagram: "", github: "", linkedin: "", website: "" },
-    timeZone: "UTC",
   };
 }
 
@@ -107,7 +97,7 @@ function clientSnapshot() {
     if (cache !== stored) cache = stored;
     return cache;
   }
-  if (!emptySnap) emptySnap = JSON.stringify({ ...blankProfile(), timeZone: deviceZone() });
+  if (!emptySnap) emptySnap = JSON.stringify(blankProfile());
   return emptySnap;
 }
 
@@ -128,6 +118,11 @@ function formatDay(ms: number) {
   return new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
+export function useAccountProfile() {
+  const raw = useSyncExternalStore(subscribe, clientSnapshot, () => serverSnap);
+  return useMemo(() => parseProfile(raw), [raw]);
+}
+
 export function AccountView({
   name,
   habits,
@@ -140,6 +135,7 @@ export function AccountView({
   onResetProgress,
   onDeactivate,
   onDeleteAccount,
+  onSignOut,
 }: {
   name: string;
   habits: Habit[];
@@ -152,6 +148,7 @@ export function AccountView({
   onResetProgress: () => void;
   onDeactivate: () => void;
   onDeleteAccount: () => void;
+  onSignOut: () => void;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const raw = useSyncExternalStore(subscribe, clientSnapshot, () => serverSnap);
@@ -175,7 +172,6 @@ export function AccountView({
   const publicLink = `https://heytick.app/${profile.username}`;
   const visibleCount = profile.visible.filter((id) => habits.some((habit) => habit.id === id)).length;
   const lockedUntil = nextUsernameChange(profile.usernameChangedAt);
-  const zones = [...new Set([profile.timeZone, deviceZone(), "UTC", "America/New_York", "America/Los_Angeles", "Europe/London", "Asia/Kolkata", "Asia/Singapore", "Australia/Sydney"])];
 
   function openUsername() {
     setDraft(profile.username);
@@ -348,7 +344,7 @@ export function AccountView({
         <Card title="Security">
           <Row label="Change password" hint="Kept on this device in the demo." action="Change" onAction={() => { setPassword(""); setConfirm(""); setNote(""); setSheet("password"); }} />
           <Row label="Sign out other devices" hint="This browser is the only session." action="Sign out" onAction={() => onNote("This device is the only session.")} />
-          <Row label="Time zone" hint={profile.timeZone} action="Change" onAction={() => setSheet("zone")} />
+          <Row label="Log out" hint="End the session on this device." action="Log out" onAction={onSignOut} />
         </Card>
 
         <Card title="Danger zone">
@@ -357,6 +353,7 @@ export function AccountView({
           <Row label="Delete account" hint="Remove the local account and the lists." action="Delete" bad onAction={() => setSheet("delete")} />
         </Card>
       </div>
+      <p className="acct-foot">made for humans, not machines.</p>
 
       {sheet === "username" ? (
         <Sheet title="username" onClose={() => setSheet(null)}>
@@ -433,20 +430,6 @@ export function AccountView({
           <Actions onCancel={() => setSheet(null)} label="Update" onSave={savePassword} />
         </Sheet>
       ) : null}
-      {sheet === "zone" ? (
-        <Sheet title="time zone" onClose={() => setSheet(null)}>
-          <h2 className="acct-sheet-title">Time zone</h2>
-          <ul className="acct-zones">
-            {zones.map((zone) => (
-              <li key={zone}>
-                <button type="button" className={zone === profile.timeZone ? "on" : ""} onClick={() => { update({ timeZone: zone }); setSheet(null); }}>
-                  {zone}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Sheet>
-      ) : null}
       {sheet === "reset" ? (
         <Sheet title="reset progress" onClose={() => setSheet(null)}>
           <h2 className="acct-sheet-title">Reset progress?</h2>
@@ -515,10 +498,11 @@ function Actions({ onCancel, onSave, label, disabled = false, bad = false }: { o
 const CSS = `
 .acct{container:account / inline-size}
 .heytick-app .acct.os-window{overflow:visible;flex:none}
-.heytick-app .acct h1.set-title{margin:0;font-size:clamp(40px,5vw,52px);font-weight:700;letter-spacing:-.035em;line-height:1.05}
+.heytick-app .acct h1.set-title,.heytick-app .acct h2,.heytick-app .acct .acct-sheet-title{font-family:inherit;font-weight:700;letter-spacing:-.035em}
+.heytick-app .acct h1.set-title{margin:0;font-size:clamp(40px,5vw,52px);line-height:1.05}
 .acct-grid{display:grid;grid-template-columns:1fr;row-gap:36px;margin-top:28px;align-items:stretch}
 .acct-grid>section{display:flex;flex-direction:column;min-width:0;height:100%}
-.acct-grid h2{margin:0 0 12px;font-size:28px;font-weight:700;letter-spacing:-.035em;line-height:1.15}
+.acct-grid h2{margin:0 0 12px;font-size:28px;line-height:1.15}
 .acct-card{display:flex;flex:1;flex-direction:column;background:#fff;border:2px solid #1c1917;border-radius:14px;box-shadow:3px 3px 0 #1c1917;overflow:hidden}
 .acct-id{display:flex;align-items:center;gap:12px;min-height:72px;padding:12px 20px}
 .acct-avatar{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border:2px solid #1c1917;border-radius:999px;font-size:18px;font-weight:700}
@@ -540,15 +524,14 @@ const CSS = `
 .acct-swatches{display:flex;align-items:center;gap:8px;height:38px}
 .acct-swatches button{width:32px;height:32px;padding:0;border:2px solid #1c1917;border-radius:999px}
 .acct-swatches button.on{box-shadow:2px 2px 0 #1c1917}
-.acct-sheet-title{margin:0 0 8px;font-size:28px;font-weight:700;letter-spacing:-.03em}
+.acct-sheet-title{margin:0 0 8px;font-size:28px}
 .acct-field{display:grid;gap:6px;margin-top:12px;font-size:13px;font-weight:700}
 .acct-field input{width:100%;padding:8px 10px;border:2px solid #1c1917;border-radius:12px;background:#fff;font:inherit;font-weight:400}
 .acct-actions{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:16px}
 .acct-warn{margin:8px 0 0;font-size:13px;color:#b42318}
-.acct-habits,.acct-zones{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.acct-habits{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none}
 .acct-habits li{display:flex;align-items:center;gap:10px;min-height:36px;font-size:15px;font-weight:700}
-.acct-zones button{width:100%;padding:8px 10px;border:2px solid #1c1917;border-radius:12px;background:#fff;font-size:14px;font-weight:700;text-align:left}
-.acct-zones button.on{background:var(--tick-accent,#fde047)}
+.acct-foot{margin:36px 0 0;font-size:13px;color:#78716c}
 @container account (min-width:900px){
   .acct-grid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
 }
