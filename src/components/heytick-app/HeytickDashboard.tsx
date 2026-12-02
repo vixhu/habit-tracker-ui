@@ -11,7 +11,7 @@ import { burstConfetti } from "./confetti";
 import Chrome, { Dock } from "./Chrome";
 import { habitLabel, stackLabel } from "./labels";
 import SettingsView from "./SettingsView";
-import { type DashData, type DashSettings, type Habit, type ViewId, bestStreak, challengeFromHash, clearProgress, currentStreak, isChecked, loadDash, parseDash, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, toggleTask, viewFromHash, weeklyScore } from "./store";
+import { type DashData, type DashSettings, type Habit, type ViewId, bestStreak, challengeFromHash, clearProgress, currentStreak, isChecked, loadDash, parseDash, pathForView, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, toggleTask, viewFromHash, weeklyScore } from "./store";
 import { AccountView, CalendarView, ChallengesView, RoutinesView, StatsView, TasksView } from "./Sections";
 import TodayView, { suggestHabit } from "./TodayView";
 import { Check, Sheet } from "./ui";
@@ -102,7 +102,7 @@ export default function HeytickDashboard() {
       const today = todayWithReset(loaded.settings.dayReset || "00:00", loaded.settings.timeZone || getTimezone());
       setData(loaded);
       setStackId(firstOpenStack(loaded, today) || loaded.stacks[0]?.id || "morning");
-      const hash = window.location.hash.replace("#", "");
+      const hash = window.location.hash.replace(/^#/, "");
       const landing = loaded.settings.landing;
       setView(hash ? viewFromHash(window.location.hash) : landing === "tasks" || landing === "calendar" || landing === "stats" ? landing : "habits");
       setChallengeId(challengeFromHash(window.location.hash));
@@ -178,9 +178,7 @@ export default function HeytickDashboard() {
   function openView(next: ViewId) {
     setView(next);
     setChallengeId(null);
-    const slug = next === "stats" ? "progress" : next;
-    const hash = next === "habits" ? "/today" : `/today#${slug}`;
-    window.history.pushState(null, "", hash);
+    window.history.pushState(null, "", pathForView(next));
   }
 
   function openChallenge(id: string | null) {

@@ -11,6 +11,8 @@ const MARKETING = [
   { href: "/#feedback", label: "feedback" },
   { href: "/#pricing", label: "pricing" },
   { href: "/#faq", label: "faq" },
+  { href: "/whats-new", label: "what's new", late: true },
+  { href: "/about", label: "about", late: true },
 ] as const;
 
 const APP = [
@@ -52,7 +54,7 @@ export default function SiteNav({ variant = "marketing" }: { variant?: "marketin
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={active ? styles.sectionActive : styles.section}
+                  className={`${active ? styles.sectionActive : styles.section}${"late" in item && item.late ? ` ${styles.late}` : ""}`}
                   aria-current={active ? "page" : undefined}
                 >
                   {item.label}

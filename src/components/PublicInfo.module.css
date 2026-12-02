@@ -1,0 +1,122 @@
+.page {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  color: #1c1917;
+  background-color: #faf9f6;
+  background-image: radial-gradient(#d6d3cd 1.25px, transparent 1.25px);
+  background-size: 22px 22px;
+}
+
+.page ::selection {
+  background: #fef08a;
+  color: #1c1917;
+}
+
+.main {
+  flex: 1;
+  width: min(100% - 24px, 720px);
+  margin: 0 auto;
+  padding: 28px 0 48px;
+}
+
+.window {
+  background: #fff;
+  border: 2px solid #1c1917;
+  border-radius: 14px;
+  box-shadow: 6px 6px 0 #1c1917;
+}
+
+.titlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: linear-gradient(180deg, #f5f4f0 0%, #eae8e1 100%);
+  border-bottom: 1.5px solid #1c1917;
+  border-radius: 12px 12px 0 0;
+}
+
+.lights {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.light {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  border: 1px solid #1c1917;
+  flex: none;
+}
+
+.red { background: #f87171; }
+.yellow { background: #fde047; }
+.green { background: #4ade80; }
+
+.windowName {
+  margin-left: 8px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: #44403c;
+}
+
+.body {
+  padding: 28px 22px 24px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-cal), "Cal Sans", sans-serif;
+  font-weight: 400;
+  font-size: clamp(40px, 6vw, 52px);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: #1c1917;
+}
+
+.lead {
+  margin: 18px 0 0;
+  max-width: 36rem;
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.list {
+  display: grid;
+  gap: 12px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  padding: 12px 16px;
+  border: 2px solid #1c1917;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 2px 2px 0 #1c1917;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 28px 0 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 13px;
+}
+
+.jumps a {
+  color: #1c1917;
+  text-underline-offset: 3px;
+}
+
+.jumps a:hover {
+  background: #fde047;
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { addDays } from "@/lib/dates";
 import { useAccountProfile } from "./AccountView";
@@ -22,7 +23,8 @@ const LANDINGS: { id: LandingPage; label: string }[] = [
   { id: "stats", label: "Progress" },
 ];
 
-type SheetKind = "feedback" | "bug" | "feature" | "keys" | "news" | "about" | "zone" | null;
+type SheetKind = "feedback" | "bug" | "feature" | "keys" | "zone" | null;
+type SupportId = Exclude<SheetKind, "zone" | null> | "news" | "about";
 
 const ZONES = ["UTC", "America/Los_Angeles", "America/New_York", "Europe/London", "Asia/Kolkata", "Asia/Singapore", "Australia/Sydney"];
 
@@ -34,13 +36,13 @@ function deviceZone() {
   }
 }
 
-const SUPPORT: { id: Exclude<SheetKind, "zone" | null>; title: string; hint: string }[] = [
+const SUPPORT: { id: SupportId; title: string; hint: string; href?: string }[] = [
   { id: "feedback", title: "Share feedback", hint: "Tell us what feels good." },
   { id: "bug", title: "Report a bug", hint: "Something went sideways." },
   { id: "feature", title: "Request a feature", hint: "An idea for what comes next." },
   { id: "keys", title: "Keyboard shortcuts", hint: "The keys that get you around." },
-  { id: "news", title: "What's new", hint: "The latest little changes." },
-  { id: "about", title: "About heytick", hint: "Made for humans, not machines." },
+  { id: "news", title: "What's new", hint: "The latest little changes.", href: "/whats-new" },
+  { id: "about", title: "About heytick", hint: "Made for humans, not machines.", href: "/about" },
 ];
 
 export default function SettingsView({
@@ -314,24 +316,38 @@ export default function SettingsView({
         <section className="set-span">
           <h2 className="set-title">Support & feedback</h2>
           <div className="set-tiles">
-            {SUPPORT.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className="set-tile"
-                onClick={() => {
-                  if (item.id === "feedback" || item.id === "bug" || item.id === "feature") setNote("");
-                  setSheet(item.id);
-                }}
-              >
-                <span className="ico" aria-hidden="true"><SupportIcon id={item.id} /></span>
-                <span className="set-tile-copy">
-                  <span className="set-tile-title">{item.title}</span>
-                  <span className="set-tile-hint">{item.hint}</span>
-                </span>
-                <span className="set-arrow" aria-hidden="true" />
-              </button>
-            ))}
+            {SUPPORT.map((item) => {
+              const body = (
+                <>
+                  <span className="ico" aria-hidden="true"><SupportIcon id={item.id} /></span>
+                  <span className="set-tile-copy">
+                    <span className="set-tile-title">{item.title}</span>
+                    <span className="set-tile-hint">{item.hint}</span>
+                  </span>
+                  <span className="set-arrow" aria-hidden="true" />
+                </>
+              );
+              if (item.href) {
+                return (
+                  <Link key={item.id} href={item.href} className="set-tile">
+                    {body}
+                  </Link>
+                );
+              }
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="set-tile"
+                  onClick={() => {
+                    if (item.id === "feedback" || item.id === "bug" || item.id === "feature") setNote("");
+                    if (item.id === "feedback" || item.id === "bug" || item.id === "feature" || item.id === "keys") setSheet(item.id);
+                  }}
+                >
+                  {body}
+                </button>
+              );
+            })}
           </div>
         </section>
       </div>
@@ -364,22 +380,6 @@ export default function SettingsView({
             <li><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> Quick check-in</li>
             <li><kbd>Esc</kbd> Close what is open</li>
           </ul>
-        </Sheet>
-      ) : null}
-      {sheet === "news" ? (
-        <Sheet title="whats new" onClose={() => setSheet(null)}>
-          <h2 className="set-sheet-title">What&apos;s new</h2>
-          <ul className="set-news">
-            <li>Progress keeps a full year, and a day opens into the habits behind it.</li>
-            <li>The sidebar stays put while Progress scrolls.</li>
-            <li>Settings grew a few little joys.</li>
-          </ul>
-        </Sheet>
-      ) : null}
-      {sheet === "about" ? (
-        <Sheet title="about" onClose={() => setSheet(null)}>
-          <h2 className="set-sheet-title">About heytick</h2>
-          <p className="set-about">A small place to keep habits, tasks, and the days you showed up. Made for humans, not machines.</p>
         </Sheet>
       ) : null}
       {sheet === "zone" ? (
@@ -493,7 +493,7 @@ function ClockField({ value, clock, onChange, label = "Time" }: { value: string;
   );
 }
 
-function SupportIcon({ id }: { id: Exclude<SheetKind, "zone" | null> }) {
+function SupportIcon({ id }: { id: SupportId }) {
   const common = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "#1c1917", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   if (id === "feedback") return <svg {...common}><path d="M5 6h14v9H8l-3 3V6z" /></svg>;
   if (id === "bug") return <svg {...common}><path d="M8 9h8v6a4 4 0 0 1-8 0V9z" /><path d="M12 9V6M8 13H5M19 13h-3M8 7 6 5M16 7l2-2M8 17l-2 2M16 17l2 2" /></svg>;
@@ -542,6 +542,7 @@ const CSS = `
 .set-manage:active{transform:translate(1px,1px);box-shadow:1px 1px 0 #1c1917}
 .set-tiles{display:grid;grid-template-columns:1fr;gap:12px}
 .set-tile{display:flex;align-items:center;gap:12px;min-height:84px;padding:14px;border:2px solid #1c1917;border-radius:14px;background:#fff;box-shadow:3px 3px 0 #1c1917;text-align:left;cursor:pointer;transition:transform .14s ease,box-shadow .14s ease,background-color .14s ease}
+a.set-tile{color:inherit;font:inherit;text-decoration:none}
 .set-tile:hover{transform:translate(-1px,-1px);background:#fff7cc;box-shadow:5px 5px 0 #1c1917}
 .set-tile:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #1c1917}
 .ico{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border:2px solid #1c1917;border-radius:10px;background:var(--tick-accent,#fde047)}

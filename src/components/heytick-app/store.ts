@@ -912,7 +912,7 @@ export function challengeFromHash(hash: string) {
 }
 
 export function viewFromHash(hash: string): ViewId {
-  const raw = hash.replace("#", "");
+  const raw = hash.replace(/^#/, "");
   if (raw === "tasks") return "tasks";
   if (raw === "calendar") return "calendar";
   if (raw === "weekly" || raw === "year" || raw === "pixels") return "stats";
@@ -922,4 +922,10 @@ export function viewFromHash(hash: string): ViewId {
   if (raw === "account") return "account";
   if (raw === "settings") return "settings";
   return "habits";
+}
+
+export function pathForView(view: ViewId) {
+  if (view === "habits") return "/today";
+  if (view === "stats") return "/today#progress";
+  return `/today#${view}`;
 }
