@@ -11,7 +11,8 @@ import { burstConfetti } from "./confetti";
 import Chrome, { Dock } from "./Chrome";
 import { habitLabel, stackLabel } from "./labels";
 import SettingsView from "./SettingsView";
-import { type DashData, type DashSettings, type Habit, type ViewId, bestStreak, challengeFromHash, clearProgress, currentStreak, isChecked, loadDash, parseDash, pathForView, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, toggleTask, viewFromHash, weeklyScore } from "./store";
+import type { HabitFormValue } from "./CreateHabitDialog";
+import { type DashData, type DashSettings, type Habit, type ViewId, applyAmount, bestStreak, challengeFromHash, clearProgress, currentStreak, isChecked, loadDash, parseDash, pathForView, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, toggleTask, viewFromHash, weeklyScore } from "./store";
 import { AccountView, CalendarView, ChallengesView, RoutinesView, StatsView, TasksView } from "./Sections";
 import TodayView, { suggestHabit } from "./TodayView";
 import { Check, Sheet } from "./ui";
@@ -198,7 +199,8 @@ export default function HeytickDashboard() {
     if (!active) return;
     const before = stackProgress(data, active, onDate);
     const marking = !isChecked(data, onDate, habitId);
-    const next = toggleCheck(data, onDate, habitId);
+    const measured = habit && (habit.track === "quantity" || habit.track === "duration");
+    const next = measured ? applyAmount(data, onDate, habitId, marking ? habit.target || 1 : 0) : toggleCheck(data, onDate, habitId);
     const after = stackProgress(next, active, onDate);
     const key = `${active}:${onDate}`;
     const stackDone = before.total > 0 && after.done === after.total && before.done < before.total && !celebrated.current.has(key);
@@ -244,25 +246,48 @@ export default function HeytickDashboard() {
     setEditing(null);
   }
 
-  function createHabit(name: string, tag: string) {
-    if (!data) return;
-    const title = name.trim();
-    if (!title) return;
-    const targetStack = stack?.id || data.stacks[0]?.id || "morning";
-    const habit: Habit = { id: `h-${Date.now()}`, stackId: targetStack, name: title, tag: tag.trim() };
-    commit({ ...data, habits: [...data.habits, habit] });
-    pushToast(`${habitLabel(title)} added.`);
+  function habitFromForm(value: HabitFormValue, base?: Habit): Habit {
+    const category = value.category.trim();
+    const parsed = Number(value.target);
+    const target = value.track === "check" || !Number.isFinite(parsed) ? null : parsed;
+    return {
+      id: base?.id || `h-${Date.now()}`,
+      stackId: base?.stackId || stack?.id || data?.stacks[0]?.id || "morning",
+      name: value.name.trim(),
+      tag: category || (base && !base.category ? base.tag : ""),
+      track: value.track,
+      target,
+      unit: value.track === "duration" ? "min" : value.unit.trim(),
+      frequency: value.frequency,
+      days: value.days,
+      weeklyCount: Number(value.weeklyCount) || 3,
+      category,
+      slot: value.slot,
+      start: value.start,
+      reminders: value.reminders,
+      notes: value.notes,
+      icon: value.icon,
+      color: value.color,
+    };
   }
 
-  function updateHabit(habit: Habit, name: string, tag: string) {
+  function createHabit(value: HabitFormValue) {
     if (!data) return;
-    const title = name.trim();
-    if (!title) return;
-    commit({
-      ...data,
-      habits: data.habits.map((item) => (item.id === habit.id ? { ...item, name: title, tag: tag.trim() } : item)),
-    });
-    pushToast(`${habitLabel(title)} updated.`);
+    const habit = habitFromForm(value);
+    commit({ ...data, habits: [...data.habits, habit] });
+    pushToast(`${habitLabel(habit.name)} added.`);
+  }
+
+  function updateHabit(habit: Habit, value: HabitFormValue) {
+    if (!data) return;
+    const next = habitFromForm(value, habit);
+    commit({ ...data, habits: data.habits.map((item) => (item.id === habit.id ? next : item)) });
+    pushToast(`${habitLabel(next.name)} updated.`);
+  }
+
+  function changeAmount(habitId: string, value: number) {
+    if (!data) return;
+    commit(applyAmount(data, date, habitId, value));
   }
 
   function removeHabit(habit: Habit) {
@@ -382,7 +407,7 @@ export default function HeytickDashboard() {
 
   return (
     <div
-      className={`heytick-root heytick-app md:flex${view === "tasks" || view === "stats" || view === "settings" || view === "account" || view === "routines" || (view === "challenges" && challengeId) ? " heytick-lock" : ""}`}
+      className={`heytick-root heytick-app md:flex${view === "habits" || view === "tasks" || view === "stats" || view === "settings" || view === "account" || view === "routines" || (view === "challenges" && challengeId) ? " heytick-lock" : ""}`}
       data-theme={dark ? "dark" : "light"}
       data-accent={data.settings.buddyTheme}
       data-dots={data.settings.dots ? "on" : "off"}
@@ -426,6 +451,7 @@ export default function HeytickDashboard() {
             onRemove={removeHabit}
             onCreateHabit={createHabit}
             onUpdateHabit={updateHabit}
+            onAmount={changeAmount}
             onCheck={(habitId) => check(habitId)}
             onSkip={(habitId) => skip(habitId)}
             onSuggest={suggest}

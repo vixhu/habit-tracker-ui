@@ -32,8 +32,13 @@ export default function TodayWindow({
   onResetTimer: () => void;
 }) {
   return (
-    <section className="os-window overflow-hidden">
-      <div className="grid gap-4 p-4 sm:p-5">
+    <section className="os-window flex h-auto min-h-0 flex-col overflow-visible lg:h-full">
+      <div className="os-titlebar flex shrink-0 items-center gap-2 px-3 py-2">
+        <span className="h-3 w-3 rounded-full border border-stone-900 bg-red-400" />
+        <span className="h-3 w-3 rounded-full border border-stone-900 bg-yellow-300" />
+        <span className="h-3 w-3 rounded-full border border-stone-900 bg-emerald-400" />
+      </div>
+      <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4 sm:p-5">
         <div>
           <div className="flex items-baseline justify-between gap-2">
             <span className="rounded-full border border-[#1c1917]/25 bg-[#faf9f6] px-2.5 py-0.5 font-mono-retro text-[10px] font-bold uppercase tracking-[0.12em] text-[#6b6862]">

@@ -18,7 +18,7 @@ export function Window({
   return (
     <section className={`os-window overflow-hidden ${className}`}>
       {bare ? null : (
-        <div className="os-titlebar flex items-center gap-2 px-3 py-2">
+        <div className="os-titlebar flex shrink-0 items-center gap-2 px-3 py-2">
           <span className="h-3 w-3 rounded-full border border-stone-900 bg-red-400" />
           <span className="h-3 w-3 rounded-full border border-stone-900 bg-yellow-300" />
           <span className="h-3 w-3 rounded-full border border-stone-900 bg-emerald-400" />

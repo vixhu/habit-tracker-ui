@@ -7,7 +7,29 @@ export type RoutineItem =
   | { id: string; kind: "habit"; habitId: string; time?: string }
   | { id: string; kind: "task"; taskId: string; time?: string };
 export type Stack = { id: string; name: string; emoji: string; days: number[]; time: string; items: RoutineItem[] };
-export type Habit = { id: string; stackId: string; name: string; tag: string };
+export type HabitTrack = "check" | "quantity" | "duration";
+export type HabitFrequency = "daily" | "days" | "weekly";
+export type DayPart = "anytime" | "morning" | "afternoon" | "evening";
+export type Habit = {
+  id: string;
+  stackId: string;
+  name: string;
+  tag: string;
+  track?: HabitTrack;
+  target?: number | null;
+  unit?: string;
+  frequency?: HabitFrequency;
+  /** Weekdays this habit is due. 0 is Sunday, matching weekdayIndex. */
+  days?: number[];
+  weeklyCount?: number;
+  category?: string;
+  slot?: DayPart;
+  start?: string;
+  reminders?: string[];
+  notes?: string;
+  icon?: string;
+  color?: string;
+};
 export type TaskPriority = 0 | 1 | 2;
 export type RepeatKind = "daily" | "weekdays" | "weekly" | "monthly" | "custom";
 export type TaskRepeat = { type: RepeatKind; days: number[] };
@@ -90,6 +112,8 @@ export type DashData = {
   habits: Habit[];
   tasks: Task[];
   checks: Record<string, string[]>;
+  /** Logged quantity or minutes, keyed by date then habit id. */
+  amounts: Record<string, Record<string, number>>;
   skips: Record<string, string[]>;
   freezes: string[];
   shields: number;
@@ -226,6 +250,7 @@ export function seed(): DashData {
       { id: "phone", stackId: "sleep", name: "phone in another room", tag: "calm" },
     ],
     checks,
+    amounts: {},
     skips,
     freezes: [],
     shields: 2,
@@ -698,6 +723,20 @@ function withFinishedSample(current: Challenge[], samples: Challenge[], ended: s
   return [...current, finished];
 }
 
+function normalizeAmounts(raw: DashData["amounts"] | undefined) {
+  if (!raw || typeof raw !== "object") return {};
+  const amounts: Record<string, Record<string, number>> = {};
+  for (const [date, row] of Object.entries(raw)) {
+    if (!row || typeof row !== "object") continue;
+    const next: Record<string, number> = {};
+    for (const [id, value] of Object.entries(row)) {
+      if (typeof value === "number" && Number.isFinite(value)) next[id] = Math.max(0, value);
+    }
+    amounts[date] = next;
+  }
+  return amounts;
+}
+
 function normalize(raw: Partial<DashData> | null): DashData {
   const base = seed();
   if (!raw || !Array.isArray(raw.stacks) || !Array.isArray(raw.habits)) return base;
@@ -735,6 +774,7 @@ function normalize(raw: Partial<DashData> | null): DashData {
     tasks: withSamples,
     taskSamples: true,
     checks: raw.checks && typeof raw.checks === "object" ? raw.checks : {},
+    amounts: normalizeAmounts(raw.amounts),
     skips: raw.skips && typeof raw.skips === "object" ? raw.skips : {},
     freezes: Array.isArray(raw.freezes) ? raw.freezes : [],
     shields: typeof raw.shields === "number" ? raw.shields : 2,
@@ -783,6 +823,7 @@ export function clearProgress(data: DashData): DashData {
   return {
     ...data,
     checks: {},
+    amounts: {},
     skips: {},
     freezes: [],
     tasks: data.tasks.map((task) => ({ ...task, done: false })),
@@ -800,11 +841,31 @@ export function dayKept(data: DashData, iso: string) {
   return (data.checks[iso] || []).length > 0;
 }
 
+export function isScheduled(habit: Habit, iso: string) {
+  if (habit.start && iso < habit.start) return false;
+  const frequency = habit.frequency || "daily";
+  if (frequency === "weekly") return false;
+  if (frequency === "days") {
+    const days = habit.days || [];
+    return days.length ? days.includes(weekdayIndex(iso)) : true;
+  }
+  return true;
+}
+
+function streakDay(data: DashData, iso: string): "skip" | "kept" | "miss" {
+  const due = data.habits.filter((habit) => isScheduled(habit, iso));
+  if (!due.length) return "skip";
+  if (data.freezes.includes(iso)) return "kept";
+  return due.some((habit) => isChecked(data, iso, habit.id)) ? "kept" : "miss";
+}
+
 export function currentStreak(data: DashData, today = todayISO()) {
-  let cursor = dayKept(data, today) ? today : addDays(today, -1);
+  let cursor = streakDay(data, today) === "miss" ? addDays(today, -1) : today;
   let count = 0;
-  while (dayKept(data, cursor) && count < 500) {
-    count += 1;
+  for (let guard = 0; guard < 500; guard += 1) {
+    const state = streakDay(data, cursor);
+    if (state === "miss") break;
+    if (state === "kept") count += 1;
     cursor = addDays(cursor, -1);
   }
   return count;
@@ -813,8 +874,10 @@ export function currentStreak(data: DashData, today = todayISO()) {
 export function bestStreak(data: DashData, today = todayISO()) {
   let best = 0;
   let run = 0;
-  for (let offset = -180; offset <= 0; offset += 1) {
-    if (dayKept(data, addDays(today, offset))) {
+  for (let offset = -370; offset <= 0; offset += 1) {
+    const state = streakDay(data, addDays(today, offset));
+    if (state === "skip") continue;
+    if (state === "kept") {
       run += 1;
       if (run > best) best = run;
     } else {
@@ -822,6 +885,26 @@ export function bestStreak(data: DashData, today = todayISO()) {
     }
   }
   return Math.max(best, currentStreak(data, today));
+}
+
+export function habitAmount(data: DashData, date: string, habitId: string) {
+  const value = data.amounts?.[date]?.[habitId];
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(0, value) : 0;
+}
+
+export function applyAmount(data: DashData, date: string, habitId: string, value: number): DashData {
+  const habit = data.habits.find((item) => item.id === habitId);
+  const target = habit?.target && habit.target > 0 ? habit.target : 1;
+  const amount = Math.max(0, Math.round(value));
+  const checked = new Set(data.checks[date] || []);
+  if (amount >= target) checked.add(habitId);
+  else checked.delete(habitId);
+  return {
+    ...data,
+    amounts: { ...(data.amounts || {}), [date]: { ...(data.amounts?.[date] || {}), [habitId]: amount } },
+    checks: { ...data.checks, [date]: [...checked] },
+    skips: amount > 0 ? dropId(data.skips, date, habitId) : data.skips,
+  };
 }
 
 export function isChecked(data: DashData, date: string, habitId: string) {

@@ -4,11 +4,10 @@ import { useState } from "react";
 import TodayWindow from "@/components/dashboard/TodayWindow";
 import type { WeekCell } from "@/components/ui/WeekGrid";
 import { addDays, weekdayIndex } from "@/lib/dates";
+import CreateHabitDialog, { HabitGlyph, blankHabitForm, habitToForm, type HabitFormValue } from "./CreateHabitDialog";
 import { habitLabel, longDate } from "./labels";
-import { type DashData, type Habit, MICRO_HABITS, isChecked, isSkipped, taskSettled } from "./store";
-import { Check, Sheet, Window } from "./ui";
-
-const TAG_PRESETS = ["2 min", "focus", "energy", "calm"] as const;
+import { type DashData, type Habit, MICRO_HABITS, habitAmount, isChecked, isScheduled, isSkipped, taskSettled } from "./store";
+import { Check, Window } from "./ui";
 
 export default function TodayView({
   data,
@@ -23,6 +22,7 @@ export default function TodayView({
   onRemove,
   onCreateHabit,
   onUpdateHabit,
+  onAmount,
   onCheck,
   onSkip,
   onFreeze,
@@ -52,8 +52,9 @@ export default function TodayView({
   onSaveEdit?: (habit: Habit) => void;
   onCancelEdit?: () => void;
   onRemove: (habit: Habit) => void;
-  onCreateHabit: (name: string, tag: string) => void;
-  onUpdateHabit: (habit: Habit, name: string, tag: string) => void;
+  onCreateHabit: (value: HabitFormValue) => void;
+  onUpdateHabit: (habit: Habit, value: HabitFormValue) => void;
+  onAmount: (habitId: string, value: number) => void;
   onCheck: (habitId: string) => void;
   onSkip: (habitId: string) => void;
   onSuggest?: (stackId: string) => void;
@@ -66,8 +67,6 @@ export default function TodayView({
 }) {
   const [menuHabit, setMenuHabit] = useState<string | null>(null);
   const [modal, setModal] = useState<{ mode: "create" } | { mode: "edit"; habit: Habit } | null>(null);
-  const [formName, setFormName] = useState("");
-  const [formTag, setFormTag] = useState("");
 
   const habitDone = data.habits.filter((habit) => isChecked(data, date, habit.id)).length;
   const dueTasks = data.tasks.filter((task) => task.due === date && !(task.repeat && task.paused));
@@ -85,7 +84,7 @@ export default function TodayView({
     cells: weekDays.map((iso): WeekCell => {
       if (iso > date) return "upcoming";
       if (isChecked(data, iso, habit.id)) return "done";
-      if (isSkipped(data, iso, habit.id)) return "off";
+      if (isSkipped(data, iso, habit.id) || !isScheduled(habit, iso)) return "off";
       return iso === date ? "open" : "missed";
     }),
   }));
@@ -95,32 +94,24 @@ export default function TodayView({
   const settledHabits = data.habits.filter((habit) => isChecked(data, date, habit.id) || isSkipped(data, date, habit.id));
 
   function openCreate() {
-    setFormName("");
-    setFormTag("");
     setModal({ mode: "create" });
   }
 
   function openEdit(habit: Habit) {
     setMenuHabit(null);
-    setFormName(habit.name);
-    setFormTag(habit.tag || "");
     setModal({ mode: "edit", habit });
-  }
-
-  function submitModal() {
-    if (!modal || !formName.trim()) return;
-    if (modal.mode === "create") {
-      onCreateHabit(formName, formTag);
-    } else {
-      onUpdateHabit(modal.habit, formName, formTag);
-    }
-    setModal(null);
   }
 
   function renderHabit(habit: Habit) {
     const on = isChecked(data, date, habit.id);
     const skipped = !on && isSkipped(data, date, habit.id);
     const label = habitLabel(habit.name);
+    const measured = habit.track === "quantity" || habit.track === "duration";
+    const amount = habitAmount(data, date, habit.id);
+    const target = habit.target || 0;
+    const progress = habit.track === "duration" ? `${amount}/${target} min` : habit.track === "quantity" ? `${amount}/${target} ${habit.unit || ""}`.trim() : "";
+    const chip = habit.category || habit.tag;
+    const step = habit.track === "duration" ? 5 : 1;
 
     return (
       <li
@@ -129,6 +120,11 @@ export default function TodayView({
           on ? "bg-[#f0fdf4]" : skipped ? "bg-[#faf9f6]" : "bg-white"
         }`}
       >
+        {habit.color || habit.icon ? (
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 border-[#1c1917]" style={{ background: habit.color || "#fde047" }} aria-hidden="true">
+            <HabitGlyph icon={habit.icon || "check"} />
+          </span>
+        ) : null}
         <Check on={on} label={label} onToggle={() => onCheck(habit.id)} />
         <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onCheck(habit.id)}>
           <span
@@ -139,14 +135,25 @@ export default function TodayView({
             {label}
           </span>
         </button>
+        {measured ? (
+          <span className="inline-flex items-center gap-1 font-mono-retro text-[12px] font-bold text-[#1c1917]">
+            <button type="button" aria-label={`Decrease ${label}`} className="grid h-6 w-6 place-items-center rounded-md border-2 border-[#1c1917] bg-white" onClick={() => onAmount(habit.id, amount - step)}>
+              −
+            </button>
+            <span className="min-w-[4.5rem] text-center">{progress}</span>
+            <button type="button" aria-label={`Increase ${label}`} className="grid h-6 w-6 place-items-center rounded-md border-2 border-[#1c1917] bg-white" onClick={() => onAmount(habit.id, amount + step)}>
+              +
+            </button>
+          </span>
+        ) : null}
         {skipped ? (
           <span className="rounded-full border border-[#1c1917]/25 bg-white px-2 py-0.5 font-mono-retro text-[11px] font-bold text-[#6b6862]">
             Skipped
           </span>
         ) : null}
-        {habit.tag ? (
+        {chip ? (
           <span className="rounded-full border border-[#1c1917]/25 bg-[#faf9f6] px-2.5 py-0.5 font-mono-retro text-[11px] text-[#6b6862]">
-            {habit.tag}
+            {chip}
           </span>
         ) : null}
         <button
@@ -201,8 +208,12 @@ export default function TodayView({
   }
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.8fr)]">
-      <Window bare>
+    <div className="grid items-start gap-4 md:min-h-0 md:flex-1 md:overflow-y-auto lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.8fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-visible">
+      <Window
+        className="today flex w-full min-h-0 flex-col lg:h-full"
+        bodyClassName="min-h-0 flex-1 overflow-y-auto"
+      >
+        <style>{`.heytick-app .today.os-window { overflow: visible; }`}</style>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">{longDate(date)}</h1>
@@ -263,7 +274,7 @@ export default function TodayView({
         )}
       </Window>
 
-      <aside className="lg:sticky lg:top-3">
+      <aside className="lg:flex lg:h-full lg:min-h-0 lg:flex-col">
         <TodayWindow
           label={asideLabel}
           percent={percent}
@@ -282,74 +293,18 @@ export default function TodayView({
       </aside>
 
       {modal ? (
-        <Sheet
-          title={modal.mode === "create" ? "New habit" : "Edit habit"}
-          barTitle={modal.mode === "create" ? "New habit" : "Edit habit"}
-          iconClose
+        <CreateHabitDialog
+          key={modal.mode === "edit" ? modal.habit.id : "create"}
+          mode={modal.mode}
+          initial={modal.mode === "edit" ? habitToForm(modal.habit, today) : blankHabitForm(today)}
+          categories={data.habits.map((habit) => habit.category || "").filter(Boolean)}
           onClose={() => setModal(null)}
-        >
-          <form
-            className="grid gap-3.5"
-            onSubmit={(event) => {
-              event.preventDefault();
-              submitModal();
-            }}
-          >
-            <label className="grid gap-1 text-[13px] font-bold">
-              Name
-              <input
-                value={formName}
-                onChange={(event) => setFormName(event.target.value)}
-                placeholder="Drink water"
-                className="rounded-[10px] border-2 border-[#1c1917] bg-white px-3 py-2 text-[15px] font-normal focus:outline-none focus-visible:outline-none"
-                style={{ outline: "none" }}
-                autoFocus
-              />
-            </label>
-            <div className="grid gap-1.5">
-              <label className="grid gap-1 text-[13px] font-bold">
-                Tag or duration
-                <input
-                  value={formTag}
-                  onChange={(event) => setFormTag(event.target.value)}
-                  placeholder="2 min"
-                  className="rounded-[10px] border-2 border-[#1c1917] bg-white px-3 py-2 text-[14px] font-normal focus:outline-none focus-visible:outline-none"
-                  style={{ outline: "none" }}
-                />
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                {TAG_PRESETS.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setFormTag(formTag === preset ? "" : preset)}
-                    className={`rounded-full border-2 border-[#1c1917] px-2.5 py-0.5 font-mono-retro text-[11px] font-bold ${
-                      formTag === preset ? "bg-[#fde047]" : "bg-white hover:bg-[#fffbe6]"
-                    }`}
-                  >
-                    {preset}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="flex justify-end gap-2 pt-1">
-              <button
-                type="button"
-                className="btn-retro rounded-xl bg-white px-3.5 py-2 text-[13px] font-bold"
-                onClick={() => setModal(null)}
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={!formName.trim()}
-                className="btn-retro rounded-xl bg-[#fde047] px-4 py-2 text-[13px] font-bold disabled:opacity-50"
-              >
-                {modal.mode === "create" ? "Add habit" : "Save changes"}
-              </button>
-            </div>
-          </form>
-        </Sheet>
+          onSubmit={(value) => {
+            if (modal.mode === "create") onCreateHabit(value);
+            else onUpdateHabit(modal.habit, value);
+            setModal(null);
+          }}
+        />
       ) : null}
     </div>
   );

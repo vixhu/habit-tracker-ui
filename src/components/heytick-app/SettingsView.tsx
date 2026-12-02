@@ -102,7 +102,7 @@ export default function SettingsView({
       bodyClassName="min-h-0 flex-1 overflow-y-auto sm:p-6"
     >
       <style>{CSS}</style>
-      <h1 className="set-title">Settings</h1>
+      <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Settings</h1>
       <div className="set-stack">
         <section className="set-span">
           <div className="set-banner">
