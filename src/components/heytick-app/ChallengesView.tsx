@@ -379,21 +379,12 @@ function FieldLabel({ children, hint }: { children: string; hint?: string }) {
 
 function HabitMenu({ habits, value, onChange }: { habits: Habit[]; value: string; onChange: (habitId: string) => void }) {
   const [open, setOpen] = useState(false);
-  const [place, setPlace] = useState({ top: 0, left: 0, width: 0 });
   const rootRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
   const current = habits.find((habit) => habit.id === value);
   const label = current ? habitLabel(current.name) : "Any habit";
 
-  function placeMenu() {
-    const rect = buttonRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    setPlace({ top: rect.bottom + 6, left: rect.left, width: rect.width });
-  }
-
   useEffect(() => {
     if (!open) return;
-    placeMenu();
     function onPointer(event: PointerEvent) {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     }
@@ -403,18 +394,11 @@ function HabitMenu({ habits, value, onChange }: { habits: Habit[]; value: string
       event.stopPropagation();
       setOpen(false);
     }
-    function onMove() {
-      placeMenu();
-    }
     document.addEventListener("pointerdown", onPointer);
     window.addEventListener("keydown", onKey, true);
-    window.addEventListener("resize", onMove);
-    window.addEventListener("scroll", onMove, true);
     return () => {
       document.removeEventListener("pointerdown", onPointer);
       window.removeEventListener("keydown", onKey, true);
-      window.removeEventListener("resize", onMove);
-      window.removeEventListener("scroll", onMove, true);
     };
   }, [open]);
 
@@ -423,7 +407,6 @@ function HabitMenu({ habits, value, onChange }: { habits: Habit[]; value: string
   return (
     <div ref={rootRef} className="relative">
       <button
-        ref={buttonRef}
         type="button"
         name="habit"
         aria-haspopup="listbox"
@@ -431,13 +414,10 @@ function HabitMenu({ habits, value, onChange }: { habits: Habit[]; value: string
         aria-label="Habit"
         className={`flex h-10 w-full items-center justify-between gap-2 text-left ${FIELD}`}
         style={{ outline: "none", fontSize: 15 }}
-        onClick={() => {
-          placeMenu();
-          setOpen((currentOpen) => !currentOpen);
-        }}
+        onClick={() => setOpen((currentOpen) => !currentOpen)}
       >
         <span className="truncate">{label}</span>
-        <svg viewBox="0 0 24 24" className={`h-3.5 w-3.5 shrink-0 ${open ? "rotate-180" : ""}`} aria-hidden="true">
+        <svg viewBox="0 0 24 24" className={`h-3.5 w-3.5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true">
           <path d="M6 9l6 6 6-6" fill="none" stroke="#1c1917" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
@@ -445,8 +425,7 @@ function HabitMenu({ habits, value, onChange }: { habits: Habit[]; value: string
         <ul
           role="listbox"
           aria-label="Habit"
-          className="fixed z-[60] overflow-visible rounded-[10px] border-2 border-[#1c1917] bg-white py-1 shadow-[3px_3px_0_#1c1917]"
-          style={{ top: place.top, left: place.left, width: place.width }}
+          className="no-scrollbar absolute left-0 right-0 top-full z-[60] mt-1.5 max-h-56 overflow-y-auto rounded-[12px] border-2 border-[#1c1917] bg-white p-1 shadow-[3px_3px_0_#1c1917]"
         >
           {choices.map((choice) => {
             const selected = choice.id === value;
@@ -456,14 +435,20 @@ function HabitMenu({ habits, value, onChange }: { habits: Habit[]; value: string
                   type="button"
                   role="option"
                   aria-selected={selected}
-                  className={`block w-full truncate px-3 py-2 text-left text-[15px] ${selected ? "bg-[#fde047]" : "bg-white hover:bg-[#fffbe6]"}`}
-                  style={{ fontSize: 15, fontWeight: selected ? 700 : 500 }}
+                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[14px] transition-colors ${
+                    selected ? "bg-[#fde047] font-bold text-[#1c1917]" : "bg-white font-medium text-[#1c1917] hover:bg-[#fffbe6]"
+                  }`}
                   onClick={() => {
                     onChange(choice.id);
                     setOpen(false);
                   }}
                 >
-                  {choice.name}
+                  <span className="truncate">{choice.name}</span>
+                  {selected ? (
+                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
+                      <path d="M20 6 9 17 4 12" fill="none" stroke="#1c1917" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  ) : null}
                 </button>
               </li>
             );
