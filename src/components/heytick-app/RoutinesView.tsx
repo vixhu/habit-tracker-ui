@@ -145,13 +145,13 @@ function routineEmoji(stack: Stack) {
 
 function rowsFor(data: DashData, stack: Stack) {
   const baseTime = routineTime(stack, data);
-  const habits = data.habits.filter((habit) => habit.stackId === stack.id);
+  const stackHabits = data.habits.filter((habit) => habit.stackId === stack.id);
   const saved = stack.items || [];
   const ordered: string[] = [];
   for (const item of saved) {
-    if (item.kind === "habit" && habits.some((habit) => habit.id === item.habitId) && !ordered.includes(item.habitId)) ordered.push(item.habitId);
+    if (item.kind === "habit" && data.habits.some((habit) => habit.id === item.habitId) && !ordered.includes(item.habitId)) ordered.push(item.habitId);
   }
-  for (const habit of habits) if (!ordered.includes(habit.id)) ordered.push(habit.id);
+  for (const habit of stackHabits) if (!ordered.includes(habit.id)) ordered.push(habit.id);
   const rows: Array<
     | { key: string; kind: "habit"; habit: Habit; time: string }
     | { key: string; kind: "task"; task: Task; time: string }
@@ -160,7 +160,7 @@ function rowsFor(data: DashData, stack: Stack) {
     return {
       key: habitId,
       kind: "habit",
-      habit: habits.find((habit) => habit.id === habitId)!,
+      habit: data.habits.find((habit) => habit.id === habitId)!,
       time: item?.time || baseTime,
     };
   });
@@ -229,8 +229,7 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
   const [draft, setDraft] = useState<Draft | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
   const [itemKind, setItemKind] = useState<"habit" | "task">("habit");
-  const [itemName, setItemName] = useState("");
-  const [itemTag, setItemTag] = useState("");
+  const [selectedItemId, setSelectedItemId] = useState("");
   const [itemTime, setItemTime] = useState("08:00");
   const weekday = weekdayIndex(today);
   const cards = data.stacks.map((stack) => {
@@ -278,13 +277,15 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
   }, [pulseId, openId]);
 
   useEffect(() => {
-    if (!draft) return;
+    if (!draft && !adding) return;
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setDraft(null);
+      if (event.key !== "Escape") return;
+      if (draft) setDraft(null);
+      if (adding) setAdding(null);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [draft]);
+  }, [draft, adding]);
 
   function saveDraft() {
     if (!draft || !draft.name.trim()) return;
@@ -302,40 +303,26 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
   }
 
   function addItem(stack: Stack) {
-    const name = itemName.trim();
-    if (!name) return;
+    if (!selectedItemId) return;
     const time = itemTime || routineTime(stack, data);
     if (itemKind === "habit") {
-      const habit: Habit = { id: nextId("h"), stackId: stack.id, name, tag: itemTag.trim() };
+      const habit = data.habits.find((entry) => entry.id === selectedItemId);
+      if (!habit) return;
       const item: RoutineItem = { id: `rh-${habit.id}`, kind: "habit", habitId: habit.id, time };
       onChange({
         ...data,
-        habits: [...data.habits, habit],
         stacks: data.stacks.map((row) => (row.id === stack.id ? { ...row, items: [...row.items, item] } : row)),
       });
     } else {
-      const task: Task = {
-        id: nextId("t"),
-        name,
-        done: false,
-        due: today,
-        time,
-        priority: null,
-        tag: itemTag.trim() || null,
-        habitId: null,
-        focus: false,
-        createdAt: nowStamp(),
-        order: data.tasks.length,
-      };
+      const task = data.tasks.find((entry) => entry.id === selectedItemId);
+      if (!task) return;
       const item: RoutineItem = { id: `rt-${task.id}`, kind: "task", taskId: task.id, time };
       onChange({
         ...data,
-        tasks: [...data.tasks, task],
         stacks: data.stacks.map((row) => (row.id === stack.id ? { ...row, items: [...row.items, item] } : row)),
       });
     }
-    setItemName("");
-    setItemTag("");
+    setSelectedItemId("");
     setAdding(null);
   }
 
@@ -473,21 +460,12 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    className="btn-retro rounded-xl bg-[#1c1917] px-3.5 py-1.5 text-[13px] text-white"
-                    style={{ fontWeight: 700 }}
-                    onClick={() => start(stack.id)}
-                  >
-                    Start routine
-                  </button>
-                  <button
-                    type="button"
                     className="btn-retro rounded-xl bg-[#fde047] px-3 py-1.5 text-[13px]"
                     style={{ fontWeight: 700 }}
                     onClick={() => {
                       setAdding(stack.id);
                       setItemKind("habit");
-                      setItemName("");
-                      setItemTag("");
+                      setSelectedItemId("");
                       setItemTime(routineTime(stack, data));
                     }}
                   >
@@ -583,36 +561,104 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
                 </p>
               )}
 
-              {adding === stack.id ? (
-                <form
-                  className="mt-4 grid gap-2.5 rounded-xl border-2 border-dashed border-[#1c1917] bg-[#faf9f6] p-3.5"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    addItem(stack);
-                  }}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex gap-1.5">
-                      {(["habit", "task"] as const).map((kind) => (
-                        <button key={kind} type="button" className={`rounded-full border-2 border-[#1c1917] px-3 py-1 text-[12px] ${itemKind === kind ? "bg-[#fde047]" : "bg-white"}`} style={{ fontWeight: 700 }} onClick={() => setItemKind(kind)}>
-                          {kind === "habit" ? "Habit" : "Task"}
+              {adding === stack.id ? (() => {
+                const inRoutineHabits = new Set(rows.filter((r) => r.kind === "habit").map((r) => r.habit.id));
+                const inRoutineTasks = new Set(rows.filter((r) => r.kind === "task").map((r) => r.task.id));
+                const recurringTaskIds = new Set(
+                  data.stacks.flatMap((s) => s.items.filter((i) => i.kind === "task").map((i) => i.taskId)),
+                );
+                const availableHabits = data.habits.filter((h) => !inRoutineHabits.has(h.id));
+                const availableTasks = data.tasks.filter(
+                  (t) => !inRoutineTasks.has(t.id) && (t.habitId != null || recurringTaskIds.has(t.id)),
+                );
+                const choices = itemKind === "habit" ? availableHabits : availableTasks;
+
+                return (
+                  <Sheet title="Add item" barTitle="Add item" iconClose onClose={() => setAdding(null)}>
+                    <form
+                      className="grid gap-3"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        addItem(stack);
+                      }}
+                    >
+                      <div className="flex gap-1.5">
+                        {(
+                          [
+                            ["habit", "Existing habits"],
+                            ["task", "Recurring tasks"],
+                          ] as const
+                        ).map(([kind, label]) => (
+                          <button
+                            key={kind}
+                            type="button"
+                            className={`rounded-full border-2 border-[#1c1917] px-3 py-1 text-[12px] ${itemKind === kind ? "bg-[#fde047]" : "bg-white"}`}
+                            style={{ fontWeight: 700 }}
+                            onClick={() => {
+                              setItemKind(kind);
+                              setSelectedItemId("");
+                            }}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {choices.length ? (
+                        <div className="grid max-h-56 gap-1.5 overflow-y-auto">
+                          {choices.map((choice) => {
+                            const selected = selectedItemId === choice.id;
+                            const title = habitLabel(choice.name);
+                            return (
+                              <button
+                                key={choice.id}
+                                type="button"
+                                onClick={() => setSelectedItemId(choice.id)}
+                                className={`flex items-center justify-between gap-2 rounded-xl border-2 border-[#1c1917] px-3 py-2 text-left text-[14px] transition-colors ${
+                                  selected ? "bg-[#fde047] font-bold" : "bg-white hover:bg-[#fffbe6]"
+                                }`}
+                              >
+                                <span className="truncate">{title}</span>
+                                {choice.tag ? (
+                                  <span className="shrink-0 font-mono-retro text-[11px] text-[#6b6862]">{choice.tag}</span>
+                                ) : null}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <p className="rounded-xl border border-[#1c1917]/20 bg-[#faf9f6] px-3 py-3 text-[13px] text-[#6b6862]">
+                          {itemKind === "habit"
+                            ? "All existing habits are already in this routine."
+                            : "No recurring tasks available to add."}
+                        </p>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <label className="flex items-center gap-2 text-[13px] font-bold">
+                          <span>Time</span>
+                          <input
+                            type="time"
+                            aria-label="Time"
+                            value={itemTime}
+                            onChange={(event) => setItemTime(event.target.value)}
+                            className="rounded-[10px] border-2 border-[#1c1917] bg-white px-3 py-1.5 font-mono-retro text-[13px] focus:outline-none focus-visible:outline-none"
+                            style={{ outline: "none" }}
+                          />
+                        </label>
+                        <button
+                          type="submit"
+                          disabled={!selectedItemId}
+                          className="btn-retro rounded-xl bg-[#fde047] px-4 py-2 text-[13px] disabled:opacity-50"
+                          style={{ fontWeight: 700 }}
+                        >
+                          Add to routine
                         </button>
-                      ))}
-                    </div>
-                    <button type="button" className="text-[13px] text-[#444] underline" onClick={() => setAdding(null)}>
-                      Cancel
-                    </button>
-                  </div>
-                  <div className="grid gap-2 sm:grid-cols-[1fr_130px_130px_auto]">
-                    <input value={itemName} onChange={(event) => setItemName(event.target.value)} placeholder={itemKind === "habit" ? "Habit name" : "Task name"} className="rounded-[10px] border-2 border-[#1c1917] bg-white px-3 py-2 text-[14px] outline-none" style={{ fontSize: 14 }} autoFocus />
-                    <input type="time" aria-label="Time" value={itemTime} onChange={(event) => setItemTime(event.target.value)} className="rounded-[10px] border-2 border-[#1c1917] bg-white px-3 py-2 font-mono-retro text-[13px] outline-none" />
-                    <input value={itemTag} onChange={(event) => setItemTag(event.target.value)} placeholder="Duration" className="rounded-[10px] border-2 border-[#1c1917] bg-white px-3 py-2 text-[14px] outline-none" style={{ fontSize: 14 }} />
-                    <button type="submit" className="btn-retro rounded-xl bg-[#fde047] px-4 py-2 text-[13px]" style={{ fontWeight: 700 }}>
-                      Add
-                    </button>
-                  </div>
-                </form>
-              ) : null}
+                      </div>
+                    </form>
+                  </Sheet>
+                );
+              })() : null}
             </div>
           );
         })()
@@ -621,21 +667,24 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="min-w-0 flex-1">
               <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Routines</h1>
-              <div className="mt-2">
-                <p className="text-[14px] text-[#444]">Habits and recurring tasks, run on a schedule</p>
-                <p className="mt-1 text-[14px] text-[#1c1917]">{routineDay(today)}</p>
-              </div>
+              <p className="mt-1.5 text-[14px] text-[#6b6862]">Habits and recurring tasks, run on a schedule</p>
             </div>
-            {tab === "all" ? (
-              <button
-                type="button"
-                className="btn-retro rounded-xl bg-[#fde047] px-3 py-1.5 text-[13px]"
-                style={{ fontWeight: 700 }}
-                onClick={() => setDraft({ id: nextId("s"), name: "", icon: "sun", days: [0, 1, 2, 3, 4, 5, 6], time: "08:00", mode: "create" })}
-              >
-                + New routine
-              </button>
-            ) : null}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full border-2 border-[#1c1917] bg-[#fffbeb] px-3 py-1 font-mono-retro text-[12px] font-bold text-[#1c1917] shadow-[2px_2px_0_#1c1917]">
+                <span className="h-2 w-2 rounded-full border border-[#1c1917] bg-[#fde047]" aria-hidden="true" />
+                {routineDay(today)}
+              </span>
+              {tab === "all" ? (
+                <button
+                  type="button"
+                  className="btn-retro rounded-xl bg-[#fde047] px-3 py-1.5 text-[13px]"
+                  style={{ fontWeight: 700 }}
+                  onClick={() => setDraft({ id: nextId("s"), name: "", icon: "sun", days: [0, 1, 2, 3, 4, 5, 6], time: "08:00", mode: "create" })}
+                >
+                  + New routine
+                </button>
+              ) : null}
+            </div>
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Routines">
@@ -752,7 +801,7 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
       )}
 
       {draft ? (
-        <Sheet title={draft.mode === "create" ? "New routine" : "Edit routine"} barTitle={draft.mode === "create" ? "New routine" : "Edit routine"} onClose={() => setDraft(null)}>
+        <Sheet title={draft.mode === "create" ? "New routine" : "Edit routine"} barTitle={draft.mode === "create" ? "New routine" : "Edit routine"} iconClose onClose={() => setDraft(null)}>
           <form
             className="grid gap-3"
             onSubmit={(event) => {
@@ -762,7 +811,13 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
           >
             <label className="grid gap-1 text-[13px]" style={{ fontWeight: 700 }}>
               Name
-              <input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} className="rounded-[10px] border-2 border-[#1c1917] px-3 py-2 outline-none" style={{ fontSize: 16, fontWeight: 400 }} autoFocus />
+              <input
+                value={draft.name}
+                onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+                className="rounded-[10px] border-2 border-[#1c1917] px-3 py-2 focus:outline-none focus-visible:outline-none"
+                style={{ fontSize: 16, fontWeight: 400, outline: "none" }}
+                autoFocus
+              />
             </label>
             <div>
               <p className="text-[13px]" style={{ fontWeight: 700 }}>Icon</p>
@@ -774,19 +829,15 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
                 ))}
               </div>
             </div>
-            <div>
-              <p className="text-[13px]" style={{ fontWeight: 700 }}>Repeats</p>
-              <div className="mt-1 flex flex-wrap gap-1">
-                {PRESETS.map((preset) => (
-                  <button key={preset.id} type="button" className={`rounded-full border-2 border-[#1c1917] px-2.5 py-1 text-[12px] ${sameDays(draft.days, preset.days) ? "bg-[#fde047]" : "bg-white"}`} style={{ fontWeight: 700 }} onClick={() => setDraft({ ...draft, days: [...preset.days] })}>
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
-            </div>
             <label className="grid gap-1 text-[13px]" style={{ fontWeight: 700 }}>
               Starts
-              <input type="time" value={draft.time} onChange={(event) => setDraft({ ...draft, time: event.target.value || draft.time })} className="w-36 rounded-[10px] border-2 border-[#1c1917] px-3 py-2 outline-none" style={{ fontSize: 14 }} />
+              <input
+                type="time"
+                value={draft.time}
+                onChange={(event) => setDraft({ ...draft, time: event.target.value || draft.time })}
+                className="w-36 rounded-[10px] border-2 border-[#1c1917] px-3 py-2 focus:outline-none focus-visible:outline-none"
+                style={{ fontSize: 14, outline: "none" }}
+              />
             </label>
             <button type="submit" disabled={!draft.name.trim()} className="btn-retro rounded-xl bg-[#fde047] px-3 py-2 text-[13px] disabled:opacity-50" style={{ fontWeight: 700 }}>
               {draft.mode === "create" ? "Create routine" : "Save"}
