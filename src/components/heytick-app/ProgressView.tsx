@@ -285,7 +285,11 @@ export default function ProgressView({ data, today }: { data: DashData; today: s
 
   if (!habits.length) {
     return (
-      <Window className="w-full">
+      <Window
+        className="progress -mb-[2.125rem] flex h-[calc(100dvh-6.375rem)] w-full min-h-0 flex-col md:mb-0 md:h-auto md:min-h-0 md:flex-1"
+        bodyClassName="min-h-0 flex-1 overflow-y-auto"
+      >
+        <style>{`.heytick-app .progress.os-window { overflow: visible; }`}</style>
         <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Progress</h1>
         <p className="mt-2 text-[14px] text-[#444]">Add a habit to start tracking progress.</p>
       </Window>
@@ -293,7 +297,10 @@ export default function ProgressView({ data, today }: { data: DashData; today: s
   }
 
   return (
-    <Window className="w-full" bodyClassName="pg">
+    <Window
+      className="progress -mb-[2.125rem] flex h-[calc(100dvh-6.375rem)] w-full min-h-0 flex-col md:mb-0 md:h-auto md:min-h-0 md:flex-1"
+      bodyClassName="pg min-h-0 flex-1 overflow-y-auto"
+    >
       <style>{CSS}</style>
         <div className="pg-top">
           <div>
@@ -556,6 +563,7 @@ export default function ProgressView({ data, today }: { data: DashData; today: s
 }
 
 const CSS = `
+.heytick-app .progress.os-window{overflow:visible}
 .pg{--ink:#1c1917;--yellow:#fde047;--green:#34d399;--muted:#6b6862;--line:#e7e5e4;--mono:var(--font-mono,ui-monospace,SFMono-Regular,Menlo,monospace);display:grid;gap:22px;color:var(--ink)}
 .pg *{box-sizing:border-box}
 .pg button{font:inherit;color:inherit;cursor:pointer}
