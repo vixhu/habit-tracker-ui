@@ -13,8 +13,8 @@ import { habitLabel, stackLabel } from "./labels";
 import SettingsView from "./SettingsView";
 import type { HabitFormValue } from "./CreateHabitDialog";
 import { FocusView, NoteView, OverviewView, ReviewView } from "./RailViews";
-import { type DashData, type DashSettings, type Habit, type ViewId, applyAmount, bestStreak, challengeFromHash, clearProgress, currentStreak, isChecked, loadDash, parseDash, pathForView, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, toggleTask, viewFromHash, weeklyScore } from "./store";
-import { AccountView, CalendarView, ChallengesView, RoutinesView, StatsView, TasksView } from "./Sections";
+import { type DashData, type DashSettings, type Habit, type ViewId, applyAmount, applyCsv, bestStreak, challengeFromHash, clearProgress, currentStreak, isChecked, loadDash, parseDash, pathForView, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, toggleTask, viewFromHash, weeklyScore } from "./store";
+import { CalendarView, ChallengesView, RoutinesView, StatsView, TasksView } from "./Sections";
 import TodayView, { suggestHabit } from "./TodayView";
 import { Check, Sheet } from "./ui";
 
@@ -110,6 +110,7 @@ export default function HeytickDashboard() {
       setChallengeId(challengeFromHash(window.location.hash));
       setDate(today);
       setName(getDisplayName() || "vichu");
+      setSeconds((loaded.settings.focusMinutes || 25) * 60);
     }, 0);
     return () => window.clearTimeout(id);
   }, []);
@@ -332,12 +333,6 @@ export default function HeytickDashboard() {
     pushToast("Today is frozen.");
   }
 
-  function exportJson() {
-    if (!data) return;
-    download("heytick.json", JSON.stringify(data, null, 2), "application/json");
-    pushToast("heytick.json is downloading.");
-  }
-
   function exportCsv() {
     if (!data) return;
     download("heytick.csv", toCsv(data), "text/csv");
@@ -353,11 +348,6 @@ export default function HeytickDashboard() {
     pushToast("Sample data restored.");
   }
 
-  function signOut() {
-    clearSession();
-    router.replace("/login");
-  }
-
   function resetProgress() {
     if (!data) return;
     commit(clearProgress(data));
@@ -369,6 +359,17 @@ export default function HeytickDashboard() {
     window.localStorage.removeItem("heytick_account_v1");
     clearSession();
     router.replace("/login");
+  }
+
+  function importCsvText(text: string) {
+    if (!data) return;
+    const next = applyCsv(data, text);
+    if (!next) {
+      pushToast("That CSV didn't match any habits.");
+      return;
+    }
+    commit(next.data);
+    pushToast(`Imported ${next.applied} rows on this device.`);
   }
 
   function importBackup(raw: unknown) {
@@ -392,6 +393,7 @@ export default function HeytickDashboard() {
         timezone: patch.timeZone || nextSettings.timeZone || prefs.timezone,
       });
     }
+    if (patch.focusMinutes && !running) setSeconds(patch.focusMinutes * 60);
     if (patch.timeZone || patch.dayReset) {
       const prevToday = todayWithReset(data.settings.dayReset || "00:00", data.settings.timeZone || prefs.timezone);
       const nextToday = todayWithReset(nextSettings.dayReset || "00:00", nextSettings.timeZone || prefs.timezone);
@@ -408,7 +410,7 @@ export default function HeytickDashboard() {
 
   return (
     <div
-      className={`heytick-root heytick-app md:flex${view === "habits" || view === "tasks" || view === "stats" || view === "settings" || view === "account" || view === "routines" || view === "overview" || view === "focus" || view === "goals" || view === "journal" || view === "review" || view === "integrations" || view === "plus" || (view === "challenges" && challengeId) ? " heytick-lock" : ""}`}
+      className={`heytick-root heytick-app md:flex${view === "habits" || view === "tasks" || view === "stats" || view === "settings" || view === "routines" || view === "overview" || view === "focus" || view === "goals" || view === "journal" || view === "review" || view === "integrations" || view === "plus" || (view === "challenges" && challengeId) ? " heytick-lock" : ""}`}
       data-theme={dark ? "dark" : "light"}
       data-accent={data.settings.buddyTheme}
       data-dots={data.settings.dots ? "on" : "off"}
@@ -419,21 +421,23 @@ export default function HeytickDashboard() {
         name={name}
         streak={streak}
         onView={openView}
-        onProfile={() => openView("account")}
+        onProfile={() => openView("settings")}
       />
       <main className="min-w-0 flex-1 px-3 pt-3 pb-28 md:flex md:min-h-screen md:flex-col md:py-3">
         {view === "overview" ? <OverviewView data={data} today={today} streak={streak} /> : null}
         {view === "focus" ? (
           <FocusView
             focus={focus}
+            minutes={data.settings.focusMinutes}
+            breakMinutes={data.settings.breakMinutes}
             running={running}
             onToggle={() => {
-              if (seconds === 0) setSeconds(25 * 60);
+              if (seconds === 0) setSeconds(data.settings.focusMinutes * 60);
               setRunning((value) => !value);
             }}
             onReset={() => {
               setRunning(false);
-              setSeconds(25 * 60);
+              setSeconds(data.settings.focusMinutes * 60);
             }}
           />
         ) : null}
@@ -481,12 +485,12 @@ export default function HeytickDashboard() {
             onAddStack={addStack}
             onFreeze={freezeToday}
             onToggleTimer={() => {
-              if (seconds === 0) setSeconds(25 * 60);
+              if (seconds === 0) setSeconds(data.settings.focusMinutes * 60);
               setRunning((value) => !value);
             }}
             onResetTimer={() => {
               setRunning(false);
-              setSeconds(25 * 60);
+              setSeconds(data.settings.focusMinutes * 60);
             }}
           />
         ) : null}
@@ -518,25 +522,6 @@ export default function HeytickDashboard() {
         {view === "stats" ? (
           <StatsView data={data} today={today} />
         ) : null}
-        {view === "account" ? (
-          <AccountView
-            name={name}
-            habits={data.habits}
-            onName={(nextName) => {
-              setDisplayName(nextName);
-              setName(nextName);
-            }}
-            onNote={pushToast}
-            onExportJson={exportJson}
-            onExportCsv={exportCsv}
-            onImport={importBackup}
-            onReset={() => setConfirmReset(true)}
-            onResetProgress={resetProgress}
-            onDeactivate={signOut}
-            onDeleteAccount={deleteAccount}
-            onSignOut={signOut}
-          />
-        ) : null}
         {view === "settings" ? (
           <SettingsView
             data={data}
@@ -549,7 +534,17 @@ export default function HeytickDashboard() {
             onChange={changeSettings}
             onTime={(value) => commit({ ...data, settings: { ...data.settings, morningTime: value } })}
             onFreeze={freezeToday}
-            onAccount={() => openView("account")}
+            onPlus={() => openView("plus")}
+            onName={(nextName) => {
+              setDisplayName(nextName);
+              setName(nextName);
+            }}
+            onExportCsv={exportCsv}
+            onImportCsv={importCsvText}
+            onImportJson={importBackup}
+            onResetSample={() => setConfirmReset(true)}
+            onResetProgress={resetProgress}
+            onDeleteAccount={deleteAccount}
             onNote={pushToast}
           />
         ) : null}
@@ -559,7 +554,7 @@ export default function HeytickDashboard() {
         name={name}
         streak={streak}
         onView={openView}
-        onProfile={() => openView("account")}
+        onProfile={() => openView("settings")}
       />
       <div className="pointer-events-none fixed right-3 bottom-24 z-40 md:bottom-4">
         {toasts.map((toast) => (

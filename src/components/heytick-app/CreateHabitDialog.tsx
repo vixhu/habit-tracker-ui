@@ -47,13 +47,13 @@ const pillClass = (on: boolean) =>
 
 const rowLabelClass = "text-[12px] font-semibold text-[#78716c]";
 
-export function blankHabitForm(today: string): HabitFormValue {
+export function blankHabitForm(today: string, frequency: HabitFormValue["frequency"] = "daily"): HabitFormValue {
   return {
     name: "",
     track: "check",
     target: "",
     unit: "",
-    frequency: "daily",
+    frequency,
     days: [1, 2, 3, 4, 5],
     weeklyCount: "3",
     category: "",

@@ -1,12 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { addDays } from "@/lib/dates";
-import { useAccountProfile } from "./AccountView";
+import { patchAccountProfile, useAccountProfile } from "./AccountView";
 import { habitLabel } from "./labels";
-import { type BuddyTheme, type ClockFormat, type DashData, type DashSettings, type LandingPage, mondayOf } from "./store";
+import { type BuddyTheme, type ClockFormat, type DashData, type DashSettings, type DateFormat, type HabitFrequency, type LandingPage, mondayOf } from "./store";
 import { Sheet, Window } from "./ui";
 
 const ACCENTS: { id: BuddyTheme; color: string; label: string }[] = [
@@ -23,8 +22,17 @@ const LANDINGS: { id: LandingPage; label: string }[] = [
   { id: "stats", label: "Progress" },
 ];
 
-type SheetKind = "feedback" | "bug" | "feature" | "keys" | "zone" | null;
-type SupportId = Exclude<SheetKind, "zone" | null> | "news" | "about";
+type SheetKind = "feedback" | "bug" | "feature" | "keys" | "help" | "zone" | "name" | "username" | "email" | "password" | "habits" | "social" | "reset" | "delete" | "invoices" | "payments" | "add-payment" | null;
+type SocialId = "x" | "instagram" | "github" | "linkedin" | "website";
+
+const SOCIALS: { id: SocialId; label: string }[] = [
+  { id: "x", label: "X" },
+  { id: "instagram", label: "Instagram" },
+  { id: "github", label: "GitHub" },
+  { id: "linkedin", label: "LinkedIn" },
+  { id: "website", label: "Website" },
+];
+type SupportId = "feedback" | "bug" | "feature" | "keys" | "help" | "news" | "about";
 
 const ZONES = ["UTC", "America/Los_Angeles", "America/New_York", "Europe/London", "Asia/Kolkata", "Asia/Singapore", "Australia/Sydney"];
 
@@ -37,9 +45,9 @@ function deviceZone() {
 }
 
 const SUPPORT: { id: SupportId; title: string; hint: string; href?: string }[] = [
+  { id: "help", title: "Help centre", hint: "Short answers for the everyday stuff." },
   { id: "feedback", title: "Share feedback", hint: "Tell us what feels good." },
   { id: "bug", title: "Report a bug", hint: "Something went sideways." },
-  { id: "feature", title: "Request a feature", hint: "An idea for what comes next." },
   { id: "keys", title: "Keyboard shortcuts", hint: "The keys that get you around." },
   { id: "news", title: "What's new", hint: "The latest little changes.", href: "/whats-new" },
   { id: "about", title: "About heytick", hint: "Made for humans, not machines.", href: "/about" },
@@ -56,7 +64,14 @@ export default function SettingsView({
   onChange,
   onTime,
   onFreeze,
-  onAccount,
+  onPlus,
+  onName,
+  onExportCsv,
+  onImportCsv,
+  onImportJson,
+  onResetSample,
+  onResetProgress,
+  onDeleteAccount,
   onNote,
 }: {
   data: DashData;
@@ -69,12 +84,27 @@ export default function SettingsView({
   onChange: (patch: Partial<DashSettings>) => void;
   onTime: (value: string) => void;
   onFreeze: () => void;
-  onAccount: () => void;
+  onPlus: () => void;
+  onName: (nextName: string) => void;
+  onExportCsv: () => void;
+  onImportCsv: (text: string) => void;
+  onImportJson: (raw: unknown) => void;
+  onResetSample: () => void;
+  onResetProgress: () => void;
+  onDeleteAccount: () => void;
   onNote: (text: string) => void;
 }) {
   const profile = useAccountProfile();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const jsonRef = useRef<HTMLInputElement>(null);
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [note, setNote] = useState("");
+  const [draft, setDraft] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [picked, setPicked] = useState<string[]>([]);
+  const [socialId, setSocialId] = useState<SocialId>("x");
+  const [lockNote, setLockNote] = useState(0);
   const settings = data.settings;
   const start = mondayOf(today);
   const keptIds = new Set<string>();
@@ -85,8 +115,6 @@ export default function SettingsView({
   const timeZone = settings.timeZone || "Asia/Kolkata";
   const zones = [...new Set([timeZone, deviceZone(), ...ZONES])];
   const displayName = name.trim() || profile.username;
-  const letter = (displayName[0] || profile.username[0] || "V").toUpperCase();
-  const avatar = ACCENTS.find((item) => item.id === profile.avatar)?.color ?? "#fde047";
 
   function sendNote() {
     const text = note.trim();
@@ -96,6 +124,63 @@ export default function SettingsView({
     setSheet(null);
   }
 
+  function saveDisplayName() {
+    const next = draft.trim();
+    if (!next) return;
+    onName(next);
+    setSheet(null);
+    onNote("Display name updated on this device.");
+  }
+
+  function saveUsername() {
+    const next = draft.trim().toLowerCase();
+    if (lockNote) return;
+    if (!/^[a-z0-9_]{3,20}$/.test(next)) {
+      setNote("Use 3 to 20 letters, numbers, or underscores.");
+      return;
+    }
+    if (next === "heytick" || next === "admin" || next === "support") {
+      setNote("That name is taken.");
+      return;
+    }
+    if (next !== profile.username) patchAccountProfile({ username: next, usernameChangedAt: Date.now() });
+    setNote("");
+    setSheet(null);
+    onNote("Username saved on this device.");
+  }
+
+  function saveEmail() {
+    const next = draft.trim();
+    if (next && !next.includes("@")) {
+      setNote("That email needs an @.");
+      return;
+    }
+    patchAccountProfile({ email: next });
+    setNote("");
+    setSheet(null);
+    onNote(next ? "Email saved on this device." : "Email cleared on this device.");
+  }
+
+  function savePassword() {
+    if (password.length < 8) {
+      setNote("Use at least 8 characters.");
+      return;
+    }
+    if (password !== confirm) {
+      setNote("Those two don't match yet.");
+      return;
+    }
+    setPassword("");
+    setConfirm("");
+    setNote("");
+    setSheet(null);
+    onNote("This demo keeps the sign-in on this device. Nothing was sent.");
+  }
+
+  const dateHint = settings.dateFormat === "mdy" ? "12/02/2026" : settings.dateFormat === "ymd" ? "2026-12-02" : "02/12/2026";
+  const publicLink = `https://heytick.app/${profile.username}`;
+  const visibleCount = profile.visible.filter((id) => data.habits.some((habit) => habit.id === id)).length;
+
   return (
     <Window
       className="set -mb-[2.125rem] flex h-[calc(100dvh-6.375rem)] w-full min-h-0 flex-col md:mb-0 md:h-auto md:min-h-0 md:flex-1"
@@ -103,36 +188,125 @@ export default function SettingsView({
     >
       <style>{CSS}</style>
       <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Settings</h1>
+      <input
+        ref={fileRef}
+        className="set-file"
+        hidden
+        type="file"
+        accept=".csv,text/csv"
+        aria-label="Import CSV"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => onImportCsv(String(reader.result || ""));
+          reader.readAsText(file);
+        }}
+      />
+      <input
+        ref={jsonRef}
+        className="set-file"
+        hidden
+        type="file"
+        accept="application/json,.json"
+        aria-label="Import backup"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              onImportJson(JSON.parse(String(reader.result || "")));
+            } catch {
+              onNote("That file is not a heytick backup.");
+            }
+          };
+          reader.readAsText(file);
+        }}
+      />
       <div className="set-stack">
-        <section className="set-span">
-          <div className="set-banner">
-            <div className="set-who">
-              <span className="set-avatar" style={{ background: avatar }} aria-hidden="true">{letter}</span>
-              <div className="set-identity">
-                <span className="set-name">{displayName}</span>
+          <Group title="Account">
+          <Row
+            label="Name"
+            hint={displayName}
+            extra={<button type="button" className="set-text" onClick={() => { setDraft(name); setNote(""); setSheet("name"); }}>Edit</button>}
+          />
+          <Row
+            label="Username"
+            hint={`@${profile.username}`}
+            extra={<button type="button" className="set-text" onClick={() => {
+              const until = profile.usernameChangedAt ? profile.usernameChangedAt + 30 * 24 * 60 * 60 * 1000 : 0;
+              setLockNote(until > Date.now() ? until : 0);
+              setDraft(profile.username);
+              setNote("");
+              setSheet("username");
+            }}>Change</button>}
+          />
+          <Row
+            label="Avatar"
+            hint="The circle next to your name."
+            control={
+              <div className="set-swatches" role="radiogroup" aria-label="Avatar">
+                {ACCENTS.map((accent) => (
+                  <button
+                    key={accent.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={profile.avatar === accent.id}
+                    aria-label={accent.label}
+                    className={profile.avatar === accent.id ? "on" : ""}
+                    style={{ background: accent.color }}
+                    onClick={() => patchAccountProfile({ avatar: accent.id })}
+                  />
+                ))}
               </div>
-            </div>
-            <div className="set-banner-right">
-              <div className="set-chips">
-                <span className={profile.publicOn ? "set-chip on" : "set-chip"}>
-                  <span className="set-dot" aria-hidden="true" />
-                  {profile.publicOn ? "Public profile on" : "Public profile off"}
-                </span>
-                <span className="set-chip">
-                  {streak}
-                  <Image src="/icons8-fire.gif" alt="" width={14} height={14} className="mix-blend-multiply" />
-                  streak
-                </span>
-              </div>
-              <span className="set-vdiv" aria-hidden="true" />
-              <button type="button" className="set-manage" onClick={onAccount}>
-                <span>Manage account</span>
-                <span aria-hidden="true">→</span>
-              </button>
-            </div>
+            }
+          />
+          <Row
+            label="Email"
+            hint={profile.email || "Not added"}
+            extra={<button type="button" className="set-text" onClick={() => { setDraft(profile.email); setNote(""); setSheet("email"); }}>{profile.email ? "Edit" : "Add"}</button>}
+          />
+          <Row
+            label="Password"
+            hint="Used to sign in on this device."
+            extra={<button type="button" className="set-text" onClick={() => { setPassword(""); setConfirm(""); setNote(""); setSheet("password"); }}>Change</button>}
+          />
+          </Group>
+          <Group title="Profile">
+          <Row label="Public profile" hint={profile.publicOn ? "People with your link can see it." : "Only you can see it."} control={<Toggle on={profile.publicOn} label="Public profile" onToggle={() => patchAccountProfile({ publicOn: !profile.publicOn })} />} />
+          <div className={profile.publicOn ? undefined : "set-off"}>
+            <Row
+              label="Profile link"
+              hint={publicLink}
+              extra={
+                <button
+                  type="button"
+                  className="set-text"
+                  onClick={() => {
+                    navigator.clipboard.writeText(publicLink).then(
+                      () => onNote("Public link copied."),
+                      () => onNote(publicLink),
+                    );
+                  }}
+                >
+                  Copy
+                </button>
+              }
+            />
+            <Row
+              label="Visibility"
+              hint={`${visibleCount} of ${data.habits.length} habits`}
+              extra={<button type="button" className="set-text" onClick={() => { setPicked(profile.visible); setSheet("habits"); }}>Choose</button>}
+            />
+            <Row label="Show streak" hint="The number beside your name." control={<Toggle on={profile.showStreak} label="Show streak" onToggle={() => patchAccountProfile({ showStreak: !profile.showStreak })} />} />
+            <Row label="Show progress charts" hint="The year board and the bars." control={<Toggle on={profile.showCharts} label="Show progress charts" onToggle={() => patchAccountProfile({ showCharts: !profile.showCharts })} />} />
           </div>
-        </section>
-        <Group title="Appearance">
+          </Group>
+        <div className="set-pair">
+          <Group title="Appearance">
           <Row
             wide
             label="Theme"
@@ -151,10 +325,10 @@ export default function SettingsView({
             }
           />
           <Row
-            label="Accent color"
+            label="Accent colours"
             hint="A small splash on the active tab."
             control={
-              <div className="set-swatches" role="radiogroup" aria-label="Accent color">
+              <div className="set-swatches" role="radiogroup" aria-label="Accent colours">
                 {ACCENTS.map((accent) => (
                   <button
                     key={accent.id}
@@ -175,146 +349,266 @@ export default function SettingsView({
             hint="A little texture for your workspace."
             control={<Toggle on={settings.dots} label="Dotted background" onToggle={() => onChange({ dots: !settings.dots })} />}
           />
-        </Group>
+          </Group>
 
-        <Group title="Little joys">
+          <Group title="Notifications">
+          <Row label="Email" hint="Notes by email stay off until a mail service is connected." control={<Toggle on={settings.emailNotes} label="Email" onToggle={() => onChange({ emailNotes: !settings.emailNotes })} />} />
+          <Row label="Push notifications" hint="Saved here. This browser is not asked for permission yet." control={<Toggle on={settings.pushNotes} label="Push notifications" onToggle={() => onChange({ pushNotes: !settings.pushNotes })} />} />
           <Row
-            label="Sound effects"
-            hint="A satisfying little tick."
-            control={<Toggle on={settings.sound} label="Sound effects" onToggle={() => onChange({ sound: !settings.sound })} />}
+            label="Habit reminders"
+            hint="A small morning reminder, not an alarm."
+            extra={settings.morningPing ? <ClockField value={settings.morningTime} clock={settings.clock} label="Morning time" onChange={onTime} /> : null}
+            control={<Toggle on={settings.morningPing} label="Habit reminders" onToggle={() => onChange({ morningPing: !settings.morningPing })} />}
           />
           <Row
-            label="Celebrations"
-            hint="Confetti for showing up."
-            control={<Toggle on={settings.celebrate} label="Celebrations" onToggle={() => onChange({ celebrate: !settings.celebrate })} />}
-          />
-          <Row
-            label="Milestone celebrations"
-            hint="Celebrate 7, 30, 100 days and beyond."
-            control={<Toggle on={settings.milestones} label="Milestone celebrations" onToggle={() => onChange({ milestones: !settings.milestones })} />}
-          />
-          <Row
-            label="Reduce motion"
-            hint="Keep things calm and simple."
-            control={<Toggle on={settings.reduceMotion} label="Reduce motion" onToggle={() => onChange({ reduceMotion: !settings.reduceMotion })} />}
-          />
-        </Group>
-
-        <Group title="Preferences">
-          <Row
-            label="Start of the week"
-            hint="Make your calendar feel right."
-            control={
-              <Segment
-                label="Start of the week"
-                value={settings.weekStart === 0 ? "sun" : "mon"}
-                options={[
-                  ["mon", "Monday"],
-                  ["sun", "Sunday"],
-                ]}
-                onChange={(value) => onChange({ weekStart: value === "sun" ? 0 : 1 })}
-              />
-            }
-          />
-          <Row
-            label="Day resets at"
-            hint="For the night owls."
-            control={<ClockField value={settings.dayReset} clock={settings.clock} onChange={(dayReset) => onChange({ dayReset })} />}
-          />
-          <Row
-            label="Time zone"
-            hint={timeZone}
-            extra={
-              <button type="button" className="set-text" onClick={() => setSheet("zone")}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 0 0 18M12 3a14 14 0 0 1 0 18" />
-                </svg>
-                Change
-              </button>
-            }
-          />
-          <Row
-            wide
-            label="Default landing page"
-            hint="Where heytick opens."
-            control={
-              <Segment
-                label="Default landing page"
-                value={settings.landing}
-                options={LANDINGS.map((item) => [item.id, item.label])}
-                onChange={(landing) => onChange({ landing })}
-              />
-            }
-          />
-          <Row
-            label="Time format"
-            hint="How times read."
-            control={
-              <Segment
-                label="Time format"
-                value={settings.clock}
-                options={[
-                  ["12h", "12h"],
-                  ["24h", "24h"],
-                ]}
-                onChange={(clock) => onChange({ clock })}
-              />
-            }
-          />
-        </Group>
-
-        <div className="set-pair">
-        <Group title="Reminders">
-          <Row
-            label="Gentle morning ping"
-            hint="A small reminder, not an alarm."
-            extra={
-              settings.morningPing ? (
-                <ClockField value={settings.morningTime} clock={settings.clock} label="Morning time" onChange={onTime} />
-              ) : null
-            }
-            control={<Toggle on={settings.morningPing} label="Gentle morning ping" onToggle={() => onChange({ morningPing: !settings.morningPing })} />}
-          />
-          <Row
-            label="Sunday recap"
+            label="Weekly reports"
             hint="A note about the week you just had."
-            extra={
-              <button type="button" className="set-text" onClick={() => onPreview(true)}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" />
-                  <circle cx="12" cy="12" r="3" />
-                </svg>
-                Preview
-              </button>
-            }
-            control={<Toggle on={settings.sundayRecap} label="Sunday recap" onToggle={() => onChange({ sundayRecap: !settings.sundayRecap })} />}
+            extra={<button type="button" className="set-text" onClick={() => onPreview(true)}>Preview</button>}
+            control={<Toggle on={settings.sundayRecap} label="Weekly reports" onToggle={() => onChange({ sundayRecap: !settings.sundayRecap })} />}
           />
-        </Group>
+          <Row
+            label="Notification sounds"
+            hint="A tick when you check a habit."
+            control={<Toggle on={settings.sound} label="Notification sounds" onToggle={() => onChange({ sound: !settings.sound })} />}
+          />
+          </Group>
 
-        <Group title="Streaks">
+          <Group title="Focus preferences">
           <Row
-            label="Auto streak freeze"
-            hint="Keep a shield ready. You still freeze a day by hand."
-            control={<Toggle on={settings.autoFreeze} label="Auto streak freeze" onToggle={() => onChange({ autoFreeze: !settings.autoFreeze })} />}
-          />
-          <Row
-            label="Shields"
-            hint={`${data.shields} left.`}
-            extra={
-              <button type="button" className="set-text" onClick={onFreeze}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M12 2v20M4.9 7l14.2 10M19.1 7 4.9 17" />
-                </svg>
-                Freeze today
-              </button>
+            label="Focus duration"
+            hint="The length of a focus block."
+            control={
+              <Segment
+                label="Focus duration"
+                value={String(settings.focusMinutes)}
+                options={[
+                  ["15", "15"],
+                  ["25", "25"],
+                  ["50", "50"],
+                ]}
+                onChange={(value) => onChange({ focusMinutes: Number(value) as 15 | 25 | 50 })}
+              />
             }
           />
-        </Group>
+          <Row
+            label="Breaks"
+            hint="The pause after a block."
+            control={
+              <Segment
+                label="Breaks"
+                value={String(settings.breakMinutes)}
+                options={[
+                  ["5", "5"],
+                  ["10", "10"],
+                  ["15", "15"],
+                ]}
+                onChange={(value) => onChange({ breakMinutes: Number(value) as 5 | 10 | 15 })}
+              />
+            }
+          />
+          </Group>
+
+          <Group title="Integrations">
+            <Row label="Calendar" hint={settings.calendarLink ? "Marked on this device. No outside calendar is connected." : "No calendar is connected."} control={<Toggle on={settings.calendarLink} label="Calendar" onToggle={() => onChange({ calendarLink: !settings.calendarLink })} />} />
+            <Row label="Third-party services" hint="None connected." />
+          </Group>
         </div>
 
+        <div className="set-pair">
+          <Group title="Socials">
+            {SOCIALS.map((item) => {
+              const value = profile.socials[item.id];
+              return (
+                <Row
+                  key={item.id}
+                  label={item.label}
+                  hint={value || "Not added"}
+                  extra={
+                    <button
+                      type="button"
+                      className="set-text"
+                      onClick={() => {
+                        setSocialId(item.id);
+                        setDraft(value);
+                        setSheet("social");
+                      }}
+                    >
+                      {value ? "Edit" : "Add"}
+                    </button>
+                  }
+                />
+              );
+            })}
+          </Group>
+
+          <Group title="Preferences">
+            <Row
+              label="Timezone"
+              hint={timeZone}
+              extra={<button type="button" className="set-text" onClick={() => setSheet("zone")}>Change</button>}
+            />
+            <Row
+              label="Language"
+              hint="The words in heytick."
+              control={
+                <Segment
+                  label="Language"
+                  value={settings.language}
+                  options={[["en", "English"]]}
+                  onChange={(language) => onChange({ language })}
+                />
+              }
+            />
+            <Row
+              label="Week start"
+              hint="Make your calendar feel right."
+              control={
+                <Segment
+                  label="Week start"
+                  value={settings.weekStart === 0 ? "sun" : "mon"}
+                  options={[
+                    ["mon", "Monday"],
+                    ["sun", "Sunday"],
+                  ]}
+                  onChange={(value) => onChange({ weekStart: value === "sun" ? 0 : 1 })}
+                />
+              }
+            />
+            <Row
+              label="Date format"
+              hint={dateHint}
+              control={
+                <Segment
+                  label="Date format"
+                  value={settings.dateFormat}
+                  options={[
+                    ["dmy", "DD/MM"],
+                    ["mdy", "MM/DD"],
+                    ["ymd", "YYYY"],
+                  ]}
+                  onChange={(dateFormat: DateFormat) => onChange({ dateFormat })}
+                />
+              }
+            />
+            <Row
+              wide
+              label="Default landing page"
+              hint="Where heytick opens."
+              control={
+                <Segment
+                  label="Default landing page"
+                  value={settings.landing}
+                  options={LANDINGS.map((item) => [item.id, item.label])}
+                  onChange={(landing) => onChange({ landing })}
+                />
+              }
+            />
+            <Row
+              label="Time format"
+              hint="How times read."
+              control={
+                <Segment
+                  label="Time format"
+                  value={settings.clock}
+                  options={[
+                    ["12h", "12h"],
+                    ["24h", "24h"],
+                  ]}
+                  onChange={(clock) => onChange({ clock })}
+                />
+              }
+            />
+          </Group>
+
+          <Group title="Habit preferences">
+            <Row
+              label="Streak rules"
+              hint="A shield can hold a missed day. You still freeze a day by hand."
+              extra={<button type="button" className="set-text" onClick={onFreeze}>{`${data.shields} shields · Freeze today`}</button>}
+              control={<Toggle on={settings.autoFreeze} label="Streak rules" onToggle={() => onChange({ autoFreeze: !settings.autoFreeze })} />}
+            />
+            <Row
+              label="Daily reset time"
+              hint="For the night owls."
+              control={<ClockField value={settings.dayReset} clock={settings.clock} label="Daily reset time" onChange={(dayReset) => onChange({ dayReset })} />}
+            />
+            <Row
+              label="Default frequency"
+              hint="New habits start with this rhythm."
+              control={
+                <Segment
+                  label="Default frequency"
+                  value={settings.defaultFrequency}
+                  options={[
+                    ["daily", "Daily"],
+                    ["days", "Days"],
+                    ["weekly", "Weekly"],
+                  ]}
+                  onChange={(defaultFrequency: HabitFrequency) => onChange({ defaultFrequency })}
+                />
+              }
+            />
+          </Group>
+
+          <Group title="Little joys">
+            <Row
+              label="Celebrations"
+              hint="Confetti for showing up."
+              control={<Toggle on={settings.celebrate} label="Celebrations" onToggle={() => onChange({ celebrate: !settings.celebrate })} />}
+            />
+            <Row
+              label="Milestone celebrations"
+              hint="Celebrate 7, 30, 100 days and beyond."
+              control={<Toggle on={settings.milestones} label="Milestone celebrations" onToggle={() => onChange({ milestones: !settings.milestones })} />}
+            />
+            <Row
+              label="Reduce motion"
+              hint="Keep things calm and simple."
+              control={<Toggle on={settings.reduceMotion} label="Reduce motion" onToggle={() => onChange({ reduceMotion: !settings.reduceMotion })} />}
+            />
+          </Group>
+
+          <Group title="Security">
+            <Row label="Two-factor authentication" hint="Saved on this device. Sign-in still uses your password." control={<Toggle on={profile.twoFactor} label="Two-factor authentication" onToggle={() => patchAccountProfile({ twoFactor: !profile.twoFactor })} />} />
+            <Row label="Active sessions" hint="This browser is the only session." extra={<button type="button" className="set-text" onClick={() => onNote("This device is the only session.")}>Sign out others</button>} />
+          </Group>
+
+          <Group title="Billing">
+            <Row
+              label="Current plan"
+              hint="Free"
+              extra={
+                <>
+                  <button type="button" className="set-text" onClick={onPlus}>Upgrade plan</button>
+                  <button type="button" className="set-text" onClick={() => onNote("You're on the free plan.")}>Cancel plan</button>
+                </>
+              }
+            />
+            <Row label="Invoices" hint="None yet." extra={<button type="button" className="set-text" onClick={() => setSheet("invoices")}>View</button>} />
+            <Row
+              label="Payment methods"
+              hint="None on file."
+              extra={
+                <>
+                  <button type="button" className="set-text" onClick={() => setSheet("payments")}>View payment method</button>
+                  <button type="button" className="set-text" onClick={() => setSheet("add-payment")}>Add</button>
+                </>
+              }
+            />
+          </Group>
+        </div>
+
+        <Group title="Data management" span grid2>
+          <Row label="Export CSV" hint="A spreadsheet of checks." extra={<button type="button" className="set-text" onClick={onExportCsv}>Export</button>} />
+          <Row label="Import CSV" hint="A file with date, habit, stack, and done." extra={<button type="button" className="set-text" onClick={() => fileRef.current?.click()}>Import</button>} />
+          <Row label="Import backup" hint="Replace the lists on this device." extra={<button type="button" className="set-text" onClick={() => jsonRef.current?.click()}>Import</button>} />
+          <Row label="Reset sample data" hint="Bring back the starter day." extra={<button type="button" className="set-text" onClick={onResetSample}>Reset</button>} />
+          <Row label="Reset progress" hint="Checks clear. Your habits stay." extra={<button type="button" className="set-text set-danger" onClick={() => setSheet("reset")}>Reset</button>} />
+          <Row label="Account deletion" hint="Removes this account and the lists on this device." extra={<button type="button" className="set-text set-danger" onClick={() => setSheet("delete")}>Delete account</button>} />
+        </Group>
+
         <section className="set-span">
-          <h2 className="set-title">Support & feedback</h2>
+          <h2 className="set-title">Support</h2>
           <div className="set-tiles">
             {SUPPORT.map((item) => {
               const body = (
@@ -341,7 +635,7 @@ export default function SettingsView({
                   className="set-tile"
                   onClick={() => {
                     if (item.id === "feedback" || item.id === "bug" || item.id === "feature") setNote("");
-                    if (item.id === "feedback" || item.id === "bug" || item.id === "feature" || item.id === "keys") setSheet(item.id);
+                    if (item.id === "feedback" || item.id === "bug" || item.id === "feature" || item.id === "keys" || item.id === "help") setSheet(item.id);
                   }}
                 >
                   {body}
@@ -366,6 +660,126 @@ export default function SettingsView({
             <button type="button" className="set-logout-btn" onClick={sendNote}>
               Send
             </button>
+          </div>
+        </Sheet>
+      ) : null}
+      {sheet === "help" ? (
+        <Sheet title="help" onClose={() => setSheet(null)}>
+          <h2 className="set-sheet-title">Help centre</h2>
+          <ul className="set-news">
+            <li>Check a habit from Today. A quantity or a timer fills when you hit the target.</li>
+            <li>Freeze today spends a shield and keeps the streak.</li>
+            <li>Export CSV from Data management, then import that same file on this device.</li>
+          </ul>
+        </Sheet>
+      ) : null}
+      {sheet === "name" || sheet === "username" || sheet === "email" ? (
+        <Sheet title={sheet} onClose={() => setSheet(null)}>
+          <h2 className="set-sheet-title">{sheet === "name" ? "Name" : sheet === "username" ? "Username" : "Email"}</h2>
+          {sheet === "username" ? <p className="set-hint">3 to 20 letters, numbers, or underscores. You can change it once every 30 days.</p> : null}
+          {lockNote && sheet === "username" ? <p className="set-warn">You can change it again on {new Date(lockNote).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}.</p> : null}
+          {note ? <p className="set-warn">{note}</p> : null}
+          <label className="set-field">
+            {sheet === "name" ? "Display name" : sheet === "username" ? "Username" : "Email"}
+            <input value={draft} onChange={(event) => setDraft(sheet === "username" ? event.target.value.toLowerCase() : event.target.value)} autoComplete="off" disabled={sheet === "username" && Boolean(lockNote)} />
+          </label>
+          <div className="set-actions">
+            <button type="button" className="set-text" onClick={() => setSheet(null)}>Cancel</button>
+            <button type="button" className="set-logout-btn" disabled={sheet === "username" && Boolean(lockNote)} onClick={sheet === "name" ? saveDisplayName : sheet === "username" ? saveUsername : saveEmail}>Save</button>
+          </div>
+        </Sheet>
+      ) : null}
+      {sheet === "password" ? (
+        <Sheet title="password" onClose={() => setSheet(null)}>
+          <h2 className="set-sheet-title">Password</h2>
+          {note ? <p className="set-warn">{note}</p> : null}
+          <label className="set-field">New password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
+          <label className="set-field">Confirm<input type="password" value={confirm} onChange={(event) => setConfirm(event.target.value)} /></label>
+          <div className="set-actions">
+            <button type="button" className="set-text" onClick={() => setSheet(null)}>Cancel</button>
+            <button type="button" className="set-logout-btn" onClick={savePassword}>Save</button>
+          </div>
+        </Sheet>
+      ) : null}
+      {sheet === "habits" ? (
+        <Sheet title="visibility" onClose={() => setSheet(null)}>
+          <h2 className="set-sheet-title">Visibility</h2>
+          <p className="set-hint">Habits that show when the public profile is on.</p>
+          <ul className="set-zones">
+            {data.habits.map((habit) => {
+              const on = picked.includes(habit.id);
+              return (
+                <li key={habit.id}>
+                  <button
+                    type="button"
+                    className={on ? "on" : ""}
+                    aria-pressed={on}
+                    onClick={() => setPicked((current) => on ? current.filter((id) => id !== habit.id) : [...current, habit.id])}
+                  >
+                    {habitLabel(habit.name)}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="set-actions">
+            <button type="button" className="set-text" onClick={() => setSheet(null)}>Cancel</button>
+            <button type="button" className="set-logout-btn" onClick={() => { patchAccountProfile({ visible: picked }); setSheet(null); }}>Save</button>
+          </div>
+        </Sheet>
+      ) : null}
+      {sheet === "social" ? (
+        <Sheet title={socialId} onClose={() => setSheet(null)}>
+          <h2 className="set-sheet-title">{SOCIALS.find((item) => item.id === socialId)?.label}</h2>
+          <label className="set-field">
+            Handle or link
+            <input value={draft} onChange={(event) => setDraft(event.target.value)} />
+          </label>
+          <div className="set-actions">
+            <button type="button" className="set-text" onClick={() => setSheet(null)}>Cancel</button>
+            <button type="button" className="set-logout-btn" onClick={() => { patchAccountProfile({ socials: { ...profile.socials, [socialId]: draft.trim() } }); setSheet(null); }}>Save</button>
+          </div>
+        </Sheet>
+      ) : null}
+      {sheet === "reset" ? (
+        <Sheet title="reset progress" onClose={() => setSheet(null)}>
+          <h2 className="set-sheet-title">Reset progress</h2>
+          <p className="set-hint">Checks and finished tasks clear. Your habits stay.</p>
+          <div className="set-actions">
+            <button type="button" className="set-text" onClick={() => setSheet(null)}>Cancel</button>
+            <button type="button" className="set-logout-btn" onClick={() => { setSheet(null); onResetProgress(); }}>Reset</button>
+          </div>
+        </Sheet>
+      ) : null}
+
+      {sheet === "payments" ? (
+        <Sheet title="payment methods" onClose={() => setSheet(null)}>
+          <h2 className="set-sheet-title">Payment methods</h2>
+          <p className="set-hint">None on file.</p>
+        </Sheet>
+      ) : null}
+      {sheet === "add-payment" ? (
+        <Sheet title="add payment method" onClose={() => setSheet(null)}>
+          <h2 className="set-sheet-title">Add a payment method</h2>
+          <p className="set-hint">Cards are not saved on this device.</p>
+          <div className="set-actions">
+            <button type="button" className="set-logout-btn" onClick={() => setSheet(null)}>Close</button>
+          </div>
+        </Sheet>
+      ) : null}
+      {sheet === "invoices" ? (
+        <Sheet title="invoices" onClose={() => setSheet(null)}>
+          <h2 className="set-sheet-title">Invoices</h2>
+          <p className="set-hint">None yet.</p>
+        </Sheet>
+      ) : null}
+      {sheet === "delete" ? (
+        <Sheet title="delete account" onClose={() => setSheet(null)}>
+          <h2 className="set-sheet-title">Delete account</h2>
+          <p className="set-hint">This removes the account and the lists stored on this device.</p>
+          <div className="set-actions">
+            <button type="button" className="set-text" onClick={() => setSheet(null)}>Cancel</button>
+            <button type="button" className="set-logout-btn set-danger" onClick={onDeleteAccount}>Delete account</button>
           </div>
         </Sheet>
       ) : null}
@@ -424,11 +838,11 @@ export default function SettingsView({
   );
 }
 
-function Group({ title, children, span = false }: { title: string; children: ReactNode; span?: boolean }) {
+function Group({ title, children, span = false, grid2 = false }: { title: string; children: ReactNode; span?: boolean; grid2?: boolean }) {
   return (
     <section className={span ? "set-span" : undefined}>
       <h2 className="set-title">{title}</h2>
-      <div className="set-card">{children}</div>
+      <div className={grid2 ? "set-card set-grid-2" : "set-card"}>{children}</div>
     </section>
   );
 }
@@ -498,6 +912,7 @@ function SupportIcon({ id }: { id: SupportId }) {
   if (id === "feedback") return <svg {...common}><path d="M5 6h14v9H8l-3 3V6z" /></svg>;
   if (id === "bug") return <svg {...common}><path d="M8 9h8v6a4 4 0 0 1-8 0V9z" /><path d="M12 9V6M8 13H5M19 13h-3M8 7 6 5M16 7l2-2M8 17l-2 2M16 17l2 2" /></svg>;
   if (id === "feature") return <svg {...common}><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2" /><circle cx="12" cy="12" r="3" /></svg>;
+  if (id === "help") return <svg {...common}><circle cx="12" cy="12" r="8" /><path d="M9.5 9a2.5 2.5 0 1 1 3.2 2.4c-.7.3-1.2.9-1.2 1.6V14M12 17h.01" /></svg>;
   if (id === "keys") return <svg {...common}><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M7 10h.01M12 10h.01M17 10h.01M8 14h8" /></svg>;
   if (id === "news") return <svg {...common}><path d="M5 6h11v12H5z" /><path d="M16 9h3v9H8" /><path d="M8 10h5M8 13h5" /></svg>;
   return <svg {...common}><circle cx="12" cy="12" r="8" /><path d="M12 11v5M12 8h.01" /></svg>;
@@ -519,11 +934,11 @@ const CSS = `
 .heytick-app .set h1.set-title{font-size:clamp(40px,5vw,52px);line-height:1.05}
 .heytick-app .set h2.set-title{margin:0 0 12px;font-size:28px;line-height:1.15}
 .set{container:settings / inline-size}
-.set-stack{display:grid;grid-template-columns:1fr;row-gap:36px;margin-top:28px;align-items:stretch}
+.set-stack{display:grid;grid-template-columns:1fr;row-gap:36px;margin-top:28px;align-items:start}
 .set-stack>section,.set-pair>section{display:flex;flex-direction:column;min-width:0}
 .set-pair{display:flex;flex-direction:column;gap:36px;min-width:0}
 .heytick-app .set.os-window{overflow:visible}
-.set-card{container-type:inline-size;display:flex;flex:1;flex-direction:column;margin:0;padding:0;background:#fff;border:2px solid #1c1917;border-radius:14px;box-shadow:3px 3px 0 #1c1917;overflow:hidden}
+.set-card{container-type:inline-size;display:flex;flex-direction:column;margin:0;padding:0;background:#fff;border:2px solid #1c1917;border-radius:14px;box-shadow:3px 3px 0 #1c1917;overflow:hidden}
 .set-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 20px;width:100%;padding:18px 20px;border:2px solid #1c1917;border-radius:14px;background:#fff;box-shadow:3px 3px 0 #1c1917;text-align:left}
 .set-who{display:flex;align-items:center;gap:14px;min-width:0}
 .set-identity{display:grid;gap:3px;min-width:0}
@@ -570,8 +985,8 @@ a.set-tile{color:inherit;font:inherit;text-decoration:none}
 .set-swatches{display:flex;align-items:center;gap:8px;height:38px}
 .set-swatches button{width:32px;height:32px;padding:0;border:2px solid #1c1917;border-radius:999px;box-shadow:none}
 .set-swatches button.on{box-shadow:2px 2px 0 #1c1917}
-.set-clock{position:relative;display:inline-flex;align-items:center;justify-content:center;height:38px;min-width:104px;padding:0 14px;border:2px solid #1c1917;border-radius:999px;background:#fff;box-shadow:2px 3px 0 #1c1917;font-size:14px;font-weight:700;line-height:1}
-.set-clock input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.set-clock{position:relative;display:inline-flex;align-items:center;justify-content:center;height:38px;min-width:104px;padding:0 14px;border:2px solid #1c1917;border-radius:999px;background:#fff;box-shadow:2px 3px 0 #1c1917;font-size:14px;font-weight:700;line-height:1;cursor:pointer}
+.set-clock input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);border:0}
 .set-lead{margin-top:auto;padding:12px 20px;border-top:2px solid #efece6;font-size:14px;color:#78716c}
 .set-logout-btn{display:inline-flex;align-items:center;height:38px;padding:0 16px;border:2px solid #1c1917;border-radius:999px;background:var(--tick-accent,#fde047);box-shadow:2px 3px 0 #1c1917;font-size:14px;font-weight:700}
 .set-zones{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none}
@@ -581,19 +996,26 @@ a.set-tile{color:inherit;font:inherit;text-decoration:none}
 .set-field{display:grid;gap:6px;margin-top:12px;font-size:13px;font-weight:700}
 .set-field input,.set-field textarea{width:100%;padding:8px 10px;border:2px solid #1c1917;border-radius:12px;background:#fff;font:inherit;font-weight:400}
 .set-actions{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:16px}
-.set-warn{margin:8px 0 0;font-size:13px;color:#b42318}
+.set-warn,.set-danger{color:#b42318}
+.set-warn{margin:8px 0 0;font-size:13px}
+.set-file{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);border:0}
+.set-off{opacity:.4;pointer-events:none}
+.set-off>.set-row{border-top:2px solid #efece6}
+.set-logout-btn:disabled{opacity:.45}
 .set-keys,.set-news{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none;font-size:14px}
 .set-keys kbd{padding:1px 6px;border:2px solid #1c1917;border-radius:6px;background:#fff;font-family:inherit;font-size:12px}
 .set-about,.set-recap{margin:8px 0 0;font-size:15px}
 @container settings (min-width:640px){
   .set-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .set-card.set-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .set-card.set-grid-2>.set-row{border-top:0}
+  .set-card.set-grid-2>.set-row:nth-child(n+3){border-top:2px solid #efece6}
+  .set-card.set-grid-2>.set-row:nth-child(even){border-left:2px solid #efece6}
 }
 @container settings (min-width:900px){
   .set-stack{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
   .set-span{grid-column:1 / -1}
   .set-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .set-stack>section,.set-pair{height:100%}
-  .set-pair>section{flex:1}
 }
 @container settings (max-width:640px){
   .set-banner-right{margin-left:0;width:100%;justify-content:space-between}

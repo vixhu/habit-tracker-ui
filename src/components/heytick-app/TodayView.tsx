@@ -296,7 +296,7 @@ export default function TodayView({
         <CreateHabitDialog
           key={modal.mode === "edit" ? modal.habit.id : "create"}
           mode={modal.mode}
-          initial={modal.mode === "edit" ? habitToForm(modal.habit, today) : blankHabitForm(today)}
+          initial={modal.mode === "edit" ? habitToForm(modal.habit, today) : blankHabitForm(today, data.settings.defaultFrequency)}
           categories={data.habits.map((habit) => habit.category || "").filter(Boolean)}
           onClose={() => setModal(null)}
           onSubmit={(value) => {

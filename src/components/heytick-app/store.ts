@@ -71,6 +71,9 @@ export type Task = {
 export type ThemeChoice = "light" | "dark" | "system";
 export type LandingPage = "habits" | "tasks" | "calendar" | "stats";
 export type ClockFormat = "12h" | "24h";
+export type DateFormat = "dmy" | "mdy" | "ymd";
+export type FocusLength = 15 | 25 | 50;
+export type BreakLength = 5 | 10 | 15;
 
 export type DashSettings = {
   morningPing: boolean;
@@ -89,6 +92,14 @@ export type DashSettings = {
   milestones: boolean;
   reduceMotion: boolean;
   timeZone: string;
+  language: "en";
+  dateFormat: DateFormat;
+  emailNotes: boolean;
+  pushNotes: boolean;
+  defaultFrequency: HabitFrequency;
+  focusMinutes: FocusLength;
+  breakMinutes: BreakLength;
+  calendarLink: boolean;
 };
 
 export type ChallengeVisibility = "public" | "private";
@@ -377,6 +388,14 @@ export function seed(): DashData {
       milestones: true,
       reduceMotion: false,
       timeZone: "Asia/Kolkata",
+      language: "en",
+      dateFormat: "dmy",
+      emailNotes: false,
+      pushNotes: false,
+      defaultFrequency: "daily",
+      focusMinutes: 25,
+      breakMinutes: 5,
+      calendarLink: false,
     },
     taskSamples: true,
   };
@@ -752,6 +771,25 @@ function normalizeAmounts(raw: DashData["amounts"] | undefined) {
   return amounts;
 }
 
+function normalizeSettings(base: DashSettings, raw: Partial<DashSettings> | undefined): DashSettings {
+  const next = { ...base, ...(raw || {}) };
+  const focus = next.focusMinutes;
+  const rest = next.breakMinutes;
+  const frequency = next.defaultFrequency;
+  const dates = next.dateFormat;
+  return {
+    ...next,
+    language: "en",
+    dateFormat: dates === "mdy" || dates === "ymd" || dates === "dmy" ? dates : "dmy",
+    defaultFrequency: frequency === "days" || frequency === "weekly" || frequency === "daily" ? frequency : "daily",
+    focusMinutes: focus === 15 || focus === 25 || focus === 50 ? focus : 25,
+    breakMinutes: rest === 5 || rest === 10 || rest === 15 ? rest : 5,
+    emailNotes: next.emailNotes === true,
+    pushNotes: next.pushNotes === true,
+    calendarLink: next.calendarLink === true,
+  };
+}
+
 function normalize(raw: Partial<DashData> | null): DashData {
   const base = seed();
   if (!raw || !Array.isArray(raw.stacks) || !Array.isArray(raw.habits)) return base;
@@ -801,7 +839,7 @@ function normalize(raw: Partial<DashData> | null): DashData {
       Array.isArray(raw.endedChallenges) ? raw.endedChallenges.filter((id): id is string => typeof id === "string") : [],
     ),
     invites: Array.isArray(raw.invites) ? raw.invites.map((row) => normalizeInvite(row)).filter((row): row is ChallengeInvite => row !== null) : base.invites,
-    settings: { ...base.settings, ...(raw.settings || {}) },
+    settings: normalizeSettings(base.settings, raw.settings),
   };
 }
 
@@ -989,6 +1027,63 @@ export function cyclePixel(data: DashData, date: string, habitId: string | "all"
   return { ...data, pixels: { ...data.pixels, [key]: next } };
 }
 
+function splitCsv(line: string) {
+  const out: string[] = [];
+  let current = "";
+  let quote = false;
+  for (let index = 0; index < line.length; index += 1) {
+    const char = line[index];
+    if (quote) {
+      if (char === '"' && line[index + 1] === '"') {
+        current += '"';
+        index += 1;
+      } else if (char === '"') quote = false;
+      else current += char;
+    } else if (char === '"') quote = true;
+    else if (char === ",") {
+      out.push(current);
+      current = "";
+    } else current += char;
+  }
+  out.push(current);
+  return out;
+}
+
+export function applyCsv(data: DashData, text: string) {
+  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  if (!lines.length) return null;
+  const start = lines[0].toLowerCase().startsWith("date,") ? 1 : 0;
+  const checks: DashData["checks"] = { ...data.checks };
+  const skips: DashData["skips"] = { ...data.skips };
+  let applied = 0;
+  for (const line of lines.slice(start)) {
+    const parts = splitCsv(line);
+    if (parts.length < 4) continue;
+    const [date, name, , done] = parts;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    const habit = data.habits.find((item) => item.name === name);
+    if (!habit) continue;
+    const checkSet = new Set(checks[date] || []);
+    const skipSet = new Set(skips[date] || []);
+    const flag = done.trim().toLowerCase();
+    if (flag === "yes") {
+      checkSet.add(habit.id);
+      skipSet.delete(habit.id);
+    } else if (flag === "skipped") {
+      skipSet.add(habit.id);
+      checkSet.delete(habit.id);
+    } else if (flag === "no") {
+      checkSet.delete(habit.id);
+      skipSet.delete(habit.id);
+    } else continue;
+    checks[date] = [...checkSet];
+    skips[date] = [...skipSet];
+    applied += 1;
+  }
+  if (!applied) return null;
+  return { data: { ...data, checks, skips }, applied };
+}
+
 export function toCsv(data: DashData) {
   const lines = ["date,habit,stack,done"];
   const dates = Object.keys(data.checks).sort();
@@ -1023,7 +1118,7 @@ export function viewFromHash(hash: string): ViewId {
   if (raw === "stats" || raw === "progress") return "stats";
   if (raw === "review") return "review";
   if (raw === "integrations") return "integrations";
-  if (raw === "account") return "account";
+  if (raw === "account") return "settings";
   if (raw === "settings") return "settings";
   if (raw === "plus") return "plus";
   return "habits";

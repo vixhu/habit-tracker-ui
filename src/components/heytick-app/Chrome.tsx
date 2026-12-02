@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import type { ViewId } from "./store";
 
 const NAV: [ViewId, string][] = [
@@ -137,11 +136,10 @@ export default function Chrome({
 
 export function ProfileChip({
   name,
-  streak,
   onProfile,
 }: {
   name: string;
-  streak: number;
+  streak?: number;
   onProfile: () => void;
 }) {
   const initial = (name.trim()[0] || "v").toUpperCase();
@@ -149,16 +147,12 @@ export function ProfileChip({
   return (
     <button
       type="button"
-      aria-label={`${name}, ${streak} day streak, open account`}
+      aria-label={`${name}, open account`}
       onClick={onProfile}
       className="sidebar-item profile"
     >
       <span className="sidebar-slot sidebar-avatar">{initial}</span>
       <span className="sidebar-label">{name}</span>
-      <span className="streak">
-        <span className="font-mono-retro text-[12px] font-semibold tabular-nums text-stone-700">{streak}</span>
-        <Image src="/icons8-fire.gif" alt="" width={20} height={20} className="h-5 w-5 mix-blend-multiply" />
-      </span>
     </button>
   );
 }

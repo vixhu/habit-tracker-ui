@@ -37,6 +37,8 @@ type AccountProfile = {
   visible: string[];
   showStreak: boolean;
   showCharts: boolean;
+  shareData: boolean;
+  twoFactor: boolean;
   socials: Record<SocialId, string>;
 };
 
@@ -50,6 +52,8 @@ function blankProfile(): AccountProfile {
     visible: [],
     showStreak: true,
     showCharts: true,
+    shareData: false,
+    twoFactor: false,
     socials: { x: "", instagram: "", github: "", linkedin: "", website: "" },
   };
 }
@@ -65,6 +69,8 @@ function parseProfile(raw: string): AccountProfile {
       ...parsed,
       socials: { ...base.socials, ...(parsed.socials || {}) },
       visible: Array.isArray(parsed.visible) ? parsed.visible.filter((id) => typeof id === "string") : [],
+      shareData: parsed.shareData === true,
+      twoFactor: parsed.twoFactor === true,
     };
   } catch {
     return base;
@@ -116,6 +122,16 @@ function nextUsernameChange(at: number | null) {
 
 function formatDay(ms: number) {
   return new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+export function patchAccountProfile(patch: Partial<AccountProfile>) {
+  const current = parseProfile(window.localStorage.getItem(ACCOUNT_KEY) || "");
+  writeProfile({
+    ...current,
+    ...patch,
+    socials: patch.socials ? { ...current.socials, ...patch.socials } : current.socials,
+    visible: patch.visible ?? current.visible,
+  });
 }
 
 export function useAccountProfile() {

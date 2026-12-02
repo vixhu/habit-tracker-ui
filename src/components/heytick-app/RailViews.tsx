@@ -44,18 +44,22 @@ export function OverviewView({ data, today, streak }: { data: DashData; today: s
 
 export function FocusView({
   focus,
+  minutes,
+  breakMinutes,
   running,
   onToggle,
   onReset,
 }: {
   focus: string;
+  minutes: number;
+  breakMinutes: number;
   running: boolean;
   onToggle: () => void;
   onReset: () => void;
 }) {
   return (
     <RailWindow title="Focus">
-      <p className="mt-3 max-w-md text-[15px] text-[#57534e]">A 25 minute block. The same timer as Today.</p>
+      <p className="mt-3 max-w-md text-[15px] text-[#57534e]">{`A ${minutes} minute block, then a ${breakMinutes} minute break. The same timer as Today.`}</p>
       <div className="mt-6 flex max-w-md items-center justify-between gap-3 rounded-xl border-2 border-[#1c1917] bg-[#fffbeb] px-4 py-4 shadow-[4px_4px_0_#1c1917]">
         <p className="font-mono text-[40px] font-bold leading-none tabular-nums text-[#1c1917]">{focus}</p>
         <div className="flex gap-1.5">
