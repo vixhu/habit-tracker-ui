@@ -244,6 +244,27 @@ export default function HeytickDashboard() {
     setEditing(null);
   }
 
+  function createHabit(name: string, tag: string) {
+    if (!data) return;
+    const title = name.trim();
+    if (!title) return;
+    const targetStack = stack?.id || data.stacks[0]?.id || "morning";
+    const habit: Habit = { id: `h-${Date.now()}`, stackId: targetStack, name: title, tag: tag.trim() };
+    commit({ ...data, habits: [...data.habits, habit] });
+    pushToast(`${habitLabel(title)} added.`);
+  }
+
+  function updateHabit(habit: Habit, name: string, tag: string) {
+    if (!data) return;
+    const title = name.trim();
+    if (!title) return;
+    commit({
+      ...data,
+      habits: data.habits.map((item) => (item.id === habit.id ? { ...item, name: title, tag: tag.trim() } : item)),
+    });
+    pushToast(`${habitLabel(title)} updated.`);
+  }
+
   function removeHabit(habit: Habit) {
     if (!data) return;
     const checks = Object.fromEntries(Object.entries(data.checks).map(([day, ids]) => [day, ids.filter((id) => id !== habit.id)]));
@@ -403,6 +424,8 @@ export default function HeytickDashboard() {
             onSaveEdit={saveEdit}
             onCancelEdit={() => setEditing(null)}
             onRemove={removeHabit}
+            onCreateHabit={createHabit}
+            onUpdateHabit={updateHabit}
             onCheck={(habitId) => check(habitId)}
             onSkip={(habitId) => skip(habitId)}
             onSuggest={suggest}

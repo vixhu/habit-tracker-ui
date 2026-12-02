@@ -4,40 +4,27 @@ import { useState } from "react";
 import TodayWindow from "@/components/dashboard/TodayWindow";
 import type { WeekCell } from "@/components/ui/WeekGrid";
 import { addDays, weekdayIndex } from "@/lib/dates";
-import { habitLabel, longDate, progressLine, stackLabel } from "./labels";
-import { type DashData, type Habit, MICRO_HABITS, isChecked, isSkipped, stackProgress, taskSettled } from "./store";
-import { Check, Window } from "./ui";
+import { habitLabel, longDate } from "./labels";
+import { type DashData, type Habit, MICRO_HABITS, isChecked, isSkipped, taskSettled } from "./store";
+import { Check, Sheet, Window } from "./ui";
+
+const TAG_PRESETS = ["2 min", "focus", "energy", "calm"] as const;
 
 export default function TodayView({
   data,
   date,
   today,
-  stackId,
-  draft,
-  editing,
-  editDraft,
-  naming,
-  stackName,
   focus,
   running,
   streak,
   best,
   week,
   onDate,
-  onSelect,
-  onDraft,
-  onAdd,
-  onEditDraft,
-  onStartEdit,
-  onSaveEdit,
-  onCancelEdit,
   onRemove,
+  onCreateHabit,
+  onUpdateHabit,
   onCheck,
   onSkip,
-  onSuggest,
-  onNaming,
-  onStackName,
-  onAddStack,
   onFreeze,
   onToggleTimer,
   onResetTimer,
@@ -45,48 +32,50 @@ export default function TodayView({
   data: DashData;
   date: string;
   today: string;
-  stackId: string;
-  draft: string;
-  editing: string | null;
-  editDraft: string;
-  naming: boolean;
-  stackName: string;
+  stackId?: string;
+  draft?: string;
+  editing?: string | null;
+  editDraft?: string;
+  naming?: boolean;
+  stackName?: string;
   focus: string;
   running: boolean;
   streak: number;
   best: number;
   week: number;
   onDate: (iso: string) => void;
-  onSelect: (id: string) => void;
-  onDraft: (value: string) => void;
-  onAdd: () => void;
-  onEditDraft: (value: string) => void;
-  onStartEdit: (habit: Habit) => void;
-  onSaveEdit: (habit: Habit) => void;
-  onCancelEdit: () => void;
+  onSelect?: (id: string) => void;
+  onDraft?: (value: string) => void;
+  onAdd?: () => void;
+  onEditDraft?: (value: string) => void;
+  onStartEdit?: (habit: Habit) => void;
+  onSaveEdit?: (habit: Habit) => void;
+  onCancelEdit?: () => void;
   onRemove: (habit: Habit) => void;
+  onCreateHabit: (name: string, tag: string) => void;
+  onUpdateHabit: (habit: Habit, name: string, tag: string) => void;
   onCheck: (habitId: string) => void;
   onSkip: (habitId: string) => void;
-  onSuggest: (stackId: string) => void;
-  onNaming: (open: boolean) => void;
-  onStackName: (value: string) => void;
-  onAddStack: () => void;
+  onSuggest?: (stackId: string) => void;
+  onNaming?: (open: boolean) => void;
+  onStackName?: (value: string) => void;
+  onAddStack?: () => void;
   onFreeze: () => void;
   onToggleTimer: () => void;
   onResetTimer: () => void;
 }) {
   const [menuHabit, setMenuHabit] = useState<string | null>(null);
+  const [modal, setModal] = useState<{ mode: "create" } | { mode: "edit"; habit: Habit } | null>(null);
+  const [formName, setFormName] = useState("");
+  const [formTag, setFormTag] = useState("");
+
   const habitDone = data.habits.filter((habit) => isChecked(data, date, habit.id)).length;
   const dueTasks = data.tasks.filter((task) => task.due === date && !(task.repeat && task.paused));
   const dayDone = habitDone + dueTasks.filter((task) => taskSettled(task, date)).length;
   const dayTotal = data.habits.length + dueTasks.length;
-  const focusCount = data.tasks.filter((task) => task.focus && !task.done).length;
-  const selected = data.stacks.find((stack) => stack.id === stackId) || data.stacks[0];
-  const selectedProgress = selected ? stackProgress(data, selected.id, date) : { done: 0, total: 0 };
-  const line = progressLine(selected ? stackLabel(selected.name) : "Today", selectedProgress.done, selectedProgress.total, dayTotal);
   const ratio = dayTotal ? dayDone / dayTotal : 0;
   const percent = Math.round(ratio * 100);
-  const nextHabit = data.habits.find((habit) => !isChecked(data, date, habit.id));
+  const nextHabit = data.habits.find((habit) => !isChecked(data, date, habit.id) && !isSkipped(data, date, habit.id));
   const nextName = nextHabit ? habitLabel(nextHabit.name) : null;
   const monday = addDays(date, weekdayIndex(date) === 0 ? -6 : 1 - weekdayIndex(date));
   const weekDays = Array.from({ length: 7 }, (_, index) => addDays(monday, index));
@@ -100,19 +89,120 @@ export default function TodayView({
       return iso === date ? "open" : "missed";
     }),
   }));
-  const yesterday = addDays(date, -1);
-  const atRisk = data.habits
-    .filter((habit) => !isChecked(data, yesterday, habit.id) && !isSkipped(data, yesterday, habit.id) && !isChecked(data, date, habit.id))
-    .map((habit, index) => ({
-      habit_id: index + 1,
-      title: habitLabel(habit.name),
-      reason: "missed_yesterday",
-    }));
   const asideLabel = date === today ? "Today" : longDate(date);
+
+  const openHabits = data.habits.filter((habit) => !isChecked(data, date, habit.id) && !isSkipped(data, date, habit.id));
+  const settledHabits = data.habits.filter((habit) => isChecked(data, date, habit.id) || isSkipped(data, date, habit.id));
+
+  function openCreate() {
+    setFormName("");
+    setFormTag("");
+    setModal({ mode: "create" });
+  }
+
+  function openEdit(habit: Habit) {
+    setMenuHabit(null);
+    setFormName(habit.name);
+    setFormTag(habit.tag || "");
+    setModal({ mode: "edit", habit });
+  }
+
+  function submitModal() {
+    if (!modal || !formName.trim()) return;
+    if (modal.mode === "create") {
+      onCreateHabit(formName, formTag);
+    } else {
+      onUpdateHabit(modal.habit, formName, formTag);
+    }
+    setModal(null);
+  }
+
+  function renderHabit(habit: Habit) {
+    const on = isChecked(data, date, habit.id);
+    const skipped = !on && isSkipped(data, date, habit.id);
+    const label = habitLabel(habit.name);
+
+    return (
+      <li
+        key={habit.id}
+        className={`relative flex items-center gap-3 rounded-xl border-2 border-[#1c1917] px-3.5 py-2.5 shadow-[2px_2px_0_#1c1917] transition-colors ${
+          on ? "bg-[#f0fdf4]" : skipped ? "bg-[#faf9f6]" : "bg-white"
+        }`}
+      >
+        <Check on={on} label={label} onToggle={() => onCheck(habit.id)} />
+        <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onCheck(habit.id)}>
+          <span
+            className={`block truncate text-[15px] ${
+              on ? "text-[#a8a29e] line-through" : skipped ? "text-[#6b6862]" : "font-semibold text-[#1c1917]"
+            }`}
+          >
+            {label}
+          </span>
+        </button>
+        {skipped ? (
+          <span className="rounded-full border border-[#1c1917]/25 bg-white px-2 py-0.5 font-mono-retro text-[11px] font-bold text-[#6b6862]">
+            Skipped
+          </span>
+        ) : null}
+        {habit.tag ? (
+          <span className="rounded-full border border-[#1c1917]/25 bg-[#faf9f6] px-2.5 py-0.5 font-mono-retro text-[11px] text-[#6b6862]">
+            {habit.tag}
+          </span>
+        ) : null}
+        <button
+          type="button"
+          aria-label={`Actions for ${label}`}
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[16px] tracking-widest text-[#6b6862] hover:bg-[#faf9f6] hover:text-[#1c1917]"
+          onClick={() => setMenuHabit(menuHabit === habit.id ? null : habit.id)}
+        >
+          ···
+        </button>
+        {menuHabit === habit.id ? (
+          <button
+            type="button"
+            aria-label="Close habit menu"
+            className="fixed inset-0 z-10 cursor-default"
+            onClick={() => setMenuHabit(null)}
+          />
+        ) : null}
+        {menuHabit === habit.id ? (
+          <div className="absolute right-2 top-11 z-20 w-40 overflow-hidden rounded-xl border-2 border-[#1c1917] bg-white py-1 shadow-[4px_4px_0_#1c1917]">
+            <button
+              type="button"
+              className="block w-full px-3 py-2 text-left text-[13px] font-medium hover:bg-[#fffbe6]"
+              onClick={() => openEdit(habit)}
+            >
+              Edit habit
+            </button>
+            <button
+              type="button"
+              className="block w-full px-3 py-2 text-left text-[13px] font-medium hover:bg-[#fffbe6]"
+              onClick={() => {
+                setMenuHabit(null);
+                onSkip(habit.id);
+              }}
+            >
+              {skipped ? "Undo skip" : "Skip today"}
+            </button>
+            <button
+              type="button"
+              className="block w-full px-3 py-2 text-left text-[13px] font-medium text-[#dc2626] hover:bg-[#fef2f2]"
+              onClick={() => {
+                setMenuHabit(null);
+                onRemove(habit);
+              }}
+            >
+              Delete
+            </button>
+          </div>
+        ) : null}
+      </li>
+    );
+  }
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.8fr)]">
-      <Window>
+      <Window bare>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">{longDate(date)}</h1>
@@ -120,223 +210,147 @@ export default function TodayView({
               {dayDone} of {dayTotal} done
             </p>
           </div>
-          <div className="flex gap-2">
-            <button type="button" className="btn-retro rounded-xl bg-white px-3 py-1.5 text-[13px] font-bold" onClick={() => onDate(addDays(date, -1))}>
-              Yesterday
-            </button>
-            {date !== today ? (
-              <button type="button" className="btn-retro rounded-xl bg-[#fde047] px-3 py-1.5 text-[13px] font-bold" onClick={() => onDate(today)}>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex h-10 items-stretch overflow-hidden rounded-xl border-2 border-[#1c1917] bg-white">
+              <button type="button" aria-label="Previous day" className="px-3 text-[16px] font-bold" onClick={() => onDate(addDays(date, -1))}>
+                ‹
+              </button>
+              <button
+                type="button"
+                className={`border-x-2 border-[#1c1917] px-3 text-[13px] font-bold ${date === today ? "bg-[#fde047]" : "bg-white"}`}
+                onClick={() => onDate(today)}
+                aria-current={date === today ? "date" : undefined}
+              >
                 Today
               </button>
-            ) : null}
-            <button type="button" className="btn-retro rounded-xl bg-white px-3 py-1.5 text-[13px] font-bold" onClick={() => onDate(addDays(date, 1))}>
-              Tomorrow
+              <button type="button" aria-label="Next day" className="px-3 text-[16px] font-bold" onClick={() => onDate(addDays(date, 1))}>
+                ›
+              </button>
+            </div>
+            <button type="button" className="btn-retro h-10 rounded-xl bg-[#fde047] px-3.5 text-[13px] font-bold" onClick={openCreate}>
+              + Add habit
             </button>
           </div>
         </div>
 
-        <div className="mt-5">
-          {data.stacks.map((stack) => {
-            const habits = data.habits.filter((habit) => habit.stackId === stack.id);
-            const progress = stackProgress(data, stack.id, date);
-            const selectedStack = stack.id === selected?.id;
-            return (
-              <section key={stack.id} className="mt-4">
-                <button type="button" className="flex w-full items-center justify-between" onClick={() => onSelect(stack.id)}>
-                  <span className={`font-semibold tracking-tight text-3xl leading-[1.15] ${selectedStack ? "text-[#1c1917]" : "text-[#6b6862]"}`}>{stackLabel(stack.name)}</span>
-                  <span className="font-mono-retro text-[11px] text-[#6b6862]">
-                    {progress.done}/{progress.total}
-                  </span>
-                </button>
-                <ul>
-                  {habits.map((habit) => {
-                    const on = isChecked(data, date, habit.id);
-                    const skipped = isSkipped(data, date, habit.id);
-                    const label = habitLabel(habit.name);
-                    return (
-                      <li key={habit.id} className="relative mt-2 flex h-[52px] items-center gap-3 rounded-xl border-2 border-[#1c1917] bg-white px-3 shadow-[2px_2px_0_#1c1917]">
-                        <Check on={on} label={label} onToggle={() => onCheck(habit.id)} />
-                        {editing === habit.id ? (
-                          <form
-                            className="min-w-0 flex-1"
-                            onSubmit={(event) => {
-                              event.preventDefault();
-                              onSaveEdit(habit);
-                            }}
-                          >
-                            <input
-                              value={editDraft}
-                              onChange={(event) => onEditDraft(event.target.value)}
-                              aria-label={`Rename ${label}`}
-                              className="w-full bg-transparent text-[15px] outline-none"
-                              autoFocus
-                              onKeyDown={(event) => {
-                                if (event.key === "Escape") onCancelEdit();
-                              }}
-                            />
-                          </form>
-                        ) : (
-                          <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onCheck(habit.id)}>
-                            <span className={`block truncate text-[15px] font-bold ${on || skipped ? "text-[#a8a29e]" : ""} ${on ? "line-through" : ""}`}>{label}</span>
-                          </button>
-                        )}
-                        {skipped ? <span className="rounded-md border border-[#1c1917] bg-[#fde047] px-1.5 py-0.5 font-mono text-[10px]">skipped</span> : null}
-                        {habit.tag ? <span className="rounded-md border border-[#1c1917] bg-[#faf9f6] px-1.5 py-0.5 font-mono text-[10px]">{habit.tag}</span> : null}
-                        <button
-                          type="button"
-                          aria-label={`Actions for ${label}`}
-                          className="px-1 text-[16px] tracking-widest text-[#a8a29e]"
-                          onClick={() => setMenuHabit(menuHabit === habit.id ? null : habit.id)}
-                        >
-                          ···
-                        </button>
-                        {menuHabit === habit.id ? (
-                          <button type="button" aria-label="Close habit menu" className="fixed inset-0 z-10 cursor-default" onClick={() => setMenuHabit(null)} />
-                        ) : null}
-                        {menuHabit === habit.id ? (
-                          <div className="absolute right-0 top-11 z-20 w-36 overflow-hidden rounded-xl border-2 border-[#1c1917] bg-white py-1 shadow-[4px_4px_0_#1c1917]">
-                            <button
-                              type="button"
-                              className="block w-full px-3 py-2 text-left text-[13px] hover:bg-[#faf9f6]"
-                              onClick={() => {
-                                setMenuHabit(null);
-                                onStartEdit(habit);
-                              }}
-                            >
-                              Rename
-                            </button>
-                            <button
-                              type="button"
-                              className="block w-full px-3 py-2 text-left text-[13px] hover:bg-[#faf9f6]"
-                              onClick={() => {
-                                setMenuHabit(null);
-                                onRemove(habit);
-                              }}
-                            >
-                              Delete
-                            </button>
-                            <button
-                              type="button"
-                              className="block w-full px-3 py-2 text-left text-[13px] hover:bg-[#faf9f6]"
-                              onClick={() => {
-                                setMenuHabit(null);
-                                onSkip(habit.id);
-                              }}
-                            >
-                              {skipped ? "Undo skip" : "Skip"}
-                            </button>
-                          </div>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-                {habits.length === 0 ? (
-                  <button type="button" className="btn-retro mt-2 rounded-xl bg-white px-3 py-1.5 text-[13px] font-bold" onClick={() => onSuggest(stack.id)}>
-                    Suggest one
-                  </button>
-                ) : null}
-                {selectedStack ? (
-                  <form
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      onAdd();
-                    }}
-                  >
-                    <input
-                      value={editing ? "" : draft}
-                      onChange={(event) => onDraft(event.target.value)}
-                      placeholder="Add a habit"
-                      aria-label={`Add a habit to ${stackLabel(stack.name)}`}
-                      disabled={editing !== null}
-                      className="mt-2 w-full rounded-xl border-2 border-[#1c1917] bg-white px-3 py-2 text-[15px] shadow-[3px_3px_0_#1c1917] outline-none placeholder:text-[#6b6862]"
-                    />
-                  </form>
-                ) : null}
-              </section>
-            );
-          })}
-        </div>
-
-        {naming ? (
-          <form
-            className="mt-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              onAddStack();
-            }}
-          >
-            <input
-              value={stackName}
-              onChange={(event) => onStackName(event.target.value)}
-              placeholder="Stack name"
-              aria-label="Stack name"
-              autoFocus
-              className="w-full max-w-xs rounded-xl border-2 border-[#1c1917] bg-white px-3 py-2 text-[15px] shadow-[3px_3px_0_#1c1917] outline-none"
-            />
-          </form>
+        {data.habits.length === 0 ? (
+          <div className="mt-6 rounded-xl border-2 border-dashed border-[#1c1917]/30 bg-[#faf9f6] px-4 py-8 text-center">
+            <p className="text-[15px] font-semibold text-[#1c1917]">No habits yet.</p>
+            <p className="mt-1 text-[13px] text-[#6b6862]">Start with one small habit you can keep today.</p>
+            <button type="button" className="btn-retro mt-4 rounded-xl bg-[#fde047] px-4 py-2 text-[13px] font-bold" onClick={openCreate}>
+              + Add your first habit
+            </button>
+          </div>
         ) : (
-          <button type="button" className="btn-retro mt-4 rounded-xl bg-white px-3 py-1.5 text-[13px] font-bold" onClick={() => onNaming(true)}>
-            New stack
-          </button>
+          <div className="mt-5 grid gap-5">
+            {openHabits.length > 0 ? (
+              <ul className="grid gap-2.5">{openHabits.map(renderHabit)}</ul>
+            ) : (
+              <div className="rounded-xl border-2 border-[#1c1917] bg-[#f0fdf4] px-4 py-3 text-[14px] font-semibold text-[#1c1917]">
+                All habits settled for {date === today ? "today" : longDate(date)}.
+              </div>
+            )}
+
+            {settledHabits.length > 0 ? (
+              <section>
+                <p className="mb-2.5 font-mono-retro text-[11px] font-bold uppercase tracking-[0.1em] text-[#6b6862]">
+                  Completed · {settledHabits.length}
+                </p>
+                <ul className="grid gap-2">{settledHabits.map(renderHabit)}</ul>
+              </section>
+            ) : null}
+          </div>
         )}
       </Window>
 
-      <aside className="grid gap-4 lg:sticky lg:top-4">
+      <aside className="lg:sticky lg:top-3">
         <TodayWindow
+          label={asideLabel}
           percent={percent}
           nextName={nextName}
           rows={weekRows}
+          streak={streak}
           best={best}
-          weeklyRate={week / 100}
-          atRisk={atRisk}
-          focusCount={focusCount}
+          week={week}
+          shields={data.shields}
+          focus={focus}
+          running={running}
+          onFreeze={onFreeze}
+          onToggleTimer={onToggleTimer}
+          onResetTimer={onResetTimer}
         />
-        <Window>
-        <p className="font-mono-retro text-[11px] text-[#6b6862]">{asideLabel}</p>
-        <p className="font-semibold tracking-tight mt-1 text-6xl leading-[1.15]">
-          {dayDone} / {dayTotal}
-        </p>
-        <div className="mt-3 h-3 overflow-hidden rounded-full border-2 border-[#1c1917] bg-white">
-          <div className="h-full bg-emerald-400 transition-[width] duration-150" style={{ width: `${ratio * 100}%` }} />
-        </div>
-        <p className="font-semibold tracking-tight mt-3 text-3xl leading-[1.15]">{line}</p>
-
-        <div className="mt-5 grid grid-cols-2 gap-3">
-          <Figure label="Streak" value={`${streak} days`} />
-          <Figure label="Best" value={`${best}`} />
-          <div className="rounded-xl border-2 border-[#1c1917] bg-white p-3 shadow-[2px_2px_0_#1c1917]">
-            <p className="font-mono-retro text-[10px] text-[#6b6862]">Shields</p>
-            <p className="font-semibold tracking-tight text-4xl leading-[1.15]">{data.shields}</p>
-            <button type="button" className="btn-retro mt-2 rounded-lg bg-white px-2 py-1 text-[12px] font-bold" onClick={onFreeze}>
-              Freeze today
-            </button>
-          </div>
-          <Figure label="This week" value={`${week}%`} />
-        </div>
-        </Window>
-
-        <Window>
-          <p className="font-mono text-4xl font-bold tabular-nums">{focus}</p>
-          <div className="mt-3 flex gap-2">
-            <button type="button" className="btn-retro rounded-xl bg-[#fde047] px-3 py-1.5 text-[13px] font-bold" onClick={onToggleTimer}>
-              {running ? "Pause" : "Start"}
-            </button>
-            <button type="button" className="btn-retro rounded-xl bg-white px-3 py-1.5 text-[13px] font-bold" onClick={onResetTimer}>
-              Reset
-            </button>
-          </div>
-        </Window>
       </aside>
-    </div>
-  );
-}
 
-function Figure({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border-2 border-[#1c1917] bg-white p-3 shadow-[2px_2px_0_#1c1917]">
-      <p className="font-mono-retro text-[10px] text-[#6b6862]">{label}</p>
-      <p className="font-semibold tracking-tight text-4xl leading-[1.15]">{value}</p>
+      {modal ? (
+        <Sheet
+          title={modal.mode === "create" ? "New habit" : "Edit habit"}
+          barTitle={modal.mode === "create" ? "New habit" : "Edit habit"}
+          iconClose
+          onClose={() => setModal(null)}
+        >
+          <form
+            className="grid gap-3.5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              submitModal();
+            }}
+          >
+            <label className="grid gap-1 text-[13px] font-bold">
+              Name
+              <input
+                value={formName}
+                onChange={(event) => setFormName(event.target.value)}
+                placeholder="Drink water"
+                className="rounded-[10px] border-2 border-[#1c1917] bg-white px-3 py-2 text-[15px] font-normal focus:outline-none focus-visible:outline-none"
+                style={{ outline: "none" }}
+                autoFocus
+              />
+            </label>
+            <div className="grid gap-1.5">
+              <label className="grid gap-1 text-[13px] font-bold">
+                Tag or duration
+                <input
+                  value={formTag}
+                  onChange={(event) => setFormTag(event.target.value)}
+                  placeholder="2 min"
+                  className="rounded-[10px] border-2 border-[#1c1917] bg-white px-3 py-2 text-[14px] font-normal focus:outline-none focus-visible:outline-none"
+                  style={{ outline: "none" }}
+                />
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {TAG_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setFormTag(formTag === preset ? "" : preset)}
+                    className={`rounded-full border-2 border-[#1c1917] px-2.5 py-0.5 font-mono-retro text-[11px] font-bold ${
+                      formTag === preset ? "bg-[#fde047]" : "bg-white hover:bg-[#fffbe6]"
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                className="btn-retro rounded-xl bg-white px-3.5 py-2 text-[13px] font-bold"
+                onClick={() => setModal(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={!formName.trim()}
+                className="btn-retro rounded-xl bg-[#fde047] px-4 py-2 text-[13px] font-bold disabled:opacity-50"
+              >
+                {modal.mode === "create" ? "Add habit" : "Save changes"}
+              </button>
+            </div>
+          </form>
+        </Sheet>
+      ) : null}
     </div>
   );
 }
