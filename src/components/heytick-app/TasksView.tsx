@@ -15,7 +15,14 @@ const PRIORITY_CHOICES: { label: string; value: TaskPriority }[] = [
 function priorityMeta(priority: TaskPriority | null) {
   if (priority === 2) return "🔴 High";
   if (priority === 1) return "🟡 Medium";
-  if (priority === 0) return "Low";
+  if (priority === 0) {
+    return (
+      <span className="inline-flex items-center gap-1">
+        <span className="inline-block h-3 w-3 shrink-0 rounded-full bg-[#a8a29e]" aria-hidden="true" />
+        Low
+      </span>
+    );
+  }
   return null;
 }
 
@@ -1186,7 +1193,7 @@ function TaskRow({
   const overdue = Boolean(task.due && task.due < today && !task.done);
   const dueText = task.due ? `${dueLabel(task.due, today)}${task.time ? ` · ${formatClock(task.time)}` : ""}` : task.time ? formatClock(task.time) : "";
   const reveal = active ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100";
-  const meta = [task.tag ? `#${task.tag}` : null, priorityMeta(task.priority), repeatMeta(task), routineMark(stacks, task.id)].filter(Boolean).join(" · ");
+  const meta = [task.tag ? `#${task.tag}` : null, priorityMeta(task.priority), repeatMeta(task), routineMark(stacks, task.id)].filter((part) => part != null && part !== "");
 
   useEffect(() => {
     if (!menu) return;
@@ -1232,7 +1239,16 @@ function TaskRow({
           <span style={{ fontSize: 16, fontWeight: 400 }} className={`block truncate outline-none ${task.done ? "text-[#a8a29e] line-through" : "text-[#1c1917]"}`}>
             {task.name}
           </span>
-          {meta ? <span className="mt-0.5 block truncate text-[12px] text-[#6b6862]">{meta}</span> : null}
+          {meta.length ? (
+            <span className="mt-0.5 block truncate text-[12px] text-[#6b6862]">
+              {meta.map((part, index) => (
+                <span key={index}>
+                  {index > 0 ? " · " : null}
+                  {part}
+                </span>
+              ))}
+            </span>
+          ) : null}
         </span>
         <span className="flex shrink-0 items-center">
           {overdue && task.due ? (
