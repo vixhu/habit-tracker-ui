@@ -224,6 +224,10 @@ export default function SettingsView({
             hint={timeZone}
             extra={
               <button type="button" className="set-text" onClick={() => setSheet("zone")}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 0 0 18M12 3a14 14 0 0 1 0 18" />
+                </svg>
                 Change
               </button>
             }
@@ -275,6 +279,10 @@ export default function SettingsView({
             hint="A note about the week you just had."
             extra={
               <button type="button" className="set-text" onClick={() => onPreview(true)}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
                 Preview
               </button>
             }
@@ -293,6 +301,9 @@ export default function SettingsView({
             hint={`${data.shields} left.`}
             extra={
               <button type="button" className="set-text" onClick={onFreeze}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 2v20M4.9 7l14.2 10M19.1 7 4.9 17" />
+                </svg>
                 Freeze today
               </button>
             }
@@ -544,7 +555,9 @@ const CSS = `
 .set-row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;padding:12px 20px}
 .set-card>.set-row+.set-row{border-top:2px solid #efece6}
 .set-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;min-width:0}
-.set-text{display:inline-flex;align-items:center;height:38px;border:0;background:transparent;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.set-text{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:2px solid #1c1917;border-radius:999px;background:#fff;box-shadow:2px 2px 0 #1c1917;font-size:13px;font-weight:700;cursor:pointer;transition:transform .14s ease,box-shadow .14s ease,background-color .14s ease}
+.set-text:hover{transform:translate(-1px,-1px);background:#fffbeb;box-shadow:3px 3px 0 #1c1917}
+.set-text:active{transform:translate(1px,1px);box-shadow:1px 1px 0 #1c1917}
 .set-seg{display:inline-flex;align-items:stretch;height:38px;max-width:100%;overflow:hidden;background:#fff;border:2px solid #1c1917;border-radius:999px;box-shadow:2px 3px 0 #1c1917}
 .set-seg button{display:inline-flex;align-items:center;height:100%;padding:0 14px;border:0;background:#fff;font-size:14px;font-weight:700;line-height:1;white-space:nowrap}
 .set-seg button+button{border-left:2px solid #1c1917}
