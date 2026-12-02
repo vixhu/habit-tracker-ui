@@ -84,6 +84,7 @@ export type DashData = {
   shields: number;
   pixels: Record<string, number>;
   challenges: Challenge[];
+  endedChallenges: string[];
   invites: ChallengeInvite[];
   settings: DashSettings;
 };
@@ -232,7 +233,23 @@ export function seed(): DashData {
         scores: { Sam: 8, Rae: 5 },
         ago: 7,
       }),
+      sampleChallenge(today, {
+        id: "c-gym",
+        name: "Gym 4x a week",
+        goal: "Four sessions a week",
+        habitId: "walk",
+        days: 28,
+        doneDays: 20,
+        visibility: "public",
+        host: true,
+        joined: true,
+        people: ["You", "Ava", "Noah"],
+        invited: [],
+        scores: { Ava: 24, Noah: 18 },
+        ago: 28,
+      }),
     ],
+    endedChallenges: [],
     invites: [
       {
         id: "inv-phone",
@@ -374,6 +391,13 @@ function normalizeInvite(raw: Partial<ChallengeInvite> | null | undefined): Chal
   };
 }
 
+function withFinishedSample(current: Challenge[], samples: Challenge[], ended: string[]) {
+  const finished = samples.find((challenge) => challenge.id === "c-gym");
+  if (!finished || ended.includes(finished.id) || current.some((challenge) => challenge.id === finished.id)) return current;
+  if (!current.some((challenge) => challenge.id === "c-morning" || challenge.id === "c-pages")) return current;
+  return [...current, finished];
+}
+
 function normalize(raw: Partial<DashData> | null): DashData {
   const base = seed();
   if (!raw || !Array.isArray(raw.stacks) || !Array.isArray(raw.habits)) return base;
@@ -401,7 +425,12 @@ function normalize(raw: Partial<DashData> | null): DashData {
     freezes: Array.isArray(raw.freezes) ? raw.freezes : [],
     shields: typeof raw.shields === "number" ? raw.shields : 2,
     pixels: raw.pixels && typeof raw.pixels === "object" ? raw.pixels : {},
-    challenges: Array.isArray(raw.challenges) ? raw.challenges.map((row) => normalizeChallenge(row)).filter((row): row is Challenge => row !== null) : base.challenges,
+    endedChallenges: Array.isArray(raw.endedChallenges) ? raw.endedChallenges.filter((id): id is string => typeof id === "string") : [],
+    challenges: withFinishedSample(
+      Array.isArray(raw.challenges) ? raw.challenges.map((row) => normalizeChallenge(row)).filter((row): row is Challenge => row !== null) : base.challenges,
+      base.challenges,
+      Array.isArray(raw.endedChallenges) ? raw.endedChallenges.filter((id): id is string => typeof id === "string") : [],
+    ),
     invites: Array.isArray(raw.invites) ? raw.invites.map((row) => normalizeInvite(row)).filter((row): row is ChallengeInvite => row !== null) : base.invites,
     settings: { ...base.settings, ...(raw.settings || {}) },
   };

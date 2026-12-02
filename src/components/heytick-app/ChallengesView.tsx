@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { addDays } from "@/lib/dates";
+import { useEffect, useRef, useState } from "react";
+import { addDays, diffDays } from "@/lib/dates";
 import { habitLabel } from "./labels";
 import ChallengeDetail from "./ChallengeDetail";
-import { type Challenge, type ChallengeInvite, type ChallengeVisibility, type DashData, type Habit } from "./store";
+import { type Challenge, type ChallengeInvite, type ChallengeVisibility, type DashData, type Habit, isChecked, toggleCheck } from "./store";
 import { Sheet, Window } from "./ui";
 
 const DAY_PRESETS = [7, 14, 30, 75];
@@ -43,11 +43,6 @@ function initials(name: string) {
   return `${parts[0].slice(0, 1)}${parts[1].slice(0, 1)}`.toUpperCase();
 }
 
-function rate(challenge: Challenge) {
-  if (!challenge.days) return 0;
-  return Math.min(1, challenge.doneDays / challenge.days);
-}
-
 export default function ChallengesView({
   data,
   today,
@@ -67,7 +62,6 @@ export default function ChallengesView({
   const [copied, setCopied] = useState(false);
   const mine = data.challenges.filter((challenge) => challenge.joined || challenge.host);
   const discover = data.challenges.filter((challenge) => challenge.visibility === "public" && !challenge.joined);
-  const activeId = mine.slice().sort((a, b) => rate(b) - rate(a) || Number(b.host) - Number(a.host))[0]?.id ?? null;
   const opened = challengeId ? data.challenges.find((challenge) => challenge.id === challengeId) || null : null;
 
   useEffect(() => {
@@ -81,6 +75,18 @@ export default function ChallengesView({
 
   function save(next: Partial<DashData>) {
     onChange({ ...data, ...next });
+  }
+
+  function checkIn(challenge: Challenge) {
+    const end = addDays(challenge.startedOn, Math.max(challenge.days, 1) - 1);
+    if (challenge.log.includes(today) || challenge.doneDays >= challenge.days || today > end) return;
+    let next = data;
+    if (challenge.habitId && !isChecked(data, today, challenge.habitId)) next = toggleCheck(data, today, challenge.habitId);
+    const log = [...challenge.log, today].sort();
+    onChange({
+      ...next,
+      challenges: next.challenges.map((item) => (item.id === challenge.id ? { ...item, log, doneDays: log.length, lastCheck: today } : item)),
+    });
   }
 
   function join(challenge: Challenge) {
@@ -203,7 +209,10 @@ export default function ChallengesView({
   }
 
   function endChallenge(id: string) {
-    save({ challenges: data.challenges.filter((challenge) => challenge.id !== id) });
+    save({
+      challenges: data.challenges.filter((challenge) => challenge.id !== id),
+      endedChallenges: (data.endedChallenges || []).includes(id) ? data.endedChallenges : [...(data.endedChallenges || []), id],
+    });
     setDraft(null);
     onOpenChallenge(null);
   }
@@ -331,18 +340,15 @@ export default function ChallengesView({
       <div className="mt-4 flex min-h-0 flex-1 flex-col" role="tabpanel">
         {tab === "mine" ? (
           mine.length ? (
-            <ul className="grid content-start gap-3 lg:grid-cols-3">
+            <ul className="grid content-start gap-3 lg:grid-cols-4">
               {mine.map((challenge) => (
                 <ChallengeCard
                   key={challenge.id}
                   challenge={challenge}
                   habitName={habitName(data, challenge.habitId)}
-                  hot={challenge.id === activeId}
-                  actions={
-                    <button type="button" className="btn-retro rounded-full bg-[#1c1917] px-2.5 py-1 text-[12px] text-white" style={{ fontWeight: 700 }} onClick={() => onOpenChallenge(challenge.id)}>
-                      Open
-                    </button>
-                  }
+                  today={today}
+                  onOpen={() => onOpenChallenge(challenge.id)}
+                  onCheckIn={() => checkIn(challenge)}
                 />
               ))}
             </ul>
@@ -369,19 +375,15 @@ export default function ChallengesView({
 
         {tab === "discover" ? (
           discover.length ? (
-            <ul className="grid content-start gap-3 lg:grid-cols-3">
+            <ul className="grid content-start gap-3 lg:grid-cols-4">
               {discover.map((challenge) => (
                 <ChallengeCard
                   key={challenge.id}
                   challenge={challenge}
                   habitName={habitName(data, challenge.habitId)}
-                  hot={false}
-                  showProgress={false}
-                  actions={
-                    <button type="button" className="btn-retro rounded-full bg-[#fde047] px-2.5 py-1 text-[12px]" style={{ fontWeight: 700 }} onClick={() => join(challenge)}>
-                      Join
-                    </button>
-                  }
+                  today={today}
+                  onOpen={() => onOpenChallenge(challenge.id)}
+                  onJoin={() => join(challenge)}
                 />
               ))}
             </ul>
@@ -392,7 +394,7 @@ export default function ChallengesView({
 
         {tab === "invites" ? (
           data.invites.length ? (
-            <ul className="grid content-start gap-3 lg:grid-cols-3">
+            <ul className="grid content-start gap-3 lg:grid-cols-4">
               {data.invites.map((invite) => (
                 <li key={invite.id} className="rounded-xl border-2 border-[#1c1917] bg-white p-4 shadow-[2px_2px_0_#1c1917]">
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -750,66 +752,172 @@ function habitName(data: DashData, habitId: string | null) {
   return habit ? habitLabel(habit.name) : "Any habit";
 }
 
+const AVATAR_FILLS = ["#bbf7d0", "#fecaca", "#bfdbfe", "#fed7aa", "#fde68a", "#e7e5e4"];
+
+function avatarFill(name: string) {
+  if (name.toLowerCase() === "you") return "#fde047";
+  let hash = 0;
+  for (const char of name) hash = (hash + char.charCodeAt(0)) % AVATAR_FILLS.length;
+  return AVATAR_FILLS[hash];
+}
+
+function challengeEnd(challenge: Challenge) {
+  return addDays(challenge.startedOn, Math.max(challenge.days, 1) - 1);
+}
+
+function daysLeft(today: string, end: string) {
+  return Math.max(0, diffDays(today, end));
+}
+
+function endsPhrase(left: number, over: boolean) {
+  if (over) return "Ended";
+  if (left === 0) return "Ends today";
+  if (left === 1) return "Ends tomorrow";
+  return `Ends in ${left} days`;
+}
+
+function placeFor(challenge: Challenge) {
+  const rows = challenge.people
+    .map((name) => ({
+      name,
+      days: name.toLowerCase() === "you" ? challenge.doneDays : challenge.scores[name] ?? 0,
+    }))
+    .sort((a, b) => b.days - a.days || a.name.localeCompare(b.name));
+  let place = 1;
+  for (let index = 0; index < rows.length; index += 1) {
+    if (index > 0 && rows[index].days < rows[index - 1].days) place = index + 1;
+    if (rows[index].name.toLowerCase() === "you") return place;
+  }
+  return null;
+}
+
 function ChallengeCard({
   challenge,
   habitName: habit,
-  hot,
-  showProgress = true,
-  actions,
+  today,
+  onOpen,
+  onCheckIn,
+  onJoin,
 }: {
   challenge: Challenge;
   habitName: string;
-  hot: boolean;
-  showProgress?: boolean;
-  actions: ReactNode;
+  today: string;
+  onOpen: () => void;
+  onCheckIn?: () => void;
+  onJoin?: () => void;
 }) {
-  const people = [...challenge.people, ...challenge.invited.map((name) => `@${name}`)];
-  const pct = Math.round(rate(challenge) * 100);
+  const end = challengeEnd(challenge);
+  const over = today > end || challenge.doneDays >= challenge.days;
+  const logged = challenge.log.includes(today);
+  const pending = Boolean(onCheckIn) && !over && !logged;
+  const left = daysLeft(today, end);
+  const done = Math.min(challenge.doneDays, challenge.days);
+  const width = challenge.days ? Math.round((done / challenge.days) * 100) : 0;
+  const host = challenge.people.find((name) => name.toLowerCase() !== "you");
+  const description =
+    onCheckIn && !challenge.host
+      ? `Hosted by @${(host || "someone").replace(/^@/, "").toLowerCase()} · ${endsPhrase(left, over)}`
+      : challenge.goal.trim() || habit;
+  const people = challenge.people;
+  const extra = Math.max(0, people.length - 3);
+  const place = placeFor(challenge);
+  const tone = over ? "bg-[#e7e5e4]" : pending ? "bg-[#fde047]" : "bg-white";
+  const actionClass = "btn-retro relative z-10 rounded-full px-3 py-1 text-[12px]";
+
   return (
-    <li className={`flex min-w-0 flex-col gap-2.5 rounded-xl border-2 border-[#1c1917] p-3 shadow-[2px_2px_0_#1c1917] ${hot ? "bg-[#fde047]" : "bg-white"}`}>
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className={`inline-flex shrink-0 rounded-full border-2 border-[#1c1917] px-2 py-0.5 font-mono-retro text-[10px] uppercase ${challenge.visibility === "public" ? "bg-white" : "bg-[#faf9f6]"}`}>
-              {challenge.visibility}
-            </span>
-            <h2 className="truncate text-[16px] font-semibold tracking-tight">{challenge.name}</h2>
-          </div>
-          <p className="mt-1 truncate text-[13px] text-[#444]">{challenge.goal || habit}</p>
-        </div>
-      </div>
-      {showProgress ? (
-        <div>
-          <div className="mb-1 flex justify-between font-mono-retro text-[11px] text-[#6b6862]">
-            <span>
-              {challenge.doneDays} of {challenge.days} days
-            </span>
-            <span>{pct}%</span>
-          </div>
-          <span className="block h-2.5 overflow-hidden rounded-full border-2 border-[#1c1917] bg-white">
-            <span className={`block h-full ${hot ? "bg-[#1c1917]" : "bg-[#fde047]"}`} style={{ width: `${pct}%` }} />
+    <li className={`relative flex min-w-0 flex-col gap-3 rounded-xl border-2 border-[#1c1917] p-3 shadow-[2px_2px_0_#1c1917] ${tone}`}>
+      <button type="button" className="absolute inset-0 z-0 rounded-[10px]" aria-label={`Open ${challenge.name}`} onClick={onOpen} />
+      <div className="pointer-events-none relative z-10 flex min-w-0 flex-col gap-3">
+        <div className="flex items-start justify-between gap-2">
+          <h2 className="cd-h min-w-0">
+            <span className="line-clamp-2">{challenge.name}</span>
+          </h2>
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border-2 border-[#1c1917] bg-white px-2 py-0.5 text-[12px] text-[#1c1917]">
+            {over ? (
+              "🏁 Finished"
+            ) : challenge.visibility === "public" ? (
+              <>
+                <span className="[&_svg]:h-3.5 [&_svg]:w-3.5">
+                  <GlobeIcon />
+                </span>
+                Public
+              </>
+            ) : (
+              <>
+                <span className="[&_svg]:h-3.5 [&_svg]:w-3.5">
+                  <LockIcon />
+                </span>
+                Private
+              </>
+            )}
           </span>
         </div>
-      ) : (
-        <p className="font-mono-retro text-[11px] text-[#6b6862]">{challenge.days} days</p>
-      )}
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
+        <p className="truncate text-[13px] leading-5 text-[#444]">{description}</p>
+        <div>
+          <div className="mb-1.5 flex items-baseline justify-between gap-2">
+            <span className="text-[14px]" style={{ fontWeight: 700 }}>
+              Day {done} of {challenge.days}
+            </span>
+            <span className="text-[13px] text-[#444]">{over ? "Ended" : left === 0 ? "Last day" : `${left} ${left === 1 ? "day" : "days"} left`}</span>
+          </div>
+          <span className="block h-2 overflow-hidden rounded-full border-2 border-[#1c1917] bg-white">
+            <span className={`block h-full ${pending ? "bg-[#1c1917]" : "bg-[#fde047]"}`} style={{ width: `${width}%` }} />
+          </span>
+        </div>
         <div className="flex min-w-0 items-center gap-2">
-          <span className="flex">
-            {people.slice(0, 4).map((name, index) => (
+          <span className="flex shrink-0">
+            {people.slice(0, 3).map((name, index) => (
               <span
                 key={`${name}-${index}`}
                 title={name}
-                className={`grid h-6 w-6 place-items-center rounded-full border-2 border-[#1c1917] text-[10px] ${index ? "-ml-1.5" : ""} ${name.toLowerCase() === "you" ? "bg-[#fde047]" : "bg-white"}`}
-                style={{ fontWeight: 700 }}
+                className={`grid h-8 w-8 place-items-center rounded-full border-2 border-[#1c1917] text-[11px] ${index ? "-ml-2" : ""}`}
+                style={{ fontWeight: 600, background: name.toLowerCase() === "you" && pending ? "#ffffff" : avatarFill(name) }}
               >
-                {initials(name.replace(/^@/, ""))}
+                {initials(name)}
               </span>
             ))}
+            {extra > 0 ? (
+              <span className="grid h-8 w-8 -ml-2 place-items-center rounded-full border-2 border-[#1c1917] bg-[#faf9f6] text-[11px]" style={{ fontWeight: 600 }}>
+                +{extra}
+              </span>
+            ) : null}
           </span>
-          <span className="font-mono-retro text-[11px] text-[#6b6862]">{people.length} {people.length === 1 ? "person" : "people"}</span>
+          <span className="min-w-0 text-[13px] leading-4 text-[#444]">
+            {people.length} {people.length === 1 ? "person" : "people"}
+            {challenge.host ? " · you host" : ""}
+          </span>
         </div>
-        <div className="flex shrink-0 gap-1.5">{actions}</div>
+        <div className="flex items-center justify-between gap-2">
+          {over && place ? (
+            <span className="text-[13px] text-[#1c1917]">You placed #{place}</span>
+          ) : onCheckIn ? (
+            <span className="inline-flex items-center gap-1.5 text-[13px] text-[#1c1917]">
+              <span className={`h-2 w-2 rounded-full ${logged ? "bg-[#16a34a]" : "bg-[#1c1917]"}`} />
+              {logged ? "Checked in today" : "Not yet today"}
+            </span>
+          ) : (
+            <span />
+          )}
+          <div className="pointer-events-auto">
+            {onJoin && !over ? (
+              <button type="button" className={`${actionClass} bg-[#fde047]`} style={{ fontWeight: 700 }} onClick={onJoin}>
+                Join
+              </button>
+            ) : over ? (
+              <button type="button" className={`${actionClass} border-2 border-[#1c1917] bg-white`} style={{ fontWeight: 700 }} onClick={onOpen}>
+                Results
+              </button>
+            ) : pending ? (
+              <button type="button" className={`${actionClass} bg-[#1c1917] text-white`} style={{ fontWeight: 700 }} onClick={onCheckIn}>
+                Check in
+              </button>
+            ) : (
+              <button type="button" className={`${actionClass} border-2 border-[#1c1917] bg-white`} style={{ fontWeight: 700 }} onClick={onOpen}>
+                Open
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     </li>
   );
