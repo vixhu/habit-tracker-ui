@@ -123,7 +123,7 @@ export function ProfileChip({
       <span className="sidebar-label">{name}</span>
       <span className="streak">
         <span className="font-mono-retro text-[12px] font-semibold tabular-nums text-stone-700">{streak}</span>
-        <Image src="/icons8-fire.gif" alt="" width={20} height={20} className="h-5 w-5" />
+        <Image src="/icons8-fire.gif" alt="" width={20} height={20} className="h-5 w-5 mix-blend-multiply" />
       </span>
     </button>
   );

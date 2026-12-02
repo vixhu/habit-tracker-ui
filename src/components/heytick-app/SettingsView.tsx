@@ -100,24 +100,32 @@ export default function SettingsView({
       <h1 className="set-title">Settings</h1>
       <div className="set-stack">
         <section className="set-span">
-          <button type="button" className="set-banner" onClick={onAccount}>
-            <span className="set-who">
+          <div className="set-banner">
+            <div className="set-who">
               <span className="set-avatar" style={{ background: avatar }} aria-hidden="true">{letter}</span>
-              <span>
+              <div className="set-identity">
                 <span className="set-name">{displayName}</span>
-                <span className="set-hint">@{profile.username}</span>
-              </span>
-            </span>
-            <span className="set-chips">
-              <span className={profile.publicOn ? "set-chip on" : "set-chip"}>{profile.publicOn ? "Public profile on" : "Public profile off"}</span>
-              <span className="set-chip">
-                {streak}
-                <Image src="/icons8-fire.gif" alt="" width={14} height={14} />
-                streak
-              </span>
-            </span>
-            <span className="set-manage">Manage account</span>
-          </button>
+              </div>
+            </div>
+            <div className="set-banner-right">
+              <div className="set-chips">
+                <span className={profile.publicOn ? "set-chip on" : "set-chip"}>
+                  <span className="set-dot" aria-hidden="true" />
+                  {profile.publicOn ? "Public profile on" : "Public profile off"}
+                </span>
+                <span className="set-chip">
+                  {streak}
+                  <Image src="/icons8-fire.gif" alt="" width={14} height={14} className="mix-blend-multiply" />
+                  streak
+                </span>
+              </div>
+              <span className="set-vdiv" aria-hidden="true" />
+              <button type="button" className="set-manage" onClick={onAccount}>
+                <span>Manage account</span>
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>
         </section>
         <Group title="Appearance">
           <Row
@@ -502,21 +510,22 @@ const CSS = `
 .set-pair{display:flex;flex-direction:column;gap:36px;min-width:0}
 .heytick-app .set.os-window{overflow:visible}
 .set-card{container-type:inline-size;display:flex;flex:1;flex-direction:column;margin:0;padding:0;background:#fff;border:2px solid #1c1917;border-radius:14px;box-shadow:3px 3px 0 #1c1917;overflow:hidden}
-.set-banner{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;width:100%;padding:16px 18px 16px 26px;border:2px solid #1c1917;border-radius:14px;background:#fff;box-shadow:3px 3px 0 #1c1917;text-align:left;cursor:pointer;transition:transform .14s ease,box-shadow .14s ease}
-.set-banner::before{content:"";position:absolute;top:0;bottom:0;left:0;width:8px;border-right:2px solid #1c1917;border-radius:12px 0 0 12px;background:var(--tick-accent,#fde047)}
-.set-banner:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 #1c1917}
-.set-banner:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #1c1917}
-.set-who{display:flex;align-items:center;gap:12px;min-width:0}
-.set-who .set-name,.set-who .set-hint{display:block}
-.set-avatar{display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;border:2px solid #1c1917;border-radius:999px;font-size:18px;font-weight:700}
-.set-name{margin:0;font-size:18px;font-weight:700;line-height:1.2}
+.set-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 20px;width:100%;padding:18px 20px;border:2px solid #1c1917;border-radius:14px;background:#fff;box-shadow:3px 3px 0 #1c1917;text-align:left}
+.set-who{display:flex;align-items:center;gap:14px;min-width:0}
+.set-identity{display:grid;gap:3px;min-width:0}
+.set-avatar{display:grid;place-items:center;width:52px;height:52px;flex:0 0 52px;border:2px solid #1c1917;border-radius:999px;box-shadow:2px 2px 0 #1c1917;font-size:20px;font-weight:700}
+.set-name{margin:0;font-size:20px;font-weight:700;line-height:1.15;letter-spacing:-.02em}
+.set-banner-right{display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px;margin-left:auto}
 .set-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.set-chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border:2px solid #1c1917;border-radius:999px;background:#f5f5f4;font-size:12px;font-weight:700;line-height:1}
-.set-chip.on{background:#86efac}
+.set-chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:2px solid #1c1917;border-radius:999px;background:#f5f5f4;font-size:12px;font-weight:700;line-height:1}
+.set-chip.on{background:#bbf7d0}
+.set-dot{width:7px;height:7px;border-radius:999px;border:1.5px solid #1c1917;background:#a8a29e}
+.set-chip.on .set-dot{background:#16a34a}
 .set-chip img{width:14px;height:14px}
-.set-manage{display:inline-flex;align-items:center;height:38px;margin-left:auto;padding:0 16px;border:2px solid #1c1917;border-radius:999px;background:var(--tick-accent,#fde047);box-shadow:2px 3px 0 #1c1917;font-size:14px;font-weight:700;transition:transform .14s ease,box-shadow .14s ease}
-.set-banner:hover .set-manage{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #1c1917}
-.set-banner:active .set-manage{transform:translate(1px,1px);box-shadow:1px 1px 0 #1c1917}
+.set-vdiv{width:1px;height:26px;background:#e7e5e4}
+.set-manage{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 16px;border:2px solid #1c1917;border-radius:999px;background:var(--tick-accent,#fde047);box-shadow:2px 3px 0 #1c1917;font-size:14px;font-weight:700;cursor:pointer;transition:transform .14s ease,box-shadow .14s ease}
+.set-manage:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #1c1917}
+.set-manage:active{transform:translate(1px,1px);box-shadow:1px 1px 0 #1c1917}
 .set-tiles{display:grid;grid-template-columns:1fr;gap:12px}
 .set-tile{display:flex;align-items:center;gap:12px;min-height:84px;padding:14px;border:2px solid #1c1917;border-radius:14px;background:#fff;box-shadow:3px 3px 0 #1c1917;text-align:left;cursor:pointer;transition:transform .14s ease,box-shadow .14s ease,background-color .14s ease}
 .set-tile:hover{transform:translate(-1px,-1px);background:#fff7cc;box-shadow:5px 5px 0 #1c1917}
@@ -570,7 +579,8 @@ const CSS = `
   .set-pair>section{flex:1}
 }
 @container settings (max-width:640px){
-  .set-manage{margin-left:0}
+  .set-banner-right{margin-left:0;width:100%;justify-content:space-between}
+  .set-vdiv{display:none}
 }
 @media (prefers-reduced-motion:reduce){
   .set-banner,.set-manage,.set-tile,.set-arrow{transition:none}

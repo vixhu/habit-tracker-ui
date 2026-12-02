@@ -48,6 +48,7 @@ export type DashData = {
   habits: Habit[];
   tasks: Task[];
   checks: Record<string, string[]>;
+  skips: Record<string, string[]>;
   freezes: string[];
   shields: number;
   pixels: Record<string, number>;
@@ -75,6 +76,7 @@ export function seed(): DashData {
   for (let offset = 1; offset <= 12; offset += 1) {
     checks[addDays(today, -offset)] = ["water", "bed"];
   }
+  const skips: Record<string, string[]> = { [addDays(today, -1)]: ["read"] };
   return {
     stacks: [
       { id: "morning", name: "Morning", emoji: "" },
@@ -132,6 +134,7 @@ export function seed(): DashData {
       { id: "phone", stackId: "sleep", name: "phone in another room", tag: "calm" },
     ],
     checks,
+    skips,
     freezes: [],
     shields: 2,
     pixels: {},
@@ -200,6 +203,7 @@ function normalize(raw: Partial<DashData> | null): DashData {
     habits: raw.habits,
     tasks: capped,
     checks: raw.checks && typeof raw.checks === "object" ? raw.checks : {},
+    skips: raw.skips && typeof raw.skips === "object" ? raw.skips : {},
     freezes: Array.isArray(raw.freezes) ? raw.freezes : [],
     shields: typeof raw.shields === "number" ? raw.shields : 2,
     pixels: raw.pixels && typeof raw.pixels === "object" ? raw.pixels : {},
@@ -240,6 +244,7 @@ export function clearProgress(data: DashData): DashData {
   return {
     ...data,
     checks: {},
+    skips: {},
     freezes: [],
     tasks: data.tasks.map((task) => ({ ...task, done: false })),
   };
@@ -284,6 +289,16 @@ export function isChecked(data: DashData, date: string, habitId: string) {
   return (data.checks[date] || []).includes(habitId);
 }
 
+export function isSkipped(data: DashData, date: string, habitId: string) {
+  return (data.skips[date] || []).includes(habitId);
+}
+
+function dropId(map: Record<string, string[]>, date: string, habitId: string) {
+  const next = new Set(map[date] || []);
+  next.delete(habitId);
+  return { ...map, [date]: [...next] };
+}
+
 export function stackProgress(data: DashData, stackId: string, date: string) {
   const habits = data.habits.filter((habit) => habit.stackId === stackId);
   const done = habits.filter((habit) => isChecked(data, date, habit.id)).length;
@@ -306,7 +321,14 @@ export function toggleCheck(data: DashData, date: string, habitId: string): Dash
   const current = new Set(data.checks[date] || []);
   if (current.has(habitId)) current.delete(habitId);
   else current.add(habitId);
-  return { ...data, checks: { ...data.checks, [date]: [...current] } };
+  return { ...data, checks: { ...data.checks, [date]: [...current] }, skips: dropId(data.skips, date, habitId) };
+}
+
+export function toggleSkip(data: DashData, date: string, habitId: string): DashData {
+  const current = new Set(data.skips[date] || []);
+  if (current.has(habitId)) current.delete(habitId);
+  else current.add(habitId);
+  return { ...data, checks: dropId(data.checks, date, habitId), skips: { ...data.skips, [date]: [...current] } };
 }
 
 export function pixelValue(data: DashData, date: string, habitId: string | "all") {
@@ -335,7 +357,7 @@ export function toCsv(data: DashData) {
   for (const date of dates) {
     for (const habit of data.habits) {
       const stack = data.stacks.find((item) => item.id === habit.stackId)?.name || "";
-      const done = (data.checks[date] || []).includes(habit.id) ? "yes" : "no";
+      const done = (data.checks[date] || []).includes(habit.id) ? "yes" : (data.skips[date] || []).includes(habit.id) ? "skipped" : "no";
       lines.push(`${date},"${habit.name.replaceAll('"', '""')}",${stack},${done}`);
     }
   }
