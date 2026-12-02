@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { addDays, todayISO } from "@/lib/dates";
+import { addDays } from "@/lib/dates";
 import { habitLabel } from "./labels";
+import ChallengeDetail from "./ChallengeDetail";
 import { type Challenge, type ChallengeInvite, type ChallengeVisibility, type DashData, type Habit } from "./store";
 import { Sheet, Window } from "./ui";
 
@@ -47,27 +48,36 @@ function rate(challenge: Challenge) {
   return Math.min(1, challenge.doneDays / challenge.days);
 }
 
-export default function ChallengesView({ data, onChange }: { data: DashData; onChange: (next: DashData) => void }) {
+export default function ChallengesView({
+  data,
+  today,
+  challengeId,
+  onChange,
+  onOpenChallenge,
+}: {
+  data: DashData;
+  today: string;
+  challengeId: string | null;
+  onChange: (next: DashData) => void;
+  onOpenChallenge: (id: string | null) => void;
+}) {
   const [tab, setTab] = useState<Tab>("mine");
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [draftMode, setDraftMode] = useState<"create" | "edit">("create");
   const [copied, setCopied] = useState(false);
   const mine = data.challenges.filter((challenge) => challenge.joined || challenge.host);
   const discover = data.challenges.filter((challenge) => challenge.visibility === "public" && !challenge.joined);
   const activeId = mine.slice().sort((a, b) => rate(b) - rate(a) || Number(b.host) - Number(a.host))[0]?.id ?? null;
-  const opened = data.challenges.find((challenge) => challenge.id === openId) || null;
+  const opened = challengeId ? data.challenges.find((challenge) => challenge.id === challengeId) || null : null;
 
   useEffect(() => {
-    if (!draft && !opened) return;
+    if (!draft) return;
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape" && !event.defaultPrevented) {
-        setDraft(null);
-        setOpenId(null);
-      }
+      if (event.key === "Escape" && !event.defaultPrevented) setDraft(null);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [draft, opened]);
+  }, [draft]);
 
   function save(next: Partial<DashData>) {
     onChange({ ...data, ...next });
@@ -94,6 +104,10 @@ export default function ChallengesView({ data, onChange }: { data: DashData; onC
       joined: true,
       people: invite.people.some((name) => name.toLowerCase() === "you") ? invite.people : ["You", ...invite.people],
       invited: [],
+      scores: {},
+      lastCheck: null,
+      startedOn: today,
+      log: [],
     };
     save({
       challenges: [...data.challenges, challenge],
@@ -131,19 +145,129 @@ export default function ChallengesView({ data, onChange }: { data: DashData; onC
       joined: true,
       people: ["You"],
       invited: draft.invited,
+      scores: {},
+      lastCheck: null,
+      startedOn: today,
+      log: [],
     };
     save({ challenges: [challenge, ...data.challenges] });
     setDraft(null);
     setTab("mine");
-    setOpenId(challenge.id);
+    onOpenChallenge(challenge.id);
   }
 
-  function copyLink() {
-    const link = `${window.location.origin}/today#challenges`;
+  function openEdit(challenge: Challenge) {
+    setCopied(false);
+    setDraftMode("edit");
+    setDraft({
+      id: challenge.id,
+      name: challenge.name,
+      goal: challenge.goal,
+      habitId: challenge.habitId || "",
+      days: String(challenge.days),
+      visibility: challenge.visibility,
+      handle: "",
+      invited: [...challenge.invited],
+    });
+  }
+
+  function saveEdit() {
+    if (!draft || !draft.name.trim()) return;
+    const existing = data.challenges.find((challenge) => challenge.id === draft.id);
+    if (!existing) {
+      setDraft(null);
+      return;
+    }
+    const days = Math.min(365, Math.max(1, Math.round(Number(draft.days) || 1)));
+    const end = addDays(existing.startedOn, days - 1);
+    const log = existing.log.filter((day) => day >= existing.startedOn && day <= end && day <= today);
+    save({
+      challenges: data.challenges.map((challenge) =>
+        challenge.id === existing.id
+          ? {
+              ...existing,
+              name: draft.name.trim(),
+              goal: draft.goal.trim(),
+              habitId: draft.habitId || null,
+              days,
+              visibility: draft.visibility,
+              invited: draft.invited,
+              log,
+              doneDays: log.length,
+              lastCheck: log.includes(today) ? today : null,
+            }
+          : challenge,
+      ),
+    });
+    setDraft(null);
+  }
+
+  function endChallenge(id: string) {
+    save({ challenges: data.challenges.filter((challenge) => challenge.id !== id) });
+    setDraft(null);
+    onOpenChallenge(null);
+  }
+
+  function copyLink(id = "") {
+    const link = `${window.location.origin}/today#challenges${id ? `/${id}` : ""}`;
     const write = navigator.clipboard?.writeText(link);
     if (write) void write.catch(() => undefined);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1600);
+  }
+
+  const editing = draftMode === "edit" ? data.challenges.find((challenge) => challenge.id === draft?.id) : null;
+  const editor = draft ? (
+    <Sheet
+      title={draftMode === "edit" ? "Edit challenge" : "New challenge"}
+      barTitle={draftMode === "edit" ? "Edit challenge" : "New challenge"}
+      onClose={() => setDraft(null)}
+      wide
+      iconClose
+      panelClassName="max-h-[calc(100dvh-2rem)]"
+      bodyClassName="flex min-h-0 flex-1 flex-col bg-white p-0"
+    >
+      <NewChallengeForm
+        draft={draft}
+        habits={data.habits}
+        copied={copied}
+        startsOn={editing?.startedOn || today}
+        submitLabel={draftMode === "edit" ? "Save changes" : "Start challenge"}
+        onDraft={setDraft}
+        onAddHandle={addHandle}
+        onCopy={copyLink}
+        onClose={() => setDraft(null)}
+        onCreate={draftMode === "edit" ? saveEdit : create}
+      />
+    </Sheet>
+  ) : null;
+
+  if (challengeId) {
+    return (
+      <Window className="challenge-open w-full">
+        {opened ? (
+          <ChallengeDetail
+            data={data}
+            challenge={opened}
+            today={today}
+            copied={copied}
+            onBack={() => onOpenChallenge(null)}
+            onChange={onChange}
+            onCopy={() => copyLink(opened.id)}
+            onEdit={() => openEdit(opened)}
+            onEnd={() => endChallenge(opened.id)}
+          />
+        ) : (
+          <div>
+            <button type="button" className="btn-retro rounded-xl bg-white px-3 py-1.5 text-[13px]" style={{ fontWeight: 700 }} onClick={() => onOpenChallenge(null)}>
+              ← Challenges
+            </button>
+            <h1 className="mt-3 font-semibold tracking-tight text-4xl">Challenge not found</h1>
+          </div>
+        )}
+        {editor}
+      </Window>
+    );
   }
 
   return (
@@ -159,6 +283,7 @@ export default function ChallengesView({ data, onChange }: { data: DashData; onC
           style={{ fontWeight: 700 }}
           onClick={() => {
             setCopied(false);
+            setDraftMode("create");
             setDraft(blankDraft());
           }}
         >
@@ -204,14 +329,9 @@ export default function ChallengesView({ data, onChange }: { data: DashData; onC
                   habitName={habitName(data, challenge.habitId)}
                   hot={challenge.id === activeId}
                   actions={
-                    <>
-                      <button type="button" className="btn-retro rounded-full bg-white px-2.5 py-1 text-[12px]" style={{ fontWeight: 700 }} onClick={() => setOpenId(challenge.id)}>
-                        Invite
-                      </button>
-                      <button type="button" className="btn-retro rounded-full bg-[#1c1917] px-2.5 py-1 text-[12px] text-white" style={{ fontWeight: 700 }} onClick={() => setOpenId(challenge.id)}>
-                        Open
-                      </button>
-                    </>
+                    <button type="button" className="btn-retro rounded-full bg-[#1c1917] px-2.5 py-1 text-[12px] text-white" style={{ fontWeight: 700 }} onClick={() => onOpenChallenge(challenge.id)}>
+                      Open
+                    </button>
                   }
                 />
               ))}
@@ -292,46 +412,8 @@ export default function ChallengesView({ data, onChange }: { data: DashData; onC
         ) : null}
       </div>
 
-      {draft ? (
-        <Sheet
-          title="New challenge"
-          barTitle="New challenge"
-          onClose={() => setDraft(null)}
-          wide
-          iconClose
-          panelClassName="max-h-[calc(100dvh-2rem)]"
-          bodyClassName="flex min-h-0 flex-1 flex-col bg-white p-0"
-        >
-          <NewChallengeForm
-            draft={draft}
-            habits={data.habits}
-            copied={copied}
-            onDraft={setDraft}
-            onAddHandle={addHandle}
-            onCopy={copyLink}
-            onClose={() => setDraft(null)}
-            onCreate={create}
-          />
-        </Sheet>
-      ) : null}
+      {editor}
 
-      {opened ? (
-        <Sheet title={opened.name} onClose={() => setOpenId(null)}>
-          <OpenedChallenge
-            challenge={opened}
-            habitName={habitName(data, opened.habitId)}
-            copied={copied}
-            onCopy={copyLink}
-            onInvite={(handle) => {
-              const name = handle.trim().replace(/^@/, "");
-              if (!name || opened.invited.some((item) => item.toLowerCase() === name.toLowerCase())) return;
-              save({
-                challenges: data.challenges.map((item) => (item.id === opened.id ? { ...item, invited: [...item.invited, name] } : item)),
-              });
-            }}
-          />
-        </Sheet>
-      ) : null}
     </Window>
   );
 }
@@ -431,8 +513,8 @@ function HabitMenu({ habits, value, onChange }: { habits: Habit[]; value: string
   );
 }
 
-function endStamp(days: number) {
-  const iso = addDays(todayISO(), Math.max(days, 1) - 1);
+function endStamp(start: string, days: number) {
+  const iso = addDays(start, Math.max(days, 1) - 1);
   const [year, month, day] = iso.split("-").map(Number);
   const utc = new Date(Date.UTC(year, month - 1, day));
   return `${SHORT_DAYS[utc.getUTCDay()]}, ${SHORT_MONTHS[month - 1]} ${day}, ${year}`;
@@ -442,6 +524,8 @@ function NewChallengeForm({
   draft,
   habits,
   copied,
+  startsOn,
+  submitLabel,
   onDraft,
   onAddHandle,
   onCopy,
@@ -451,6 +535,8 @@ function NewChallengeForm({
   draft: Draft;
   habits: Habit[];
   copied: boolean;
+  startsOn: string;
+  submitLabel: string;
   onDraft: (next: Draft) => void;
   onAddHandle: () => void;
   onCopy: () => void;
@@ -458,7 +544,7 @@ function NewChallengeForm({
   onCreate: () => void;
 }) {
   const days = Math.min(365, Math.max(0, Math.round(Number(draft.days) || 0)));
-  const summary = days > 0 ? `${days} days · ends ${endStamp(days)} · ${draft.visibility === "public" ? "Public" : "Private"}` : "Pick a length";
+  const summary = days > 0 ? `${days} days · ends ${endStamp(startsOn, days)} · ${draft.visibility === "public" ? "Public" : "Private"}` : "Pick a length";
   return (
     <form
       className="flex min-h-0 flex-1 flex-col"
@@ -617,7 +703,7 @@ function NewChallengeForm({
             className={`rounded-full border-2 border-[#1c1917] px-3 py-2 text-[14px] ${draft.name.trim() ? "btn-retro bg-[#fde047]" : "cursor-not-allowed bg-[#fde047]/50"}`}
             style={{ fontWeight: 700 }}
           >
-            Start challenge
+            {submitLabel}
           </button>
         </div>
       </div>
@@ -716,65 +802,5 @@ function ChallengeCard({
         <div className="flex shrink-0 gap-1.5">{actions}</div>
       </div>
     </li>
-  );
-}
-
-function OpenedChallenge({
-  challenge,
-  habitName: habit,
-  copied,
-  onCopy,
-  onInvite,
-}: {
-  challenge: Challenge;
-  habitName: string;
-  copied: boolean;
-  onCopy: () => void;
-  onInvite: (handle: string) => void;
-}) {
-  const [handle, setHandle] = useState("");
-  return (
-    <div>
-      <h2 className="text-[22px] font-semibold tracking-tight">{challenge.name}</h2>
-      <p className="mt-1 text-[14px] text-[#444]">{challenge.goal || habit}</p>
-      <p className="mt-2 font-mono-retro text-[11px] text-[#6b6862]">
-        {habit} · {challenge.doneDays} of {challenge.days} days · {challenge.visibility}
-      </p>
-      <p className="mt-4 text-[13px] text-[#6b6862]">The leaderboard and today’s check-in land on the challenge page. This card is the invite and the roster for now.</p>
-      {challenge.host ? (
-        <form
-          className="mt-4 grid gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            onInvite(handle);
-            setHandle("");
-          }}
-        >
-          <label className="grid gap-1 text-[13px] text-[#6b6862]">
-            Invite by @username
-            <span className="flex gap-2">
-              <input
-                value={handle}
-                aria-label="Username to invite"
-                placeholder="@username"
-                onChange={(event) => setHandle(event.target.value)}
-                className="h-10 min-w-0 flex-1 rounded-xl border-2 border-[#1c1917] bg-white px-3 text-[15px] text-[#1c1917] outline-none"
-                style={{ outline: "none" }}
-              />
-              <button type="submit" className="btn-retro rounded-xl bg-white px-3 text-[13px]" style={{ fontWeight: 700 }}>
-                Add
-              </button>
-            </span>
-          </label>
-          <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#1c1917] bg-[#faf9f6] px-3 py-2">
-            <span className="min-w-0 truncate font-mono-retro text-[11px] text-[#6b6862]">{shareLink()}</span>
-            <button type="button" className="font-mono-retro text-[11px] underline" onClick={onCopy}>
-              {copied ? "Copied" : "Copy link"}
-            </button>
-          </div>
-        </form>
-      ) : null}
-      {challenge.invited.length ? <p className="mt-3 font-mono-retro text-[11px] text-[#6b6862]">Invited @{challenge.invited.join(", @")}</p> : null}
-    </div>
   );
 }

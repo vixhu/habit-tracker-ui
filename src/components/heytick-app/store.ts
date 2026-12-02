@@ -1,4 +1,4 @@
-import { addDays, todayISO, weekdayIndex } from "@/lib/dates";
+import { addDays, diffDays, todayISO, weekdayIndex } from "@/lib/dates";
 
 export type ViewId = "habits" | "tasks" | "calendar" | "routines" | "challenges" | "stats" | "account" | "settings";
 export type BuddyTheme = "yellow" | "pink" | "sky" | "mint";
@@ -59,6 +59,8 @@ export type Challenge = {
   invited: string[];
   scores: Record<string, number>;
   lastCheck: string | null;
+  startedOn: string;
+  log: string[];
 };
 
 export type ChallengeInvite = {
@@ -170,7 +172,7 @@ export function seed(): DashData {
     shields: 2,
     pixels: {},
     challenges: [
-      {
+      sampleChallenge(today, {
         id: "c-morning",
         name: "Morning crew",
         goal: "Show up for the morning stack",
@@ -182,10 +184,10 @@ export function seed(): DashData {
         joined: true,
         people: ["You", "Ava", "Noah"],
         invited: [],
-        scores: { Ava: 21, Noah: 14 },
-        lastCheck: null,
-      },
-      {
+        scores: { Ava: 19, Noah: 14 },
+        ago: 18,
+      }),
+      sampleChallenge(today, {
         id: "c-pages",
         name: "Pages in public",
         goal: "Read two pages a day",
@@ -198,9 +200,9 @@ export function seed(): DashData {
         people: ["You", "Mia", "Leo"],
         invited: [],
         scores: { Mia: 11, Leo: 7 },
-        lastCheck: null,
-      },
-      {
+        ago: 10,
+      }),
+      sampleChallenge(today, {
         id: "c-walk",
         name: "Block walk",
         goal: "Walk the block after lunch",
@@ -213,9 +215,9 @@ export function seed(): DashData {
         people: ["Priya", "Omar", "Jules"],
         invited: [],
         scores: { Priya: 16, Omar: 12, Jules: 9 },
-        lastCheck: null,
-      },
-      {
+        ago: 15,
+      }),
+      sampleChallenge(today, {
         id: "c-focus",
         name: "Deep work hour",
         goal: "One uninterrupted block",
@@ -228,8 +230,8 @@ export function seed(): DashData {
         people: ["Sam", "Rae"],
         invited: [],
         scores: { Sam: 8, Rae: 5 },
-        lastCheck: null,
-      },
+        ago: 7,
+      }),
     ],
     invites: [
       {
@@ -285,37 +287,76 @@ export function normalizeTask(raw: Partial<Task> | null | undefined, index: numb
   };
 }
 
+function challengeEnd(start: string, days: number) {
+  return addDays(start, Math.max(days, 1) - 1);
+}
+
+function elapsedDays(start: string, today: string, days: number) {
+  if (today < start) return 0;
+  const end = challengeEnd(start, days);
+  return diffDays(start, today < end ? today : end) + 1;
+}
+
+function checkInLog(start: string, count: number) {
+  return Array.from({ length: Math.max(0, count) }, (_, index) => addDays(start, index));
+}
+
+function sampleChallenge(
+  today: string,
+  challenge: Omit<Challenge, "startedOn" | "log" | "lastCheck"> & { ago: number },
+): Challenge {
+  const { ago, ...rest } = challenge;
+  const startedOn = addDays(today, -ago);
+  return { ...rest, startedOn, log: checkInLog(startedOn, rest.doneDays), lastCheck: null };
+}
+
 function normalizeChallenge(raw: Partial<Challenge> | null | undefined): Challenge | null {
   if (!raw || typeof raw.id !== "string" || typeof raw.name !== "string" || !raw.name.trim()) return null;
+  const today = todayISO();
   const days = typeof raw.days === "number" && raw.days > 0 ? Math.round(raw.days) : 7;
-  const doneDays = typeof raw.doneDays === "number" && raw.doneDays > 0 ? Math.min(Math.round(raw.doneDays), days) : 0;
+  const reported = typeof raw.doneDays === "number" && raw.doneDays > 0 ? Math.min(Math.round(raw.doneDays), days) : 0;
+  const startedOn = typeof raw.startedOn === "string" && ISO_DAY.test(raw.startedOn) ? raw.startedOn : addDays(today, -Math.min(reported, Math.max(days - 1, 0)));
+  const elapsed = elapsedDays(startedOn, today, days);
+  const end = challengeEnd(startedOn, days);
+  let log: string[] | null = null;
+  if (Array.isArray(raw.log)) {
+    const dates = raw.log.filter((day): day is string => typeof day === "string" && ISO_DAY.test(day) && day >= startedOn && day <= end && day <= today);
+    log = [...new Set(dates)].sort();
+  }
+  if (!log) {
+    const checkedToday = raw.lastCheck === today && today >= startedOn && today <= end;
+    const past = today >= startedOn && today <= end ? Math.max(0, elapsed - 1) : elapsed;
+    const pastCount = Math.min(past, Math.max(0, Math.min(reported, elapsed) - (checkedToday ? 1 : 0)));
+    log = checkInLog(startedOn, pastCount);
+    if (checkedToday) log = [...log, today];
+  }
   return {
     id: raw.id,
     name: raw.name.trim(),
     goal: typeof raw.goal === "string" ? raw.goal.trim() : "",
     habitId: typeof raw.habitId === "string" && raw.habitId ? raw.habitId : null,
     days,
-    doneDays,
+    doneDays: log.length,
     visibility: raw.visibility === "private" ? "private" : "public",
     host: Boolean(raw.host),
     joined: Boolean(raw.joined),
     people: Array.isArray(raw.people) ? raw.people.filter((name): name is string => typeof name === "string" && Boolean(name.trim())) : [],
     invited: Array.isArray(raw.invited) ? raw.invited.filter((name): name is string => typeof name === "string" && Boolean(name.trim())) : [],
-    scores: scoresFor(raw.id, raw.scores),
-    lastCheck: typeof raw.lastCheck === "string" && ISO_DAY.test(raw.lastCheck) ? raw.lastCheck : null,
+    scores: scoresFor(raw.id, raw.scores, Math.min(days, elapsed)),
+    lastCheck: log.includes(today) ? today : null,
+    startedOn,
+    log,
   };
 }
 
-function scoresFor(id: string, raw: Challenge["scores"] | undefined) {
+function scoresFor(id: string, raw: Challenge["scores"] | undefined, cap: number) {
+  const source = raw && typeof raw === "object" ? raw : seed().challenges.find((challenge) => challenge.id === id)?.scores;
   const cleaned: Record<string, number> = {};
-  if (raw && typeof raw === "object") {
-    for (const [name, value] of Object.entries(raw)) {
-      if (name.trim() && typeof value === "number" && value >= 0) cleaned[name] = Math.round(value);
-    }
-    return cleaned;
+  if (!source) return cleaned;
+  for (const [name, value] of Object.entries(source)) {
+    if (name.trim() && typeof value === "number" && value >= 0) cleaned[name] = Math.min(cap, Math.round(value));
   }
-  const sample = seed().challenges.find((challenge) => challenge.id === id);
-  return sample ? { ...sample.scores } : cleaned;
+  return cleaned;
 }
 
 function normalizeInvite(raw: Partial<ChallengeInvite> | null | undefined): ChallengeInvite | null {

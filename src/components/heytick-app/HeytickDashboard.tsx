@@ -11,7 +11,7 @@ import { burstConfetti } from "./confetti";
 import Chrome, { Dock } from "./Chrome";
 import { habitLabel, stackLabel } from "./labels";
 import SettingsView from "./SettingsView";
-import { type DashData, type DashSettings, type Habit, type ViewId, bestStreak, clearProgress, currentStreak, isChecked, loadDash, parseDash, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, viewFromHash, weeklyScore } from "./store";
+import { type DashData, type DashSettings, type Habit, type ViewId, bestStreak, challengeFromHash, clearProgress, currentStreak, isChecked, loadDash, parseDash, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, viewFromHash, weeklyScore } from "./store";
 import { AccountView, CalendarView, ChallengesView, RoutinesView, StatsView, TasksView } from "./Sections";
 import TodayView, { suggestHabit } from "./TodayView";
 import { Check, Sheet } from "./ui";
@@ -68,6 +68,7 @@ export default function HeytickDashboard() {
   const router = useRouter();
   const [data, setData] = useState<DashData | null>(null);
   const [view, setView] = useState<ViewId>("habits");
+  const [challengeId, setChallengeId] = useState<string | null>(null);
   const [date, setDate] = useState(todayISO());
   const [stackId, setStackId] = useState("morning");
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -104,6 +105,7 @@ export default function HeytickDashboard() {
       const hash = window.location.hash.replace("#", "");
       const landing = loaded.settings.landing;
       setView(hash ? viewFromHash(window.location.hash) : landing === "tasks" || landing === "calendar" || landing === "stats" ? landing : "habits");
+      setChallengeId(challengeFromHash(window.location.hash));
       setDate(today);
       setName(getDisplayName() || "vichu");
     }, 0);
@@ -125,6 +127,7 @@ export default function HeytickDashboard() {
   useEffect(() => {
     function onHash() {
       setView(viewFromHash(window.location.hash));
+      setChallengeId(challengeFromHash(window.location.hash));
     }
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
@@ -174,9 +177,16 @@ export default function HeytickDashboard() {
 
   function openView(next: ViewId) {
     setView(next);
+    setChallengeId(null);
     const slug = next === "stats" ? "progress" : next;
     const hash = next === "habits" ? "/today" : `/today#${slug}`;
     window.history.pushState(null, "", hash);
+  }
+
+  function openChallenge(id: string | null) {
+    setView("challenges");
+    setChallengeId(id);
+    window.history.pushState(null, "", id ? `/today#challenges/${encodeURIComponent(id)}` : "/today#challenges");
   }
 
   function commit(next: DashData) {
@@ -353,7 +363,7 @@ export default function HeytickDashboard() {
 
   return (
     <div
-      className={`heytick-root heytick-app md:flex${view === "stats" || view === "settings" || view === "account" ? " heytick-lock" : ""}`}
+      className={`heytick-root heytick-app md:flex${view === "stats" || view === "settings" || view === "account" || (view === "challenges" && challengeId) ? " heytick-lock" : ""}`}
       data-theme={dark ? "dark" : "light"}
       data-accent={data.settings.buddyTheme}
       data-dots={data.settings.dots ? "on" : "off"}
@@ -434,7 +444,7 @@ export default function HeytickDashboard() {
           />
         ) : null}
         {view === "routines" ? <RoutinesView data={data} /> : null}
-        {view === "challenges" ? <ChallengesView data={data} onChange={commit} /> : null}
+        {view === "challenges" ? <ChallengesView data={data} today={today} challengeId={challengeId} onChange={commit} onOpenChallenge={openChallenge} /> : null}
         {view === "stats" ? (
           <StatsView data={data} today={today} />
         ) : null}
