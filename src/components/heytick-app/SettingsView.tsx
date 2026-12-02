@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { addDays } from "@/lib/dates";
 import { habitLabel } from "./labels";
 import { type BuddyTheme, type ClockFormat, type DashData, type DashSettings, type LandingPage, mondayOf } from "./store";
-import { Sheet, Switch, Window } from "./ui";
+import { Sheet, Window } from "./ui";
 
 const ACCENTS: { id: BuddyTheme; color: string; label: string }[] = [
   { id: "yellow", color: "#fde047", label: "Yellow" },
@@ -20,7 +20,7 @@ const LANDINGS: { id: LandingPage; label: string }[] = [
   { id: "stats", label: "Progress" },
 ];
 
-type SheetKind = "profile" | "password" | "feedback" | "bug" | "feature" | "keys" | "news" | "about" | "reset" | "delete" | null;
+type SheetKind = "feedback" | "bug" | "feature" | "keys" | "news" | "about" | "reset" | "delete" | null;
 
 export default function SettingsView({
   data,
@@ -28,11 +28,8 @@ export default function SettingsView({
   week,
   streak,
   preview,
-  name,
-  email,
   onPreview,
   onChange,
-  onProfile,
   onTime,
   onFreeze,
   onExportJson,
@@ -47,11 +44,8 @@ export default function SettingsView({
   week: number;
   streak: number;
   preview: boolean;
-  name: string;
-  email: string;
   onPreview: (open: boolean) => void;
   onChange: (patch: Partial<DashSettings>) => void;
-  onProfile: (nextName: string, nextEmail: string) => void;
   onTime: (value: string) => void;
   onFreeze: () => void;
   onExportJson: () => void;
@@ -62,51 +56,14 @@ export default function SettingsView({
   onNote: (text: string) => void;
 }) {
   const [sheet, setSheet] = useState<SheetKind>(null);
-  const [profileName, setProfileName] = useState(name);
-  const [profileEmail, setProfileEmail] = useState(email);
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [passwordNote, setPasswordNote] = useState("");
   const [note, setNote] = useState("");
   const settings = data.settings;
-  const letter = (name.trim()[0] || "V").toUpperCase();
   const start = mondayOf(today);
   const keptIds = new Set<string>();
   for (let index = 0; index < 7; index += 1) {
     for (const id of data.checks[addDays(start, index)] || []) keptIds.add(id);
   }
   const kept = data.habits.filter((habit) => keptIds.has(habit.id));
-
-  function openProfile() {
-    setProfileName(name);
-    setProfileEmail(email);
-    setSheet("profile");
-  }
-
-  function saveProfile() {
-    const nextName = profileName.trim();
-    const nextEmail = profileEmail.trim();
-    if (!nextName) return;
-    onProfile(nextName, nextEmail || email);
-    setSheet(null);
-    onNote("Profile updated on this device.");
-  }
-
-  function savePassword() {
-    if (password.length < 8) {
-      setPasswordNote("Use at least 8 characters.");
-      return;
-    }
-    if (password !== confirm) {
-      setPasswordNote("Those two don't match yet.");
-      return;
-    }
-    setPassword("");
-    setConfirm("");
-    setPasswordNote("");
-    setSheet(null);
-    onNote("This demo keeps the sign-in on this device. Nothing was sent.");
-  }
 
   function sendNote() {
     const text = note.trim();
@@ -117,28 +74,13 @@ export default function SettingsView({
   }
 
   return (
-    <Window className="set mx-auto w-full max-w-[720px]" bodyClassName="sm:p-6">
+    <Window className="set w-full" bodyClassName="sm:p-6">
       <style>{CSS}</style>
       <h1 className="set-title">Settings</h1>
       <div className="set-stack">
-        <Group title="Account">
-          <div className="set-profile">
-            <span className="set-avatar" aria-hidden="true">
-              {letter}
-            </span>
-            <div>
-              <p className="set-name">{name}</p>
-              <p className="set-hint">Manage your personal profile.</p>
-            </div>
-          </div>
-          <Row label="Email address" hint={email || "Add an email when you want one."} extra={<TextButton onClick={openProfile}>Manage</TextButton>} />
-          <button type="button" className="set-linkrow" onClick={() => { setPasswordNote(""); setSheet("password"); }}>
-            Change password
-          </button>
-        </Group>
-
         <Group title="Appearance">
           <Row
+            wide
             label="Theme"
             hint="Light, dark, or whatever the device is using."
             control={
@@ -177,7 +119,7 @@ export default function SettingsView({
           <Row
             label="Dotted background"
             hint="A little texture for your workspace."
-            control={<Switch on={settings.dots} label="Dotted background" onToggle={() => onChange({ dots: !settings.dots })} />}
+            control={<Toggle on={settings.dots} label="Dotted background" onToggle={() => onChange({ dots: !settings.dots })} />}
           />
         </Group>
 
@@ -203,6 +145,7 @@ export default function SettingsView({
             control={<ClockField value={settings.dayReset} clock={settings.clock} onChange={(dayReset) => onChange({ dayReset })} />}
           />
           <Row
+            wide
             label="Default landing page"
             hint="Where heytick opens."
             control={
@@ -216,7 +159,7 @@ export default function SettingsView({
           />
           <Row
             label="Time format"
-            hint={settings.clock === "12h" ? "12h" : "24h"}
+            hint="How times read."
             control={
               <Segment
                 label="Time format"
@@ -240,7 +183,7 @@ export default function SettingsView({
                 <ClockField value={settings.morningTime} clock={settings.clock} label="Morning time" onChange={onTime} />
               ) : null
             }
-            control={<Switch on={settings.morningPing} label="Gentle morning ping" onToggle={() => onChange({ morningPing: !settings.morningPing })} />}
+            control={<Toggle on={settings.morningPing} label="Gentle morning ping" onToggle={() => onChange({ morningPing: !settings.morningPing })} />}
           />
           <Row
             label="Sunday recap"
@@ -250,7 +193,7 @@ export default function SettingsView({
                 Preview
               </button>
             }
-            control={<Switch on={settings.sundayRecap} label="Sunday recap" onToggle={() => onChange({ sundayRecap: !settings.sundayRecap })} />}
+            control={<Toggle on={settings.sundayRecap} label="Sunday recap" onToggle={() => onChange({ sundayRecap: !settings.sundayRecap })} />}
           />
         </Group>
 
@@ -258,7 +201,7 @@ export default function SettingsView({
           <Row
             label="Auto streak freeze"
             hint="Keep a shield ready. You still freeze a day by hand."
-            control={<Switch on={settings.autoFreeze} label="Auto streak freeze" onToggle={() => onChange({ autoFreeze: !settings.autoFreeze })} />}
+            control={<Toggle on={settings.autoFreeze} label="Auto streak freeze" onToggle={() => onChange({ autoFreeze: !settings.autoFreeze })} />}
           />
           <Row
             label="Shields"
@@ -275,22 +218,22 @@ export default function SettingsView({
           <Row
             label="Sound effects"
             hint="A satisfying little tick."
-            control={<Switch on={settings.sound} label="Sound effects" onToggle={() => onChange({ sound: !settings.sound })} />}
+            control={<Toggle on={settings.sound} label="Sound effects" onToggle={() => onChange({ sound: !settings.sound })} />}
           />
           <Row
             label="Celebrations"
             hint="Confetti for showing up."
-            control={<Switch on={settings.celebrate} label="Celebrations" onToggle={() => onChange({ celebrate: !settings.celebrate })} />}
+            control={<Toggle on={settings.celebrate} label="Celebrations" onToggle={() => onChange({ celebrate: !settings.celebrate })} />}
           />
           <Row
             label="Milestone celebrations"
             hint="Celebrate 7, 30, 100 days and beyond."
-            control={<Switch on={settings.milestones} label="Milestone celebrations" onToggle={() => onChange({ milestones: !settings.milestones })} />}
+            control={<Toggle on={settings.milestones} label="Milestone celebrations" onToggle={() => onChange({ milestones: !settings.milestones })} />}
           />
           <Row
             label="Reduce motion"
             hint="Keep things calm and simple."
-            control={<Switch on={settings.reduceMotion} label="Reduce motion" onToggle={() => onChange({ reduceMotion: !settings.reduceMotion })} />}
+            control={<Toggle on={settings.reduceMotion} label="Reduce motion" onToggle={() => onChange({ reduceMotion: !settings.reduceMotion })} />}
           />
         </Group>
 
@@ -309,7 +252,7 @@ export default function SettingsView({
           <LinkRow label="About heytick" onClick={() => setSheet("about")} />
         </Group>
 
-        <Group title="Danger zone">
+        <Group title="Danger zone" span>
           <Row
             label="Reset progress"
             hint="Start fresh without deleting your habits."
@@ -330,7 +273,7 @@ export default function SettingsView({
           />
         </Group>
 
-        <div className="set-logout">
+        <div className="set-logout set-span">
           <button type="button" className="set-logout-btn" onClick={onSignOut}>
             Log out
           </button>
@@ -338,50 +281,6 @@ export default function SettingsView({
       </div>
       <p className="set-foot">made for humans, not machines.</p>
 
-      {sheet === "profile" ? (
-        <Sheet title="profile" onClose={() => setSheet(null)}>
-          <h2 className="set-sheet-title">Your profile</h2>
-          <label className="set-field">
-            Name
-            <input value={profileName} onChange={(event) => setProfileName(event.target.value)} />
-          </label>
-          <label className="set-field">
-            Email address
-            <input value={profileEmail} onChange={(event) => setProfileEmail(event.target.value)} inputMode="email" />
-          </label>
-          <div className="set-actions">
-            <button type="button" className="set-text" onClick={() => setSheet(null)}>
-              Cancel
-            </button>
-            <button type="button" className="set-logout-btn" onClick={saveProfile}>
-              Save
-            </button>
-          </div>
-        </Sheet>
-      ) : null}
-      {sheet === "password" ? (
-        <Sheet title="password" onClose={() => setSheet(null)}>
-          <h2 className="set-sheet-title">Change password</h2>
-          <p className="set-hint">This demo signs you in on this device. A new password is not sent anywhere.</p>
-          <label className="set-field">
-            New password
-            <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" />
-          </label>
-          <label className="set-field">
-            Confirm
-            <input type="password" value={confirm} onChange={(event) => setConfirm(event.target.value)} autoComplete="new-password" />
-          </label>
-          {passwordNote ? <p className="set-warn">{passwordNote}</p> : null}
-          <div className="set-actions">
-            <button type="button" className="set-text" onClick={() => setSheet(null)}>
-              Cancel
-            </button>
-            <button type="button" className="set-logout-btn" onClick={savePassword}>
-              Update
-            </button>
-          </div>
-        </Sheet>
-      ) : null}
       {sheet === "feedback" || sheet === "bug" || sheet === "feature" ? (
         <Sheet title={sheet} onClose={() => setSheet(null)}>
           <h2 className="set-sheet-title">{sheet === "bug" ? "Report a bug" : sheet === "feature" ? "Request a feature" : "Share feedback"}</h2>
@@ -483,18 +382,18 @@ export default function SettingsView({
   );
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+function Group({ title, children, span = false }: { title: string; children: ReactNode; span?: boolean }) {
   return (
-    <section>
+    <section className={span ? "set-span" : undefined}>
       <h2 className="set-title">{title}</h2>
       <div className="set-card">{children}</div>
     </section>
   );
 }
 
-function Row({ label, hint, extra, control }: { label: string; hint: string; extra?: ReactNode; control?: ReactNode }) {
+function Row({ label, hint, extra, control, wide = false }: { label: string; hint: string; extra?: ReactNode; control?: ReactNode; wide?: boolean }) {
   return (
-    <div className="set-row">
+    <div className={wide ? "set-row set-wide" : "set-row"}>
       <div>
         <p className="set-label">{label}</p>
         <p className="set-hint">{hint}</p>
@@ -519,6 +418,14 @@ function TextButton({ children, onClick }: { children: string; onClick: () => vo
   return (
     <button type="button" className="set-text" onClick={onClick}>
       {children}
+    </button>
+  );
+}
+
+function Toggle({ on, label, onToggle }: { on: boolean; label: string; onToggle: () => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} className={on ? "set-toggle on" : "set-toggle"} onClick={onToggle}>
+      <span />
     </button>
   );
 }
@@ -549,7 +456,13 @@ function ClockField({ value, clock, onChange, label = "Time" }: { value: string;
   return (
     <label className="set-clock">
       <span>{formatClock(value, clock)}</span>
-      <input aria-label={label} type="time" value={value.slice(0, 5)} onChange={(event) => onChange(event.target.value)} />
+      <input
+        aria-label={label}
+        type="time"
+        value={value.slice(0, 5)}
+        onChange={(event) => onChange(event.target.value)}
+        onClick={(event) => event.currentTarget.showPicker?.()}
+      />
     </label>
   );
 }
@@ -569,27 +482,36 @@ const CSS = `
 .heytick-app .set h1.set-title,.heytick-app .set h2.set-title,.heytick-app .set h2.set-sheet-title{margin:0;font-family:inherit;font-weight:700;letter-spacing:-.035em}
 .heytick-app .set h1.set-title{font-size:clamp(40px,5vw,52px);line-height:1.05}
 .heytick-app .set h2.set-title{font-size:28px;line-height:1.15}
-.set-stack{display:grid;gap:28px;margin-top:28px}
-.set-card{margin-top:10px;padding:4px 16px;background:#fff;border:2px solid #1c1917;border-radius:14px;box-shadow:3px 3px 0 #1c1917}
+.set{container:settings / inline-size}
+.set-stack{display:grid;gap:28px;margin-top:28px;align-items:start}
+.set-stack>section{container:setgroup / inline-size;min-width:0}
+.heytick-app .set.os-window{overflow:visible}
+.set-card{container-type:inline-size;margin-top:10px;padding:2px 16px;background:#fff;border:2px solid #1c1917;border-radius:14px;box-shadow:3px 3px 0 #1c1917}
 .set-profile{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #f0eeea}
-.set-avatar{display:grid;place-items:center;width:44px;height:44px;border:2px solid #1c1917;border-radius:999px;background:var(--tick-accent,#fde047);font-size:18px;font-weight:700}
+.set-avatar{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border:2px solid #1c1917;border-radius:999px;background:var(--tick-accent,#fde047);font-size:18px;font-weight:700}
 .set-name{margin:0;font-size:16px;font-weight:700}
-.set-hint{margin:2px 0 0;font-size:13px;color:#78716c}
-.set-label{margin:0;font-size:14px}
-.set-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px;padding:14px 0;border-bottom:1px solid #f0eeea}
-.set-row:last-child,.set-linkrow:last-child{border-bottom:0}
-.set-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px}
-.set-linkrow{display:flex;width:100%;padding:14px 0;border:0;border-bottom:1px solid #f0eeea;background:transparent;font-size:14px;text-align:left}
+.set-hint{margin:2px 0 0;font-size:13px;line-height:1.35;color:#78716c}
+.set-label{margin:0;font-size:14px;font-weight:650;line-height:1.3}
+.set-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 18px;padding:14px 0;border-bottom:1px solid #f0eeea}
+.set-card>.set-row:last-child,.set-linkrow:last-child{border-bottom:0}
+.set-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;min-width:0}
+.set-linkrow{display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 0;border:0;border-bottom:1px solid #f0eeea;background:transparent;font-size:14px;font-weight:650;text-align:left}
+.set-linkrow::after{content:">";font-size:16px;line-height:1;color:#78716c}
+.set-linkrow:hover{color:#111}
 .set-text{border:0;background:transparent;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
-.set-seg{display:inline-flex;overflow:hidden;background:#fff;border:2px solid #1c1917;border-radius:999px;box-shadow:2px 3px 0 #1c1917}
-.set-seg button{padding:6px 12px;border:0;background:#fff;font-size:13px;font-weight:700}
+.set-seg{display:inline-flex;max-width:100%;overflow:hidden;background:#fff;border:2px solid #1c1917;border-radius:999px;box-shadow:2px 3px 0 #1c1917}
+.set-seg button{padding:6px 12px;border:0;background:#fff;font-size:13px;font-weight:700;line-height:1.2;white-space:nowrap}
 .set-seg button+button{border-left:2px solid #1c1917}
 .set-seg button.on{background:var(--tick-accent,#fde047)}
+.set-toggle{position:relative;box-sizing:border-box;flex:0 0 auto;width:52px;height:30px;padding:0;border:2px solid #1c1917;border-radius:999px;background:#fff;box-shadow:2px 2px 0 #1c1917;line-height:0}
+.set-toggle span{position:absolute;top:2px;left:2px;box-sizing:border-box;width:22px;height:22px;border:2px solid #1c1917;border-radius:999px;background:#fff}
+.set-toggle.on{background:var(--tick-accent,#fde047)}
+.set-toggle.on span{left:24px}
 .set-swatches{display:flex;gap:8px}
-.set-swatches button{width:28px;height:28px;padding:0;border:2px solid transparent;border-radius:999px;box-shadow:0 0 0 2px transparent}
-.set-swatches button.on{border-color:#fff;box-shadow:0 0 0 2px #1c1917}
-.set-clock{position:relative;display:inline-flex;align-items:center;min-width:92px;padding:6px 12px;border:2px solid #1c1917;border-radius:999px;background:#fff;box-shadow:2px 3px 0 #1c1917;font-size:13px;font-weight:700}
-.set-clock input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.set-swatches button{width:28px;height:28px;padding:0;border:2px solid #1c1917;border-radius:999px;box-shadow:none}
+.set-swatches button.on{box-shadow:2px 2px 0 #1c1917}
+.set-clock{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:96px;padding:6px 12px;border:2px solid #1c1917;border-radius:999px;background:#fff;box-shadow:2px 3px 0 #1c1917;font-size:13px;font-weight:700;line-height:1.2}
+.set-clock input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .set-lead{margin:12px 0 0;font-size:13px;color:#78716c}
 .set-danger{padding:6px 12px;border:2px solid #1c1917;border-radius:999px;background:#fff;box-shadow:2px 2px 0 #1c1917;font-size:13px;font-weight:700}
 .set-danger.bad{color:#b42318}
@@ -604,5 +526,21 @@ const CSS = `
 .set-keys,.set-news{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none;font-size:14px}
 .set-keys kbd{padding:1px 6px;border:2px solid #1c1917;border-radius:6px;background:#fff;font-family:inherit;font-size:12px}
 .set-about,.set-recap{margin:8px 0 0;font-size:15px}
-@media(max-width:720px){.set-seg{max-width:100%}.set-seg button{padding:6px 10px}}
+@container settings (min-width:960px){
+  .set-stack{grid-template-columns:1fr 1fr;column-gap:24px}
+  .set-span{grid-column:1 / -1}
+}
+@container setgroup (min-width:500px){
+  .set-card{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-content:start}
+  .set-profile,.set-linkrow,.set-lead{grid-column:1 / -1}
+  .set-row{grid-column:1 / -1;grid-template-columns:subgrid}
+  .set-seg{width:100%;min-width:max-content}
+  .set-seg button{flex:1 1 0;text-align:center}
+}
+@container(max-width:480px){
+  .set-row.set-wide{grid-template-columns:minmax(0,1fr);gap:10px}
+  .set-row.set-wide .set-controls{justify-content:stretch}
+  .set-row.set-wide .set-seg{width:100%;min-width:0}
+  .set-row.set-wide .set-seg button{flex:1 1 0;padding:8px 4px}
+}
 `;

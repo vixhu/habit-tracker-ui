@@ -294,7 +294,7 @@ export default function HeytickDashboard() {
 
   return (
     <div
-      className={`heytick-root heytick-app md:flex${view === "stats" ? " heytick-lock" : ""}`}
+      className={`heytick-root heytick-app md:flex${view === "stats" || view === "settings" ? " heytick-lock" : ""}`}
       data-theme={dark ? "dark" : "light"}
       data-accent={data.settings.buddyTheme}
       data-dots={data.settings.dots ? "on" : "off"}
@@ -380,7 +380,20 @@ export default function HeytickDashboard() {
           <StatsView data={data} today={today} />
         ) : null}
         {view === "account" ? (
-          <AccountView name={name} onExportJson={exportJson} onExportCsv={exportCsv} onReset={() => setConfirmReset(true)} onSignOut={signOut} />
+          <AccountView
+            name={name}
+            email={getStoredEmail() || ""}
+            onProfile={(nextName, nextEmail) => {
+              setDisplayName(nextName);
+              if (nextEmail) setStoredUsername(nextEmail);
+              setName(nextName);
+            }}
+            onNote={pushToast}
+            onExportJson={exportJson}
+            onExportCsv={exportCsv}
+            onReset={() => setConfirmReset(true)}
+            onSignOut={signOut}
+          />
         ) : null}
         {view === "settings" ? (
           <SettingsView
@@ -389,15 +402,8 @@ export default function HeytickDashboard() {
             week={week}
             streak={streak}
             preview={postcard}
-            name={name}
-            email={getStoredEmail() || ""}
             onPreview={setPostcard}
             onChange={changeSettings}
-            onProfile={(nextName, nextEmail) => {
-              setDisplayName(nextName);
-              if (nextEmail) setStoredUsername(nextEmail);
-              setName(nextName);
-            }}
             onTime={(value) => commit({ ...data, settings: { ...data.settings, morningTime: value } })}
             onFreeze={freezeToday}
             onExportJson={exportJson}
