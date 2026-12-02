@@ -11,7 +11,7 @@ import { burstConfetti } from "./confetti";
 import Chrome, { Dock } from "./Chrome";
 import { habitLabel, stackLabel } from "./labels";
 import SettingsView from "./SettingsView";
-import { type DashData, type DashSettings, type Habit, type ViewId, bestStreak, challengeFromHash, clearProgress, currentStreak, isChecked, loadDash, parseDash, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, viewFromHash, weeklyScore } from "./store";
+import { type DashData, type DashSettings, type Habit, type ViewId, bestStreak, challengeFromHash, clearProgress, currentStreak, isChecked, loadDash, parseDash, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, toggleTask, viewFromHash, weeklyScore } from "./store";
 import { AccountView, CalendarView, ChallengesView, RoutinesView, StatsView, TasksView } from "./Sections";
 import TodayView, { suggestHabit } from "./TodayView";
 import { Check, Sheet } from "./ui";
@@ -363,7 +363,7 @@ export default function HeytickDashboard() {
 
   return (
     <div
-      className={`heytick-root heytick-app md:flex${view === "stats" || view === "settings" || view === "account" || view === "routines" || (view === "challenges" && challengeId) ? " heytick-lock" : ""}`}
+      className={`heytick-root heytick-app md:flex${view === "tasks" || view === "stats" || view === "settings" || view === "account" || view === "routines" || (view === "challenges" && challengeId) ? " heytick-lock" : ""}`}
       data-theme={dark ? "dark" : "light"}
       data-accent={data.settings.buddyTheme}
       data-dots={data.settings.dots ? "on" : "off"}
@@ -425,10 +425,12 @@ export default function HeytickDashboard() {
         {view === "tasks" ? (
           <TasksView
             tasks={data.tasks}
+            stacks={data.stacks}
             today={today}
             onChange={(tasks) => setData((current) => (current ? { ...current, tasks } : current))}
             onUndo={(restore) => pushToast("Task deleted.", restore)}
             onLimit={() => pushToast("Today's focus holds 3.")}
+            onToast={pushToast}
           />
         ) : null}
         {view === "calendar" ? (
@@ -436,11 +438,11 @@ export default function HeytickDashboard() {
             data={data}
             today={today}
             onCheck={check}
-            onToggleTask={(id) =>
-              setData((current) =>
-                current ? { ...current, tasks: current.tasks.map((task) => (task.id === id ? { ...task, done: !task.done } : task)) } : current,
-              )
-            }
+            onToggleTask={(id) => {
+              const result = toggleTask(data.tasks, id, today);
+              if (result.notice) pushToast(result.notice);
+              commit({ ...data, tasks: result.tasks });
+            }}
           />
         ) : null}
         {view === "routines" ? <RoutinesView data={data} today={today} onChange={commit} /> : null}

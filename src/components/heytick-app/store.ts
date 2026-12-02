@@ -1,4 +1,4 @@
-import { addDays, diffDays, todayISO, weekdayIndex } from "@/lib/dates";
+import { addDays, diffDays, formatShortDate, todayISO, weekdayIndex } from "@/lib/dates";
 
 export type ViewId = "habits" | "tasks" | "calendar" | "routines" | "challenges" | "stats" | "account" | "settings";
 export type BuddyTheme = "yellow" | "pink" | "sky" | "mint";
@@ -9,6 +9,8 @@ export type RoutineItem =
 export type Stack = { id: string; name: string; emoji: string; days: number[]; time: string; items: RoutineItem[] };
 export type Habit = { id: string; stackId: string; name: string; tag: string };
 export type TaskPriority = 0 | 1 | 2;
+export type RepeatKind = "daily" | "weekdays" | "weekly" | "monthly" | "custom";
+export type TaskRepeat = { type: RepeatKind; days: number[] };
 export type Task = {
   id: string;
   name: string;
@@ -21,6 +23,12 @@ export type Task = {
   focus: boolean;
   createdAt: number;
   order: number;
+  repeat: TaskRepeat | null;
+  paused: boolean;
+  lastDone: string | null;
+  /** Due date to restore if this occurrence is unticked the same day. */
+  undoDue?: string | null;
+  canUndo?: boolean;
 };
 
 export type ThemeChoice = "light" | "dark" | "system";
@@ -90,6 +98,7 @@ export type DashData = {
   endedChallenges: string[];
   invites: ChallengeInvite[];
   settings: DashSettings;
+  taskSamples?: boolean;
 };
 
 const KEY = "heytick_dash_v1";
@@ -145,6 +154,7 @@ export function seed(): DashData {
         items: [
           { id: "rh-block", kind: "habit", habitId: "block" },
           { id: "rt-t3", kind: "task", taskId: "t3" },
+          { id: "rt-t-plan", kind: "task", taskId: "t-plan", time: "21:30" },
         ],
       },
       {
@@ -169,6 +179,9 @@ export function seed(): DashData {
         focus: true,
         createdAt: 3,
         order: 0,
+        repeat: null,
+        paused: false,
+        lastDone: null,
       },
       {
         id: "t1",
@@ -182,6 +195,9 @@ export function seed(): DashData {
         focus: false,
         createdAt: 1,
         order: 1,
+        repeat: null,
+        paused: false,
+        lastDone: null,
       },
       {
         id: "t2",
@@ -195,7 +211,11 @@ export function seed(): DashData {
         focus: false,
         createdAt: 2,
         order: 2,
+        repeat: null,
+        paused: false,
+        lastDone: null,
       },
+      ...sampleRecurringTasks(today),
     ],
     habits: [
       { id: "water", stackId: "morning", name: "drink water", tag: "2 min" },
@@ -318,7 +338,100 @@ export function seed(): DashData {
       reduceMotion: false,
       timeZone: "Asia/Kolkata",
     },
+    taskSamples: true,
   };
+}
+
+function monthStart(iso: string, offset: number) {
+  const [year, month] = iso.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1 + offset, 1));
+  return date.toISOString().slice(0, 10);
+}
+
+function sampleRecurringTasks(today: string): Task[] {
+  const budgetDue = today.endsWith("-01") ? today : monthStart(today, 1);
+  return [
+    {
+      id: "t-plan",
+      name: "Plan tomorrow",
+      done: false,
+      due: today,
+      time: "21:30",
+      priority: null,
+      tag: null,
+      habitId: null,
+      focus: false,
+      createdAt: 4,
+      order: 3,
+      repeat: { type: "weekdays", days: [1, 2, 3, 4, 5] },
+      paused: false,
+      lastDone: null,
+    },
+    {
+      id: "t-plants",
+      name: "Water the plants",
+      done: false,
+      due: addDays(today, 1),
+      time: null,
+      priority: null,
+      tag: null,
+      habitId: null,
+      focus: false,
+      createdAt: 5,
+      order: 4,
+      repeat: { type: "daily", days: [0, 1, 2, 3, 4, 5, 6] },
+      paused: false,
+      lastDone: null,
+    },
+    {
+      id: "t-budget",
+      name: "Review budget",
+      done: false,
+      due: budgetDue,
+      time: null,
+      priority: 1,
+      tag: null,
+      habitId: null,
+      focus: false,
+      createdAt: 6,
+      order: 5,
+      repeat: { type: "monthly", days: [Number(budgetDue.slice(8))] },
+      paused: false,
+      lastDone: null,
+    },
+    {
+      id: "t-phone-bill",
+      name: "pay phone bill",
+      done: true,
+      due: addDays(today, -2),
+      time: null,
+      priority: null,
+      tag: null,
+      habitId: null,
+      focus: false,
+      createdAt: 7,
+      order: 6,
+      repeat: null,
+      paused: false,
+      lastDone: null,
+    },
+    {
+      id: "t-ravi",
+      name: "email Ravi",
+      done: true,
+      due: addDays(today, -1),
+      time: null,
+      priority: null,
+      tag: null,
+      habitId: null,
+      focus: false,
+      createdAt: 8,
+      order: 7,
+      repeat: null,
+      paused: false,
+      lastDone: null,
+    },
+  ];
 }
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -327,6 +440,7 @@ const CLOCK = /^\d{2}:\d{2}(?::\d{2})?$/;
 export function normalizeTask(raw: Partial<Task> | null | undefined, index: number): Task | null {
   if (!raw || typeof raw.id !== "string" || typeof raw.name !== "string" || !raw.name.trim()) return null;
   const priority: TaskPriority | null = raw.priority === 0 || raw.priority === 1 || raw.priority === 2 ? raw.priority : null;
+  const repeat = normalizeRepeat(raw.repeat);
   return {
     id: raw.id,
     name: raw.name.trim(),
@@ -339,7 +453,113 @@ export function normalizeTask(raw: Partial<Task> | null | undefined, index: numb
     focus: Boolean(raw.focus),
     createdAt: typeof raw.createdAt === "number" ? raw.createdAt : index,
     order: typeof raw.order === "number" ? raw.order : index,
+    repeat,
+    paused: Boolean(raw.paused),
+    lastDone: typeof raw.lastDone === "string" && ISO_DAY.test(raw.lastDone) ? raw.lastDone : null,
+    undoDue: typeof raw.undoDue === "string" && ISO_DAY.test(raw.undoDue) ? raw.undoDue : null,
+    canUndo: Boolean(raw.canUndo),
   };
+}
+
+function normalizeRepeat(raw: Task["repeat"] | undefined): TaskRepeat | null {
+  if (!raw || typeof raw !== "object") return null;
+  const type = raw.type;
+  if (type !== "daily" && type !== "weekdays" && type !== "weekly" && type !== "monthly" && type !== "custom") return null;
+  const days = Array.isArray(raw.days) ? raw.days.filter((day): day is number => typeof day === "number" && day >= 0 && day <= 31) : [];
+  return { type, days: [...new Set(days)] };
+}
+
+const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+export function repeatDays(repeat: TaskRepeat, due: string | null) {
+  if (repeat.type === "daily") return [0, 1, 2, 3, 4, 5, 6];
+  if (repeat.type === "weekdays") return [1, 2, 3, 4, 5];
+  if (repeat.type === "weekly") return repeat.days.length ? repeat.days : [weekdayIndex(due || todayISO())];
+  if (repeat.type === "custom") return repeat.days.length ? repeat.days : [weekdayIndex(due || todayISO())];
+  return [];
+}
+
+export function repeatPhrase(repeat: TaskRepeat, due: string | null) {
+  if (repeat.type === "daily") return "every day";
+  if (repeat.type === "weekdays") return "every weekday";
+  if (repeat.type === "weekly") {
+    const day = WEEKDAY_SHORT[repeatDays(repeat, due)[0] ?? 0];
+    return `every ${day}`;
+  }
+  if (repeat.type === "monthly") {
+    const day = repeat.days[0] || Number((due || todayISO()).slice(8));
+    return `monthly on the ${day}`;
+  }
+  const days = repeatDays(repeat, due);
+  if (days.length === 7) return "every day";
+  if (days.length === 5 && days.every((day, index) => day === index + 1)) return "every weekday";
+  if (days.length === 2 && days[0] === 0 && days[1] === 6) return "weekends";
+  const names = days.map((day) => WEEKDAY_SHORT[day]);
+  return names.length ? names.join(", ") : "on custom days";
+}
+
+function nextMonthly(from: string, dayOfMonth: number) {
+  let cursor = addDays(from, 1);
+  for (let step = 0; step < 62; step += 1) {
+    const [year, month] = cursor.split("-").map(Number);
+    const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    if (Number(cursor.slice(8)) === Math.min(dayOfMonth, last)) return cursor;
+    cursor = addDays(cursor, 1);
+  }
+  return addDays(from, 28);
+}
+
+export function nextOccurrence(repeat: TaskRepeat, from: string, due: string | null) {
+  if (repeat.type === "monthly") {
+    const day = repeat.days[0] || Number((due || from).slice(8));
+    return nextMonthly(from, day);
+  }
+  const days = repeatDays(repeat, due);
+  let cursor = from;
+  for (let step = 0; step < 14; step += 1) {
+    cursor = addDays(cursor, 1);
+    if (days.includes(weekdayIndex(cursor))) return cursor;
+  }
+  return addDays(from, 1);
+}
+
+export function taskSettled(task: Task, date: string) {
+  if (task.repeat && !task.paused) return task.lastDone === date;
+  return task.done;
+}
+
+export function advanceTask(task: Task, today: string) {
+  if (!task.repeat || task.paused) return { task: { ...task, done: !task.done }, notice: null as string | null };
+  if (task.lastDone === today) {
+    return {
+      task: {
+        ...task,
+        done: false,
+        lastDone: null,
+        due: task.canUndo ? task.undoDue ?? null : task.due,
+        undoDue: null,
+        canUndo: false,
+      },
+      notice: null,
+    };
+  }
+  const anchor = task.due && task.due > today ? task.due : today;
+  const due = nextOccurrence(task.repeat, anchor, task.due);
+  return {
+    task: { ...task, done: false, due, lastDone: today, undoDue: task.due, canUndo: true },
+    notice: `Done. Next: ${WEEKDAY_SHORT[weekdayIndex(due)]}, ${formatShortDate(due)}`,
+  };
+}
+
+export function toggleTask(tasks: Task[], id: string, today: string) {
+  let notice: string | null = null;
+  const next = tasks.map((task) => {
+    if (task.id !== id) return task;
+    const result = advanceTask(task, today);
+    notice = result.notice;
+    return result.task;
+  });
+  return { tasks: next, notice };
 }
 
 function challengeEnd(start: string, days: number) {
@@ -496,14 +716,24 @@ function normalize(raw: Partial<DashData> | null): DashData {
     }
     return { ...task, focus: false };
   });
+  const today = todayISO();
+  const withSamples = raw.taskSamples ? capped : [...capped, ...sampleRecurringTasks(today).filter((sample) => !capped.some((task) => task.id === sample.id))];
+  let stacks = raw.stacks.length
+    ? raw.stacks
+        .map((stack) => normalizeStack(stack, raw.habits || [], withSamples, base.settings.morningTime))
+        .filter((stack): stack is Stack => stack !== null)
+    : base.stacks;
+  if (!raw.taskSamples && withSamples.some((task) => task.id === "t-plan")) {
+    stacks = stacks.map((stack) => {
+      if (stack.id !== "focus" || stack.items.some((item) => item.kind === "task" && item.taskId === "t-plan")) return stack;
+      return { ...stack, items: [...stack.items, { id: "rt-t-plan", kind: "task" as const, taskId: "t-plan", time: "21:30" }] };
+    });
+  }
   return {
-    stacks: raw.stacks.length
-      ? raw.stacks
-          .map((stack) => normalizeStack(stack, raw.habits || [], capped, base.settings.morningTime))
-          .filter((stack): stack is Stack => stack !== null)
-      : base.stacks,
+    stacks,
     habits: raw.habits,
-    tasks: capped,
+    tasks: withSamples,
+    taskSamples: true,
     checks: raw.checks && typeof raw.checks === "object" ? raw.checks : {},
     skips: raw.skips && typeof raw.skips === "object" ? raw.skips : {},
     freezes: Array.isArray(raw.freezes) ? raw.freezes : [],

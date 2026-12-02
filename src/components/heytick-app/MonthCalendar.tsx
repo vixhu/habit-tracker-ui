@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatDisplayDate, monthGrid } from "@/lib/dates";
 import { getTimezone } from "@/lib/preferences";
 import { habitLabel, stackLabel } from "./labels";
-import { type DashData, isChecked } from "./store";
+import { type DashData, isChecked, taskSettled } from "./store";
 import { Check, Window } from "./ui";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -85,7 +85,7 @@ export default function MonthCalendar({
       name: task.name,
       time: task.time as string,
       hour: Number((task.time as string).slice(0, 2)),
-      done: task.done,
+      done: taskSettled(task, selected),
       meta: "Task",
     }));
   const events = [...habitEvents, ...taskEvents].sort((a, b) => a.time.localeCompare(b.time) || a.name.localeCompare(b.name));

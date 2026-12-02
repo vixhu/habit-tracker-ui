@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { weekdayIndex } from "@/lib/dates";
 import { getTimezone } from "@/lib/preferences";
 import { habitLabel, stackLabel } from "./labels";
-import { type DashData, type Habit, type RoutineItem, type Stack, type Task, isChecked, toggleCheck } from "./store";
+import { type DashData, type Habit, type RoutineItem, type Stack, type Task, isChecked, taskSettled, toggleCheck, toggleTask } from "./store";
 import { Check, Sheet, Window } from "./ui";
 
 const PRESETS = [
@@ -167,7 +167,7 @@ function rowsFor(data: DashData, stack: Stack) {
   for (const item of saved) {
     if (item.kind !== "task") continue;
     const task = data.tasks.find((row) => row.id === item.taskId);
-    if (task) rows.push({ key: task.id, kind: "task", task, time: item.time || task.time || baseTime });
+    if (task && !task.paused) rows.push({ key: task.id, kind: "task", task, time: item.time || task.time || baseTime });
   }
   return rows.sort((a, b) => minutesOf(a.time) - minutesOf(b.time));
 }
@@ -234,7 +234,7 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
   const weekday = weekdayIndex(today);
   const cards = data.stacks.map((stack) => {
     const rows = rowsFor(data, stack);
-    const done = rows.filter((row) => (row.kind === "habit" ? isChecked(data, today, row.habit.id) : row.task.done)).length;
+    const done = rows.filter((row) => (row.kind === "habit" ? isChecked(data, today, row.habit.id) : taskSettled(row.task, today))).length;
     const skipped = isRoutineSkipped(data, today, stack.id);
     const startMin = minutesOf(routineTime(stack, data));
     return { stack, rows, done, total: rows.length, today: stack.days.includes(weekday), skipped, startMin };
@@ -442,7 +442,7 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
           const { stack, rows, done, total } = activeCard;
           const clear = total > 0 && done === total;
           const time = clockLabel(routineTime(stack, data), data.settings.clock);
-          const firstUndone = rows.find((row) => (row.kind === "habit" ? !isChecked(data, today, row.habit.id) : !row.task.done))?.key;
+          const firstUndone = rows.find((row) => (row.kind === "habit" ? !isChecked(data, today, row.habit.id) : !taskSettled(row.task, today)))?.key;
           return (
             <div data-routine={stack.id}>
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -508,7 +508,7 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
               {rows.length ? (
                 <ul className="mt-5 grid gap-2.5">
                   {rows.map((row) => {
-                    const on = row.kind === "habit" ? isChecked(data, today, row.habit.id) : row.task.done;
+                    const on = row.kind === "habit" ? isChecked(data, today, row.habit.id) : taskSettled(row.task, today);
                     const title = habitLabel(row.kind === "habit" ? row.habit.name : row.task.name);
                     const duration = row.kind === "habit" ? row.habit.tag : row.task.tag || "";
                     const streak = row.kind === "habit" ? habitStreak(data, row.habit.id, today) : 0;
@@ -534,7 +534,13 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
                         <Check
                           on={on}
                           label={title}
-                          onToggle={() => onChange(row.kind === "habit" ? toggleCheck(data, today, row.habit.id) : { ...data, tasks: data.tasks.map((task) => (task.id === row.task.id ? { ...task, done: !task.done } : task)) })}
+                          onToggle={() => {
+                            if (row.kind === "habit") {
+                              onChange(toggleCheck(data, today, row.habit.id));
+                              return;
+                            }
+                            onChange({ ...data, tasks: toggleTask(data.tasks, row.task.id, today).tasks });
+                          }}
                         />
                         <div className="min-w-0 flex-1">
                           <p className={`text-[15px] leading-5 ${on ? "text-[#a8a29e] line-through" : "font-semibold text-[#1c1917]"}`}>{title}</p>

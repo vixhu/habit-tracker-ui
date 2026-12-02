@@ -5,7 +5,7 @@ import TodayWindow from "@/components/dashboard/TodayWindow";
 import type { WeekCell } from "@/components/ui/WeekGrid";
 import { addDays, weekdayIndex } from "@/lib/dates";
 import { habitLabel, longDate, progressLine, stackLabel } from "./labels";
-import { type DashData, type Habit, MICRO_HABITS, isChecked, isSkipped, stackProgress } from "./store";
+import { type DashData, type Habit, MICRO_HABITS, isChecked, isSkipped, stackProgress, taskSettled } from "./store";
 import { Check, Window } from "./ui";
 
 export default function TodayView({
@@ -77,8 +77,8 @@ export default function TodayView({
 }) {
   const [menuHabit, setMenuHabit] = useState<string | null>(null);
   const habitDone = data.habits.filter((habit) => isChecked(data, date, habit.id)).length;
-  const dueTasks = data.tasks.filter((task) => task.due === date);
-  const dayDone = habitDone + dueTasks.filter((task) => task.done).length;
+  const dueTasks = data.tasks.filter((task) => task.due === date && !(task.repeat && task.paused));
+  const dayDone = habitDone + dueTasks.filter((task) => taskSettled(task, date)).length;
   const dayTotal = data.habits.length + dueTasks.length;
   const focusCount = data.tasks.filter((task) => task.focus && !task.done).length;
   const selected = data.stacks.find((stack) => stack.id === stackId) || data.stacks[0];

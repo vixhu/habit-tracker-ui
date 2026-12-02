@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { addDays, formatShortDate } from "@/lib/dates";
-import { type Task, type TaskPriority } from "./store";
-import { Check, Sheet, Window } from "./ui";
+import { addDays, formatShortDate, weekdayIndex } from "@/lib/dates";
+import { advanceTask, repeatDays, repeatPhrase, type Stack, type Task, type TaskPriority, type TaskRepeat } from "./store";
+import { stackLabel } from "./labels";
+import { Check, Sheet, Switch, Window } from "./ui";
 
 const PRIORITY_CHOICES: { label: string; value: TaskPriority }[] = [
   { label: "Low", value: 0 },
@@ -11,8 +12,39 @@ const PRIORITY_CHOICES: { label: string; value: TaskPriority }[] = [
   { label: "High", value: 2 },
 ];
 
-function priorityLabel(priority: TaskPriority | null) {
-  return PRIORITY_CHOICES.find((choice) => choice.value === priority)?.label ?? "None";
+function priorityMeta(priority: TaskPriority | null) {
+  if (priority === 2) return "🔴 High";
+  if (priority === 1) return "🟡 Medium";
+  if (priority === 0) return "Low";
+  return null;
+}
+
+const ROUTINE_MARK: Record<string, string> = {
+  morning: "🌅",
+  sun: "🌅",
+  focus: "🧠",
+  target: "🧠",
+  gym: "🏋",
+  bolt: "🏋",
+  sleep: "🌙",
+  moon: "🌙",
+  book: "📖",
+};
+
+function routineMark(stacks: Stack[], taskId: string) {
+  const stack = stacks.find((item) => item.items.some((row) => row.kind === "task" && row.taskId === taskId));
+  if (!stack) return null;
+  const mark = ROUTINE_MARK[stack.emoji] || ROUTINE_MARK[stack.id] || "📌";
+  return `${mark} ${stackLabel(stack.name)}`;
+}
+
+const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+function repeatMeta(task: Task) {
+  if (!task.repeat) return null;
+  const phrase = repeatPhrase(task.repeat, task.due);
+  return `🔁 ${phrase.charAt(0).toUpperCase()}${phrase.slice(1)}`;
 }
 
 const EXAMPLE_TAGS = ["work", "home", "focus"] as const;
@@ -45,50 +77,57 @@ function byOrder(a: Task, b: Task) {
   return a.order - b.order || a.createdAt - b.createdAt;
 }
 
-function pinnedFirst(compare: (a: Task, b: Task) => number) {
-  return (a: Task, b: Task) => {
-    if (a.focus !== b.focus) return a.focus ? -1 : 1;
-    return compare(a, b);
-  };
-}
-
 export function TasksView({
   tasks,
+  stacks,
   today,
   onChange,
   onUndo,
   onLimit,
+  onToast,
 }: {
   tasks: Task[];
+  stacks: Stack[];
   today: string;
   onChange: (tasks: Task[]) => void;
   onUndo: (restore: () => void) => void;
   onLimit: () => void;
+  onToast?: (text: string) => void;
 }) {
+  const [tab, setTab] = useState<"todo" | "recurring">("todo");
   const [showDone, setShowDone] = useState(false);
+  const [showUpcoming, setShowUpcoming] = useState(false);
   const [help, setHelp] = useState(false);
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [titleFocusId, setTitleFocusId] = useState<string | null>(null);
-  const [titleFocusTick, setTitleFocusTick] = useState(0);
   const [activeId, setActiveId] = useState<string | null>(null);
   const seq = useRef(0);
   const dragRef = useRef<string | null>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const requestCloseRef = useRef<() => void>(() => {});
 
-  const openAll = useMemo(() => tasks.filter((task) => !task.done), [tasks]);
+  const openAll = useMemo(() => tasks.filter((task) => !task.done && !(task.repeat && task.paused)), [tasks]);
+  const pinned = useMemo(() => openAll.filter((task) => task.focus).sort(byOrder), [openAll]);
   const groups = useMemo(() => {
     const next: Record<Bucket, Task[]> = { overdue: [], today: [], upcoming: [], none: [] };
-    for (const task of openAll) next[bucket(task, today)].push(task);
-    next.overdue.sort(pinnedFirst((a, b) => (a.due || "").localeCompare(b.due || "") || byOrder(a, b)));
-    next.today.sort(pinnedFirst(byOrder));
-    next.upcoming.sort(pinnedFirst((a, b) => (a.due || "").localeCompare(b.due || "") || byOrder(a, b)));
-    next.none.sort(pinnedFirst(byOrder));
+    for (const task of openAll) {
+      if (task.focus) continue;
+      next[bucket(task, today)].push(task);
+    }
+    next.overdue.sort((a, b) => (a.due || "").localeCompare(b.due || "") || byOrder(a, b));
+    next.today.sort(byOrder);
+    next.upcoming.sort((a, b) => (a.due || "").localeCompare(b.due || "") || byOrder(a, b));
+    next.none.sort(byOrder);
     return next;
   }, [openAll, today]);
-  const visible = useMemo(() => [...groups.overdue, ...groups.today, ...groups.upcoming, ...groups.none], [groups]);
-  const done = useMemo(() => tasks.filter((task) => task.done).sort(pinnedFirst(byOrder)), [tasks]);
+  const visible = useMemo(
+    () => [...pinned, ...groups.overdue, ...groups.today, ...(showUpcoming ? groups.upcoming : []), ...groups.none],
+    [pinned, groups, showUpcoming],
+  );
+  const done = useMemo(() => tasks.filter((task) => task.done && !task.repeat).sort(byOrder), [tasks]);
+  const repeating = useMemo(() => tasks.filter((task) => task.repeat).sort((a, b) => a.name.localeCompare(b.name)), [tasks]);
+  const overdueCount = openAll.filter((task) => bucket(task, today) === "overdue").length;
+  const editingTask = tasks.find((task) => task.id === editingId) ?? null;
 
   const patch = (id: string, next: Partial<Task>) => {
     onChange(tasks.map((task) => (task.id === id ? { ...task, ...next } : task)));
@@ -102,6 +141,7 @@ export function TasksView({
       priority: TaskPriority | null;
       tag: string | null;
       habitId: string | null;
+      repeat: TaskRepeat | null;
     },
     keepOpen = false,
   ) => {
@@ -121,9 +161,15 @@ export function TasksView({
       focus: false,
       createdAt: seq.current,
       order,
+      repeat: fields.repeat,
+      paused: false,
+      lastDone: null,
+      undoDue: null,
+      canUndo: false,
     };
     onChange([task, ...tasks]);
     if (!keepOpen) setAdding(false);
+    if (task.due && task.due > today) setShowUpcoming(true);
     setActiveId(task.id);
   };
 
@@ -136,6 +182,12 @@ export function TasksView({
     onUndo(() => onChange(tasks));
   };
 
+  const finish = (task: Task) => {
+    const result = advanceTask(task, today);
+    onChange(tasks.map((item) => (item.id === task.id ? result.task : item)));
+    if (result.notice) onToast?.(result.notice);
+  };
+
   const pin = (task: Task) => {
     if (task.focus) {
       patch(task.id, { focus: false });
@@ -146,7 +198,7 @@ export function TasksView({
       onLimit();
       return;
     }
-    const section = task.done ? done : groups[bucket(task, today)];
+    const section = task.done ? done : task.focus ? pinned : groups[bucket(task, today)];
     const top = section.reduce((min, item) => Math.min(min, item.order), task.order);
     patch(task.id, { focus: true, order: top - 1 });
   };
@@ -185,6 +237,7 @@ export function TasksView({
         }
         return;
       }
+      if (editingId) return;
       if ((event.key === "n" || event.key === "N") && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) {
         event.preventDefault();
         setAdding(true);
@@ -195,12 +248,6 @@ export function TasksView({
         if (help) {
           event.preventDefault();
           setHelp(false);
-          return;
-        }
-        if (editingId) {
-          event.preventDefault();
-          setEditingId(null);
-          setTitleFocusId(null);
         }
         return;
       }
@@ -223,15 +270,13 @@ export function TasksView({
       if (event.key === " " || event.code === "Space") {
         event.preventDefault();
         const task = tasks.find((item) => item.id === activeId);
-        if (task) patch(task.id, { done: !task.done });
+        if (task) finish(task);
         return;
       }
       if (event.key === "e" || event.key === "E") {
         if (event.metaKey || event.ctrlKey || event.altKey) return;
         event.preventDefault();
         setEditingId(activeId);
-        setTitleFocusId(activeId);
-        setTitleFocusTick((tick) => tick + 1);
         return;
       }
       if (event.key === "Delete" || event.key === "Backspace") {
@@ -244,13 +289,21 @@ export function TasksView({
   });
 
   return (
-    <Window>
+    <Window
+      className="tasks -mb-[2.125rem] flex h-[calc(100dvh-6.375rem)] w-full min-h-0 flex-col md:mb-0 md:h-auto md:min-h-0 md:flex-1"
+      bodyClassName="flex min-h-0 flex-1 flex-col overflow-y-auto"
+    >
+      <style>{`.heytick-app .tasks.os-window { overflow: visible; }`}</style>
       <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Tasks</h1>
-      <div className="mt-4 flex items-center gap-2">
-        <p className="font-mono-retro text-[12px] text-[#6b6862]">{openAll.length} open</p>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <p className="text-[14px] text-[#444]">
+          {openAll.length} open
+          <span className="px-2 text-[#a8a29e]">·</span>
+          {overdueCount} overdue
+        </p>
         <button
           type="button"
-          aria-label="Keyboard shortcuts"
+          aria-label="How tasks are sorted"
           onClick={() => setHelp(true)}
           className="grid h-6 w-6 place-items-center rounded-full border-2 border-[#d6d3cd] text-[12px] text-[#6b6862]"
         >
@@ -260,8 +313,8 @@ export function TasksView({
           ref={addButtonRef}
           type="button"
           onClick={() => setAdding(true)}
-          style={{ fontSize: 14, fontWeight: 600 }}
-          className="btn-retro ml-auto inline-flex h-10 items-center gap-2 rounded-xl bg-[#22c55e] px-3.5"
+          style={{ fontSize: 14, fontWeight: 700 }}
+          className="btn-retro ml-auto inline-flex h-10 items-center gap-2 rounded-xl bg-[#fde047] px-3.5"
         >
           <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
             <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
@@ -269,40 +322,78 @@ export function TasksView({
           Add task
         </button>
       </div>
-      {visible.length === 0 ? <p className="mt-4 text-[15px] text-[#6b6862]">Nothing open. Nice.</p> : null}
+      <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Tasks">
+        {(
+          [
+            ["todo", "To do"],
+            ["recurring", "Recurring"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            className={`rounded-full border-2 border-[#1c1917] px-3 py-1 text-[13px] ${tab === id ? "bg-[#fde047]" : "bg-white"}`}
+            style={{ fontWeight: 700 }}
+            onClick={() => setTab(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "recurring" ? (
+        <RecurringList tasks={repeating} today={today} onPatch={patch} />
+      ) : (
+        <>
+      {openAll.length === 0 ? <p className="mt-4 text-[15px] text-[#6b6862]">Nothing open. Nice.</p> : null}
       {([
-        ["Overdue", groups.overdue],
-        ["Today", groups.today],
-        ["Upcoming", groups.upcoming],
-        ["No date", groups.none],
-      ] as const).map(([label, list]) =>
+        ["Pinned", pinned, false],
+        ["Overdue", groups.overdue, true],
+        ["Today", groups.today, false],
+        ["Upcoming", groups.upcoming, false],
+        ["No date", groups.none, false],
+      ] as const).map(([label, list, alert]) =>
         list.length ? (
-          <section key={label} className="mt-4">
-            <h2 className="flex items-baseline gap-2 text-[13px] font-semibold text-[#1c1917]">
-              {label}
-              <span className="font-normal text-[#a8a29e]">{list.length}</span>
-            </h2>
+          <section key={label} className="mt-5">
+            {label === "Upcoming" ? (
+              <button
+                type="button"
+                aria-expanded={showUpcoming}
+                onClick={() => setShowUpcoming((value) => !value)}
+                className="flex items-center gap-2 text-[22px] font-semibold tracking-tight leading-[1.15] text-[#1c1917]"
+              >
+                <svg viewBox="0 0 24 24" className={`h-5 w-5 transition-transform ${showUpcoming ? "rotate-90" : ""}`} aria-hidden="true">
+                  <path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                Upcoming
+                <span className="inline-flex min-w-6 items-center justify-center rounded-full border-2 border-[#1c1917] px-2 text-[13px] leading-5" style={{ fontWeight: 700 }}>
+                  {list.length}
+                </span>
+              </button>
+            ) : (
+              <h2 className={`flex items-center gap-2 text-[22px] font-semibold tracking-tight leading-[1.15] ${alert ? "text-[#dc2626]" : "text-[#1c1917]"}`}>
+                {label}
+                <span className={`inline-flex min-w-6 items-center justify-center rounded-full border-2 px-2 text-[13px] leading-5 ${alert ? "border-[#dc2626]" : "border-[#1c1917]"}`} style={{ fontWeight: 700 }}>
+                  {list.length}
+                </span>
+              </h2>
+            )}
+            {label === "Upcoming" && !showUpcoming ? null : (
             <ul className="mt-2 grid gap-2">
               {list.map((task) => (
                 <TaskRow
                   key={task.id}
                   task={task}
+                  stacks={stacks}
                   today={today}
                   active={activeId === task.id}
-                  editing={editingId === task.id}
-                  focusTitle={titleFocusId === task.id}
-                  focusTick={titleFocusTick}
+                  onFinish={() => finish(task)}
                   onActivate={() => setActiveId(task.id)}
                   onEdit={() => {
                     setActiveId(task.id);
                     setEditingId(task.id);
-                    setTitleFocusId(null);
                   }}
-                  onEditDone={() => {
-                    setEditingId(null);
-                    setTitleFocusId(null);
-                  }}
-                  onPatch={patch}
                   onDelete={() => remove(task.id)}
                   onPin={() => pin(task)}
                   draggable
@@ -324,6 +415,7 @@ export function TasksView({
                 />
               ))}
             </ul>
+            )}
           </section>
         ) : null,
       )}
@@ -331,12 +423,15 @@ export function TasksView({
         type="button"
         aria-expanded={showDone}
         onClick={() => setShowDone((value) => !value)}
-        className="mt-4 flex items-center gap-2 text-[13px] font-bold"
+        className="mt-5 flex items-center gap-2 text-[22px] font-semibold tracking-tight leading-[1.15] text-[#1c1917]"
       >
-        <svg viewBox="0 0 24 24" className={`h-4 w-4 ${showDone ? "rotate-90" : ""}`} aria-hidden="true">
-          <path d="m9 6 6 6-6 6" fill="none" stroke="#1c1917" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        <svg viewBox="0 0 24 24" className={`h-5 w-5 transition-transform ${showDone ? "rotate-90" : ""}`} aria-hidden="true">
+          <path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        Done ({done.length})
+        Done
+        <span className="inline-flex min-w-6 items-center justify-center rounded-full border-2 border-[#1c1917] px-2 text-[13px] leading-5" style={{ fontWeight: 700 }}>
+          {done.length}
+        </span>
       </button>
       {showDone ? (
         <ul className="mt-2 grid gap-2">
@@ -344,32 +439,28 @@ export function TasksView({
             <TaskRow
               key={task.id}
               task={task}
+              stacks={stacks}
               today={today}
               active={activeId === task.id}
-              editing={editingId === task.id}
-              focusTitle={titleFocusId === task.id}
-            focusTick={titleFocusTick}
+              onFinish={() => finish(task)}
               onActivate={() => setActiveId(task.id)}
               onEdit={() => {
                 setActiveId(task.id);
                 setEditingId(task.id);
-                setTitleFocusId(null);
               }}
-              onEditDone={() => {
-                setEditingId(null);
-                setTitleFocusId(null);
-              }}
-              onPatch={patch}
               onDelete={() => remove(task.id)}
               onPin={() => pin(task)}
             />
           ))}
         </ul>
       ) : null}
+        </>
+      )}
       <div className="h-12" aria-hidden="true" />
       {help ? (
         <Sheet title="shortcuts.txt" onClose={() => setHelp(false)}>
           <ul className="grid gap-2 text-[14px]">
+            <li>Pinned tasks sit at the top. Everything else is overdue, then today, then upcoming, then no date.</li>
             <li>N new task</li>
             <li>Shift + Enter add another</li>
             <li>Space toggle</li>
@@ -386,6 +477,17 @@ export function TasksView({
           requestCloseRef={requestCloseRef}
           onClose={() => setAdding(false)}
           onAdd={add}
+        />
+      ) : null}
+      {editingTask ? (
+        <TaskEditor
+          task={editingTask}
+          today={today}
+          onClose={() => setEditingId(null)}
+          onSave={(next) => {
+            patch(editingTask.id, next.due === editingTask.due ? next : { ...next, canUndo: false, undoDue: null });
+            setEditingId(null);
+          }}
         />
       ) : null}
     </Window>
@@ -500,6 +602,7 @@ function AddTaskDialog({
       priority: TaskPriority | null;
       tag: string | null;
       habitId: string | null;
+      repeat: TaskRepeat | null;
     },
     keepOpen?: boolean,
   ) => void;
@@ -507,8 +610,10 @@ function AddTaskDialog({
   const [name, setName] = useState("");
   const [due, setDue] = useState<string | null>(null);
   const [time, setTime] = useState<string | null>(null);
-  const [priority, setPriority] = useState<TaskPriority | null>(0);
+  const [priority, setPriority] = useState<TaskPriority | null>(null);
   const [tag, setTag] = useState("");
+  const [repeatKind, setRepeatKind] = useState<TaskRepeat["type"] | "never">("never");
+  const [customDays, setCustomDays] = useState<number[]>([]);
   const nameRef = useRef<HTMLInputElement>(null);
   const dateRef = useRef<HTMLInputElement>(null);
   const timeRef = useRef<HTMLInputElement>(null);
@@ -520,7 +625,8 @@ function AddTaskDialog({
   const custom = Boolean(due && !preset);
   const cleaned = parseQuickAdd(name, today).name.trim();
   const ready = Boolean(cleaned);
-  const dirty = Boolean(name.trim() || due || time || priority !== null || tag.trim());
+  const repeat = builtRepeat(repeatKind, customDays, due, today);
+  const dirty = Boolean(name.trim() || due || time || priority !== null || tag.trim() || repeat);
 
   const requestClose = () => {
     if (dirty && !window.confirm("Discard this task?")) return;
@@ -539,7 +645,7 @@ function AddTaskDialog({
     const nextTime = parsed.hasTime ? parsed.time : time === previous.time ? null : time;
     const impliedToday = Boolean(parsed.hasTime && !parsed.hasDue && !nextDue && parsed.time);
     if (impliedToday) nextDue = today;
-    const nextPriority = parsed.hasPriority ? parsed.priority : priority === previous.priority ? 0 : priority;
+    const nextPriority = parsed.hasPriority ? parsed.priority : priority === previous.priority ? null : priority;
     const nextTag = parsed.hasTag ? (parsed.tag ?? "") : tag === previous.tag ? "" : tag;
     auto.current = {
       due: parsed.hasDue ? parsed.due : impliedToday ? today : null,
@@ -564,6 +670,7 @@ function AddTaskDialog({
         priority,
         tag: tag.trim() || null,
         habitId: null,
+        repeat,
       },
       keepOpen,
     );
@@ -572,8 +679,10 @@ function AddTaskDialog({
     setName("");
     setDue(null);
     setTime(null);
-    setPriority(0);
+    setPriority(null);
     setTag("");
+    setRepeatKind("never");
+    setCustomDays([]);
     nameRef.current?.focus();
   };
 
@@ -741,7 +850,7 @@ function AddTaskDialog({
               aria-pressed={priority === choice.value}
               onClick={() => {
                 forgetToken("priority");
-                setPriority(choice.value);
+                setPriority(priority === choice.value ? null : choice.value);
               }}
               style={{ fontSize: 13, fontWeight: 500 }}
               className={`h-full w-full border-0 ${priority === choice.value ? "bg-[#fde047]" : "bg-transparent"} ${index > 0 ? "border-l-2 border-[#1c1917]" : ""}`}
@@ -771,8 +880,11 @@ function AddTaskDialog({
             );
           })}
         </div>
+        <span className="self-start pt-2 text-[13px] leading-5 text-[#666]">Repeat</span>
+        <RepeatPicker kind={repeatKind} days={customDays} onKind={setRepeatKind} onDays={setCustomDays} />
         <div className="col-span-2 flex flex-wrap items-center justify-end gap-2 pt-1">
-          <p className="mr-auto flex items-center gap-2 text-[12px] text-[#666]">
+          <p className="mr-auto text-[13px] text-[#444]">{taskSummary(due, time, repeat, today)}</p>
+          <p className="flex items-center gap-2 text-[12px] text-[#666]">
             <span className="inline-flex items-center gap-1">
               <kbd className="rounded border border-[#1c1917] bg-white px-1 font-mono-retro text-[11px] text-[#1c1917]">Enter</kbd>
               add
@@ -790,7 +902,7 @@ function AddTaskDialog({
             type="submit"
             disabled={!ready}
             style={{ fontSize: 14, fontWeight: 600 }}
-            className={`inline-flex h-10 items-center rounded-xl border-2 border-[#1c1917] px-3.5 ${ready ? "btn-retro bg-[#22c55e]" : "cursor-not-allowed bg-[#22c55e]/50"}`}
+            className={`inline-flex h-10 items-center rounded-xl border-2 border-[#1c1917] px-3.5 ${ready ? "btn-retro bg-[#fde047]" : "cursor-not-allowed bg-[#fde047]/50"}`}
           >
             Add task
           </button>
@@ -818,30 +930,76 @@ function PinIcon({ filled }: { filled: boolean }) {
 function TaskEditor({
   task,
   today,
-  draggable,
+  onClose,
   onSave,
 }: {
   task: Task;
   today: string;
-  draggable: boolean;
-  onSave: (next: Pick<Task, "due" | "time" | "priority" | "tag">) => void;
+  onClose: () => void;
+  onSave: (next: Pick<Task, "name" | "due" | "time" | "priority" | "tag" | "repeat">) => void;
 }) {
+  const nameRef = useRef<HTMLInputElement>(null);
   const dateRef = useRef<HTMLInputElement>(null);
   const timeRef = useRef<HTMLInputElement>(null);
+  const [name, setName] = useState(task.name);
   const [due, setDue] = useState(task.due);
   const [time, setTime] = useState(task.time);
   const [priority, setPriority] = useState(task.priority);
   const [tag, setTag] = useState(task.tag);
+  const [repeatKind, setRepeatKind] = useState<TaskRepeat["type"] | "never">(task.repeat?.type ?? "never");
+  const [customDays, setCustomDays] = useState<number[]>(task.repeat?.type === "custom" ? task.repeat.days : []);
   const tomorrow = addDays(today, 1);
   const preset = due === today ? "today" : due === tomorrow ? "tomorrow" : null;
   const custom = Boolean(due && !preset);
   const tags = tag && !EXAMPLE_TAGS.includes(tag as (typeof EXAMPLE_TAGS)[number]) ? [...EXAMPLE_TAGS, tag] : EXAMPLE_TAGS;
+  const repeat = builtRepeat(repeatKind, customDays, due, today);
+  const cleaned = name.trim();
+  const dirty = cleaned !== task.name || due !== task.due || time !== task.time || priority !== task.priority || tag !== task.tag || JSON.stringify(repeat) !== JSON.stringify(task.repeat);
+
+  const requestClose = () => {
+    if (dirty && !window.confirm("Discard these changes?")) return;
+    onClose();
+  };
+
+  useEffect(() => {
+    nameRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      requestClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   return (
-    <div
-      className={`mt-4 grid grid-cols-1 gap-y-3 sm:grid-cols-[84px_minmax(0,1fr)] sm:items-center sm:gap-x-3 sm:gap-y-3.5 ${draggable ? "sm:pl-[3.75rem]" : "sm:pl-9"}`}
-      onClick={(event) => event.stopPropagation()}
+    <Sheet
+      title="edit-task.txt"
+      onClose={requestClose}
+      wide
+      showClose={false}
+      panelClassName="max-h-[calc(100dvh-2rem)]"
+      bodyClassName="max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white px-4 py-7"
     >
+      <form
+        className="grid grid-cols-[84px_minmax(0,1fr)] items-center gap-x-3 gap-y-3.5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!cleaned) return;
+          onSave({ name: cleaned, due, time: due ? time : null, priority, tag, repeat });
+        }}
+      >
+      <input
+        ref={nameRef}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        aria-label="Task name"
+        style={{ fontSize: 16, fontWeight: 400, fontFamily: "inherit", outline: "none" }}
+        className={`${fieldClass} col-span-2`}
+      />
       <span className="self-start pt-2 text-[13px] leading-5 text-[#666]">Due</span>
       <div className="flex flex-wrap items-center gap-2 self-start">
         <button
@@ -948,7 +1106,7 @@ function TaskEditor({
             key={choice.label}
             type="button"
             aria-pressed={priority === choice.value}
-            onClick={() => setPriority(choice.value)}
+            onClick={() => setPriority(priority === choice.value ? null : choice.value)}
             style={{ fontSize: 13, fontWeight: 500 }}
             className={`h-full w-full border-0 ${priority === choice.value ? "bg-[#fde047]" : "bg-transparent"} ${index > 0 ? "border-l-2 border-[#1c1917]" : ""}`}
           >
@@ -974,65 +1132,61 @@ function TaskEditor({
           );
         })}
       </div>
-      <div className="flex justify-end sm:col-span-2">
+      <span className="self-start pt-2 text-[13px] leading-5 text-[#666]">Repeat</span>
+      <RepeatPicker kind={repeatKind} days={customDays} onKind={setRepeatKind} onDays={setCustomDays} />
+      <div className="col-span-2 flex flex-wrap items-center justify-end gap-2 pt-1">
+        <p className="mr-auto text-[13px] text-[#444]">{taskSummary(due, time, repeat, today)}</p>
+        <button type="button" onClick={requestClose} style={{ fontSize: 14, fontWeight: 600 }} className="inline-flex h-10 items-center rounded-xl border-2 border-[#d6d3cd] bg-white px-3.5">
+          Cancel
+        </button>
         <button
-          type="button"
-          onClick={() => onSave({ due, time, priority, tag })}
+          type="submit"
+          disabled={!cleaned}
           style={{ fontSize: 14, fontWeight: 600 }}
-          className="btn-retro inline-flex h-10 items-center rounded-xl bg-[#22c55e] px-3.5"
+          className={`inline-flex h-10 items-center rounded-xl border-2 border-[#1c1917] px-3.5 ${cleaned ? "btn-retro bg-[#fde047]" : "cursor-not-allowed bg-[#fde047]/50"}`}
         >
           Save
         </button>
       </div>
-    </div>
+      </form>
+    </Sheet>
   );
 }
 
 function TaskRow({
   task,
+  stacks,
   today,
   active,
-  editing,
-  focusTitle,
-  focusTick,
+  onFinish,
   onActivate,
   onEdit,
-  onEditDone,
   onDelete,
-  onPatch,
   onPin,
   draggable = false,
   onDragStart,
   onDrop,
 }: {
   task: Task;
+  stacks: Stack[];
   today: string;
   active: boolean;
-  editing: boolean;
-  focusTitle: boolean;
-  focusTick: number;
+  onFinish: () => void;
   onActivate: () => void;
   onEdit: () => void;
-  onEditDone: () => void;
   onDelete: () => void;
-  onPatch: (id: string, patch: Partial<Task>) => void;
   onPin: () => void;
   draggable?: boolean;
   onDragStart?: () => void;
   onDrop?: () => void;
 }) {
-  const titleRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState(false);
   const [dragging, setDragging] = useState(false);
   const overdue = Boolean(task.due && task.due < today && !task.done);
   const dueText = task.due ? `${dueLabel(task.due, today)}${task.time ? ` · ${formatClock(task.time)}` : ""}` : task.time ? formatClock(task.time) : "";
   const reveal = active ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100";
-  const shadow = overdue ? "shadow-[inset_3px_0_0_#e5484d]" : "";
-
-  useEffect(() => {
-    if (editing && focusTitle) titleRef.current?.focus();
-  }, [editing, focusTitle, focusTick]);
+  const meta = [task.tag ? `#${task.tag}` : null, priorityMeta(task.priority), repeatMeta(task), routineMark(stacks, task.id)].filter(Boolean).join(" · ");
 
   useEffect(() => {
     if (!menu) return;
@@ -1046,7 +1200,7 @@ function TaskRow({
   return (
     <li
       draggable={draggable}
-      className={`group relative box-border rounded-[14px] border-2 border-[#1c1917] bg-white px-3 outline-none ${editing ? "py-4" : "h-[52px]"} ${menu ? "z-20" : ""} ${shadow} ${active && !editing ? "bg-[#fffbeb]" : ""} ${dragging ? "opacity-60" : ""}`}
+      className={`group relative box-border rounded-[14px] border-2 border-[#1c1917] px-3 py-2.5 outline-none ${menu ? "z-20" : ""} ${overdue ? "bg-[#fff1f0]" : "bg-white"} ${active && !overdue ? "bg-[#fffbeb]" : ""} ${dragging ? "opacity-60" : ""}`}
       onMouseDown={onActivate}
       onDragStart={(event) => {
         if (!draggable) {
@@ -1070,52 +1224,19 @@ function TaskRow({
         onDrop?.();
       }}
     >
-      <div className={`grid items-center gap-3 outline-none ${draggable ? "grid-cols-[16px_28px_minmax(0,1fr)_auto_auto]" : "grid-cols-[28px_minmax(0,1fr)_auto_auto]"} ${editing ? "" : "h-full"}`} onClick={() => { setMenu(false); onEditDone(); }}>
-        {draggable ? (
-          <button
-            type="button"
-            aria-label={`Reorder ${task.name}`}
-            onClick={(event) => event.stopPropagation()}
-            className={`grid h-4 w-4 cursor-grab place-items-center text-[#6b6862] ${reveal}`}
-          >
-            <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
-              <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-            </svg>
-          </button>
-        ) : null}
+      <div className="grid grid-cols-[28px_minmax(0,1fr)_auto_auto] items-center gap-3 outline-none" onClick={() => setMenu(false)}>
         <span onClick={(event) => event.stopPropagation()}>
-          <Check on={task.done} label={task.name} onToggle={() => onPatch(task.id, { done: !task.done })} />
+          <Check on={task.done || task.lastDone === today} label={task.name} onToggle={onFinish} />
         </span>
-        {editing && focusTitle ? (
-          <input
-            ref={titleRef}
-            aria-label={`Edit ${task.name}`}
-            defaultValue={task.name}
-            onClick={(event) => event.stopPropagation()}
-            onMouseDown={(event) => event.stopPropagation()}
-            onBlur={(event) => {
-              const name = event.target.value.trim();
-              if (name && name !== task.name) onPatch(task.id, { name });
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") event.currentTarget.blur();
-              if (event.key === "Escape") {
-                event.currentTarget.value = task.name;
-                event.stopPropagation();
-                onEditDone();
-              }
-            }}
-            style={{ fontSize: 16, fontWeight: 400, outline: "none" }}
-            className="min-w-0 flex-1 rounded-lg border-2 border-[#1c1917] bg-white px-2 py-1"
-          />
-        ) : (
-          <span style={{ fontSize: 16, fontWeight: 400 }} className={`min-w-0 flex-1 truncate outline-none ${task.done ? "text-[#a8a29e] line-through" : "text-[#1c1917]"}`}>
+        <span className="min-w-0">
+          <span style={{ fontSize: 16, fontWeight: 400 }} className={`block truncate outline-none ${task.done ? "text-[#a8a29e] line-through" : "text-[#1c1917]"}`}>
             {task.name}
           </span>
-        )}
-        <span className="flex shrink-0 items-center gap-1.5">
+          {meta ? <span className="mt-0.5 block truncate text-[12px] text-[#6b6862]">{meta}</span> : null}
+        </span>
+        <span className="flex shrink-0 items-center">
           {overdue && task.due ? (
-            <span className="inline-flex h-7 items-center rounded-full border-2 border-[#b42318] bg-[#ffe1e1] px-2.5 text-[12px] font-medium text-[#b42318]">
+            <span className="inline-flex h-7 items-center rounded-full border-2 border-[#dc2626] bg-[#ffe1e1] px-2.5 text-[12px] font-medium text-[#dc2626]">
               Overdue&nbsp;&nbsp;{formatShortDate(task.due)}
             </span>
           ) : null}
@@ -1124,14 +1245,6 @@ function TaskRow({
               {dueText}
             </span>
           ) : null}
-          {task.priority === null ? null : (
-            <span
-              role="img"
-              aria-label={`Priority ${priorityLabel(task.priority)}`}
-              className={`h-2.5 w-2.5 rounded-full ${task.priority === 2 ? "border border-[#1c1917] bg-[#ff6b6b]" : task.priority === 1 ? "border border-[#1c1917] bg-[#fde047]" : "bg-[#c9c9c9]"}`}
-            />
-          )}
-          {task.tag ? <span className="text-[12px] text-[#6b6862]">#{task.tag}</span> : null}
         </span>
         <span className="flex items-center">
           <button
@@ -1191,17 +1304,121 @@ function TaskRow({
           </div>
         </span>
       </div>
-      {editing ? (
-        <TaskEditor
-          task={task}
-          today={today}
-          draggable={draggable}
-          onSave={(next) => {
-            onPatch(task.id, next);
-            onEditDone();
-          }}
-        />
-      ) : null}
     </li>
+  );
+}
+
+const REPEAT_CHOICES: { id: TaskRepeat["type"] | "never"; label: string }[] = [
+  { id: "never", label: "Never" },
+  { id: "daily", label: "Daily" },
+  { id: "weekdays", label: "Weekdays" },
+  { id: "weekly", label: "Weekly" },
+  { id: "monthly", label: "Monthly" },
+  { id: "custom", label: "Custom" },
+];
+
+function builtRepeat(kind: TaskRepeat["type"] | "never", customDays: number[], due: string | null, today: string): TaskRepeat | null {
+  if (kind === "never") return null;
+  const anchor = due || today;
+  if (kind === "daily") return { type: "daily", days: [0, 1, 2, 3, 4, 5, 6] };
+  if (kind === "weekdays") return { type: "weekdays", days: [1, 2, 3, 4, 5] };
+  if (kind === "weekly") return { type: "weekly", days: [weekdayIndex(anchor)] };
+  if (kind === "monthly") return { type: "monthly", days: [Number(anchor.slice(8))] };
+  return { type: "custom", days: [...customDays].sort((a, b) => a - b) };
+}
+
+function taskSummary(due: string | null, time: string | null, repeat: TaskRepeat | null, today: string) {
+  const when = !due ? "No due date" : due === today ? "Due today" : due === addDays(today, 1) ? "Due tomorrow" : `Due ${formatChipDate(due)}`;
+  const parts = [when];
+  if (time) parts.push(formatClock(time));
+  if (repeat) parts.push(`repeats ${repeatPhrase(repeat, due)}`);
+  return parts.join(" · ");
+}
+
+function RepeatPicker({
+  kind,
+  days,
+  onKind,
+  onDays,
+}: {
+  kind: TaskRepeat["type"] | "never";
+  days: number[];
+  onKind: (kind: TaskRepeat["type"] | "never") => void;
+  onDays: (days: number[]) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Repeat">
+      {REPEAT_CHOICES.map((choice) => (
+        <button key={choice.id} type="button" aria-pressed={kind === choice.id} onClick={() => onKind(choice.id)} style={{ fontSize: 13, fontWeight: 500 }} className={choiceClass(kind === choice.id)}>
+          {choice.label}
+        </button>
+      ))}
+      {kind === "custom" ? (
+        <div className="flex items-center gap-1.5" role="group" aria-label="Repeat days">
+          {DAY_LETTERS.map((letter, index) => {
+            const on = days.includes(index);
+            return (
+              <button
+                key={DAY_NAMES[index]}
+                type="button"
+                aria-pressed={on}
+                aria-label={DAY_NAMES[index]}
+                onClick={() => onDays(on ? days.filter((day) => day !== index) : [...days, index].sort((a, b) => a - b))}
+                className={`grid h-8 w-8 place-items-center rounded-full border-2 text-[12px] ${on ? "border-[#1c1917] bg-[#1c1917] text-white" : "border-[#d6d3cd] bg-white text-[#6b6862]"}`}
+                style={{ fontWeight: 700 }}
+              >
+                {letter}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function RecurringList({ tasks, today, onPatch }: { tasks: Task[]; today: string; onPatch: (id: string, next: Partial<Task>) => void }) {
+  if (!tasks.length) return <p className="mt-4 text-[15px] text-[#6b6862]">No repeating tasks yet.</p>;
+  return (
+    <ul className="mt-5 grid gap-2">
+      {tasks.map((task) => {
+        const days = task.repeat ? repeatDays(task.repeat, task.due) : [];
+        const monthly = task.repeat?.type === "monthly";
+        return (
+          <li key={task.id} className={`rounded-[14px] border-2 border-[#1c1917] bg-white px-3 py-3 ${task.paused ? "opacity-60" : ""}`}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="truncate text-[16px] text-[#1c1917]">{task.name}</p>
+                <p className="mt-0.5 text-[13px] text-[#444]">{task.repeat ? `Repeats ${repeatPhrase(task.repeat, task.due)}` : ""}</p>
+                {monthly ? null : (
+                  <div className="mt-2 flex gap-1" aria-hidden="true">
+                    {DAY_LETTERS.map((letter, index) => (
+                      <span
+                        key={`${task.id}-${DAY_NAMES[index]}`}
+                        className={`grid h-6 w-6 place-items-center rounded-full border text-[11px] ${days.includes(index) ? "border-[#1c1917] bg-[#1c1917] text-white" : "border-[#e7e5e4] bg-white text-[#a8a29e]"}`}
+                        style={{ fontWeight: 700 }}
+                      >
+                        {letter}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="flex items-center gap-3">
+                {task.due ? (
+                  <span className={`inline-flex h-7 items-center rounded-full border-2 px-2.5 text-[12px] font-medium ${task.due < today ? "border-[#dc2626] bg-[#ffe1e1] text-[#dc2626]" : task.due === today ? "border-[#1c1917] bg-[#fde047] text-[#1c1917]" : "border-[#d6d3cd] text-[#1c1917]"}`}>
+                    {task.due < today ? `Overdue  ${formatShortDate(task.due)}` : dueLabel(task.due, today)}
+                  </span>
+                ) : null}
+                <span className="flex items-center gap-2 text-[12px] text-[#6b6862]">
+                  {task.paused ? "Paused" : "On"}
+                  <Switch on={!task.paused} label={task.paused ? `Resume ${task.name}` : `Pause ${task.name}`} onToggle={() => onPatch(task.id, { paused: !task.paused })} />
+                </span>
+              </div>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
