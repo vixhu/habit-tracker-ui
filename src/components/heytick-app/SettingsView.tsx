@@ -483,8 +483,9 @@ const CSS = `
 .heytick-app .set h1.set-title{font-size:clamp(40px,5vw,52px);line-height:1.05}
 .heytick-app .set h2.set-title{font-size:28px;line-height:1.15}
 .set{container:settings / inline-size}
-.set-stack{display:grid;gap:28px;margin-top:28px;align-items:start}
-.set-stack>section{container:setgroup / inline-size;min-width:0}
+.set-stack{margin-top:20px}
+.set-stack>section{container:setgroup / inline-size;min-width:0;margin:0 0 12px}
+.set-stack>.set-logout{margin:4px 0 0}
 .heytick-app .set.os-window{overflow:visible}
 .set-card{container-type:inline-size;margin-top:10px;padding:2px 16px;background:#fff;border:2px solid #1c1917;border-radius:14px;box-shadow:3px 3px 0 #1c1917}
 .set-profile{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #f0eeea}
@@ -517,7 +518,7 @@ const CSS = `
 .set-danger.bad{color:#b42318}
 .set-logout{display:flex;justify-content:flex-end}
 .set-logout-btn{padding:8px 16px;border:2px solid #1c1917;border-radius:999px;background:var(--tick-accent,#fde047);box-shadow:2px 3px 0 #1c1917;font-size:14px;font-weight:700}
-.set-foot{margin:28px 0 4px;text-align:center;font-size:13px;color:#78716c}
+.set-foot{margin:16px 0 4px;text-align:center;font-size:13px;color:#78716c}
 .set-sheet-title{margin:0 0 8px;font-family:inherit;font-weight:700;font-size:28px;letter-spacing:-.03em}
 .set-field{display:grid;gap:6px;margin-top:12px;font-size:13px;font-weight:700}
 .set-field input,.set-field textarea{width:100%;padding:8px 10px;border:2px solid #1c1917;border-radius:12px;background:#fff;font:inherit;font-weight:400}
@@ -527,8 +528,9 @@ const CSS = `
 .set-keys kbd{padding:1px 6px;border:2px solid #1c1917;border-radius:6px;background:#fff;font-family:inherit;font-size:12px}
 .set-about,.set-recap{margin:8px 0 0;font-size:15px}
 @container settings (min-width:960px){
-  .set-stack{grid-template-columns:1fr 1fr;column-gap:24px}
-  .set-span{grid-column:1 / -1}
+  .set-stack{columns:2;column-gap:12px}
+  .set-stack>section,.set-stack>.set-logout{break-inside:avoid}
+  .set-span{column-span:all}
 }
 @container setgroup (min-width:500px){
   .set-card{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-content:start}
