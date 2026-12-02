@@ -179,6 +179,7 @@ export default function ChallengeDetail({
         .cd-today { animation: cd-pulse 1.6s ease-in-out infinite; }
         @media (prefers-reduced-motion: reduce) { .cd-today { animation: none; } }
         .heytick-app .os-window.challenge-open { overflow: visible; }
+        .heytick-root.heytick-app h2.cd-h { margin: 0; font-size: 25px; line-height: 1.1; }
       `}</style>
       <Window className="challenge-open w-full">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -293,7 +294,7 @@ export default function ChallengeDetail({
 
         <section className="mt-5 rounded-xl border-2 border-[#1c1917] bg-white p-4 shadow-[2px_2px_0_#1c1917]">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="tracking-tight text-[#1c1917]" style={{ fontSize: 25, fontWeight: 700, lineHeight: 1.1 }}>The journey</h2>
+            <h2 className="cd-h text-[#1c1917]">The journey</h2>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono-retro text-[11px] text-[#6b6862]">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-3 w-3 rounded-[3px] border border-[#1c1917] bg-[#22c55e]" aria-hidden="true" />
@@ -320,7 +321,7 @@ export default function ChallengeDetail({
             </div>
           </div>
           <div
-            className={`mt-4 grid gap-2 ${
+            className={`mt-6 grid gap-2 ${
               challenge.days === 7
                 ? "grid-cols-7"
                 : challenge.days === 14
@@ -373,14 +374,14 @@ export default function ChallengeDetail({
         <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
           <section className="rounded-xl border-2 border-[#1c1917] bg-white p-4 shadow-[2px_2px_0_#1c1917]">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 tracking-tight text-[#1c1917]" style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.1 }}>
+              <h2 className="cd-h flex items-center gap-2 text-[#1c1917]">
                 The leaderboard
                 <span className="rounded-full border border-[#1c1917]/25 bg-[#faf9f6] px-2 py-0.5 font-mono-retro text-[12px] font-bold text-[#6b6862]">
                   {challenge.people.length}
                 </span>
               </h2>
             </div>
-            <ol className="mt-3.5 grid gap-2.5">
+            <ol className="mt-6 grid gap-3">
               {board.map((row) => {
                 const yours = row.name.toLowerCase() === "you";
                 const checked = here(row.name);
@@ -464,8 +465,8 @@ export default function ChallengeDetail({
           </section>
 
           <section className="rounded-xl border-2 border-[#1c1917] bg-white p-4 shadow-[2px_2px_0_#1c1917]">
-            <h2 className="tracking-tight text-[#1c1917]" style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.1 }}>Crew activity</h2>
-            <ul className="mt-3.5 grid gap-2.5">
+            <h2 className="cd-h text-[#1c1917]">Crew activity</h2>
+            <ul className="mt-6 grid gap-3">
               {board.filter((row) => here(row.name)).map((row) => {
                 const id = `act-${row.name}`;
                 return (
