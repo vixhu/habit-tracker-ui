@@ -10,12 +10,6 @@ const DAY_PRESETS = [7, 14, 30, 75];
 const SHORT_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-const TEMPLATES: { name: string; days: number; goal: string }[] = [
-  { name: "7-day streak", days: 7, goal: "Check in every day for a week" },
-  { name: "30-day habit", days: 30, goal: "Keep one habit for a month" },
-  { name: "Weekend warrior", days: 8, goal: "Show up on the weekend" },
-];
-
 type Tab = "mine" | "discover" | "invites";
 type Draft = {
   id: string;
@@ -28,13 +22,13 @@ type Draft = {
   invited: string[];
 };
 
-function blankDraft(seed?: { name: string; days: number; goal: string }): Draft {
+function blankDraft(): Draft {
   return {
     id: `c-${Date.now()}`,
-    name: seed?.name ?? "",
-    goal: seed?.goal ?? "",
+    name: "",
+    goal: "",
     habitId: "",
-    days: String(seed?.days ?? 7),
+    days: "7",
     visibility: "public",
     handle: "",
     invited: [],
@@ -153,7 +147,7 @@ export default function ChallengesView({ data, onChange }: { data: DashData; onC
   }
 
   return (
-    <Window>
+    <Window className="flex min-h-[calc(100dvh-8.5rem)] flex-col md:min-h-[calc(100dvh-1.5rem)]" bodyClassName="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Challenges</h1>
@@ -199,10 +193,10 @@ export default function ChallengesView({ data, onChange }: { data: DashData; onC
         ))}
       </div>
 
-      <div className="mt-4" role="tabpanel">
+      <div className="mt-4 flex min-h-0 flex-1 flex-col" role="tabpanel">
         {tab === "mine" ? (
           mine.length ? (
-            <ul className="grid gap-3">
+            <ul className="grid content-start gap-3 lg:grid-cols-3">
               {mine.map((challenge) => (
                 <ChallengeCard
                   key={challenge.id}
@@ -211,10 +205,10 @@ export default function ChallengesView({ data, onChange }: { data: DashData; onC
                   hot={challenge.id === activeId}
                   actions={
                     <>
-                      <button type="button" className="btn-retro rounded-xl bg-white px-3 py-1.5 text-[13px] font-bold" style={{ fontWeight: 700 }} onClick={() => setOpenId(challenge.id)}>
+                      <button type="button" className="btn-retro rounded-full bg-white px-2.5 py-1 text-[12px]" style={{ fontWeight: 700 }} onClick={() => setOpenId(challenge.id)}>
                         Invite
                       </button>
-                      <button type="button" className="btn-retro rounded-xl bg-[#1c1917] px-3 py-1.5 text-[13px] text-white" style={{ fontWeight: 700 }} onClick={() => setOpenId(challenge.id)}>
+                      <button type="button" className="btn-retro rounded-full bg-[#1c1917] px-2.5 py-1 text-[12px] text-white" style={{ fontWeight: 700 }} onClick={() => setOpenId(challenge.id)}>
                         Open
                       </button>
                     </>
@@ -245,7 +239,7 @@ export default function ChallengesView({ data, onChange }: { data: DashData; onC
 
         {tab === "discover" ? (
           discover.length ? (
-            <ul className="grid gap-3">
+            <ul className="grid content-start gap-3 lg:grid-cols-3">
               {discover.map((challenge) => (
                 <ChallengeCard
                   key={challenge.id}
@@ -254,7 +248,7 @@ export default function ChallengesView({ data, onChange }: { data: DashData; onC
                   hot={false}
                   showProgress={false}
                   actions={
-                    <button type="button" className="btn-retro rounded-xl bg-[#fde047] px-3 py-1.5 text-[13px]" style={{ fontWeight: 700 }} onClick={() => join(challenge)}>
+                    <button type="button" className="btn-retro rounded-full bg-[#fde047] px-2.5 py-1 text-[12px]" style={{ fontWeight: 700 }} onClick={() => join(challenge)}>
                       Join
                     </button>
                   }
@@ -268,7 +262,7 @@ export default function ChallengesView({ data, onChange }: { data: DashData; onC
 
         {tab === "invites" ? (
           data.invites.length ? (
-            <ul className="grid gap-3">
+            <ul className="grid content-start gap-3 lg:grid-cols-3">
               {data.invites.map((invite) => (
                 <li key={invite.id} className="rounded-xl border-2 border-[#1c1917] bg-white p-4 shadow-[2px_2px_0_#1c1917]">
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -297,28 +291,6 @@ export default function ChallengesView({ data, onChange }: { data: DashData; onC
           )
         ) : null}
       </div>
-
-      <section className="mt-6">
-        <h2 className="text-[16px] font-semibold tracking-tight">Start from a template</h2>
-        <ul className="mt-3 grid gap-3 sm:grid-cols-3">
-          {TEMPLATES.map((template) => (
-            <li key={template.name}>
-              <button
-                type="button"
-                className="h-full w-full rounded-xl border-2 border-[#1c1917] bg-white p-3 text-left shadow-[2px_2px_0_#1c1917] hover:bg-[#fffbe6]"
-                onClick={() => {
-                  setCopied(false);
-                  setDraft(blankDraft(template));
-                }}
-              >
-                <span className="block text-[15px] font-semibold">{template.name}</span>
-                <span className="mt-1 block text-[13px] text-[#6b6862]">{template.goal}</span>
-                <span className="mt-2 block font-mono-retro text-[11px] text-[#6b6862]">{template.days} days</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
 
       {draft ? (
         <Sheet
@@ -696,47 +668,52 @@ function ChallengeCard({
   actions: ReactNode;
 }) {
   const people = [...challenge.people, ...challenge.invited.map((name) => `@${name}`)];
+  const pct = Math.round(rate(challenge) * 100);
   return (
-    <li className={`rounded-xl border-2 border-[#1c1917] p-4 shadow-[2px_2px_0_#1c1917] ${hot ? "bg-[#fde047]" : "bg-white"}`}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <li className={`flex min-w-0 flex-col gap-2.5 rounded-xl border-2 border-[#1c1917] p-3 shadow-[2px_2px_0_#1c1917] ${hot ? "bg-[#fde047]" : "bg-white"}`}>
+      <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <span className={`inline-flex rounded-full border-2 border-[#1c1917] px-2 py-0.5 font-mono-retro text-[10px] uppercase ${challenge.visibility === "public" ? "bg-white" : "bg-[#faf9f6]"}`}>
-            {challenge.visibility}
-          </span>
-          <h2 className="mt-2 text-[18px] font-semibold tracking-tight">{challenge.name}</h2>
-          <p className="mt-1 text-[14px] text-[#444]">{challenge.goal || habit}</p>
+          <div className="flex items-center gap-2">
+            <span className={`inline-flex shrink-0 rounded-full border-2 border-[#1c1917] px-2 py-0.5 font-mono-retro text-[10px] uppercase ${challenge.visibility === "public" ? "bg-white" : "bg-[#faf9f6]"}`}>
+              {challenge.visibility}
+            </span>
+            <h2 className="truncate text-[16px] font-semibold tracking-tight">{challenge.name}</h2>
+          </div>
+          <p className="mt-1 truncate text-[13px] text-[#444]">{challenge.goal || habit}</p>
         </div>
-        <div className="flex flex-wrap gap-2">{actions}</div>
       </div>
       {showProgress ? (
-        <div className="mt-3">
+        <div>
           <div className="mb-1 flex justify-between font-mono-retro text-[11px] text-[#6b6862]">
             <span>
               {challenge.doneDays} of {challenge.days} days
             </span>
-            <span>{Math.round(rate(challenge) * 100)}%</span>
+            <span>{pct}%</span>
           </div>
-          <span className="block h-3 overflow-hidden rounded-full border-2 border-[#1c1917] bg-white">
-            <span className={`block h-full ${hot ? "bg-[#1c1917]" : "bg-[#fde047]"}`} style={{ width: `${Math.round(rate(challenge) * 100)}%` }} />
+          <span className="block h-2.5 overflow-hidden rounded-full border-2 border-[#1c1917] bg-white">
+            <span className={`block h-full ${hot ? "bg-[#1c1917]" : "bg-[#fde047]"}`} style={{ width: `${pct}%` }} />
           </span>
         </div>
       ) : (
-        <p className="mt-3 font-mono-retro text-[11px] text-[#6b6862]">{challenge.days} days</p>
+        <p className="font-mono-retro text-[11px] text-[#6b6862]">{challenge.days} days</p>
       )}
-      <div className="mt-3 flex items-center gap-2">
-        <span className="flex">
-          {people.slice(0, 5).map((name, index) => (
-            <span
-              key={`${name}-${index}`}
-              title={name}
-              className={`grid h-7 w-7 place-items-center rounded-full border-2 border-[#1c1917] text-[10px] ${index ? "-ml-2" : ""} ${name.toLowerCase() === "you" ? "bg-[#fde047]" : "bg-white"}`}
-              style={{ fontWeight: 700 }}
-            >
-              {initials(name.replace(/^@/, ""))}
-            </span>
-          ))}
-        </span>
-        <span className="font-mono-retro text-[11px] text-[#6b6862]">{people.length} people</span>
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="flex">
+            {people.slice(0, 4).map((name, index) => (
+              <span
+                key={`${name}-${index}`}
+                title={name}
+                className={`grid h-6 w-6 place-items-center rounded-full border-2 border-[#1c1917] text-[10px] ${index ? "-ml-1.5" : ""} ${name.toLowerCase() === "you" ? "bg-[#fde047]" : "bg-white"}`}
+                style={{ fontWeight: 700 }}
+              >
+                {initials(name.replace(/^@/, ""))}
+              </span>
+            ))}
+          </span>
+          <span className="font-mono-retro text-[11px] text-[#6b6862]">{people.length} {people.length === 1 ? "person" : "people"}</span>
+        </div>
+        <div className="flex shrink-0 gap-1.5">{actions}</div>
       </div>
     </li>
   );

@@ -57,6 +57,8 @@ export type Challenge = {
   joined: boolean;
   people: string[];
   invited: string[];
+  scores: Record<string, number>;
+  lastCheck: string | null;
 };
 
 export type ChallengeInvite = {
@@ -180,6 +182,8 @@ export function seed(): DashData {
         joined: true,
         people: ["You", "Ava", "Noah"],
         invited: [],
+        scores: { Ava: 21, Noah: 14 },
+        lastCheck: null,
       },
       {
         id: "c-pages",
@@ -193,6 +197,8 @@ export function seed(): DashData {
         joined: true,
         people: ["You", "Mia", "Leo"],
         invited: [],
+        scores: { Mia: 11, Leo: 7 },
+        lastCheck: null,
       },
       {
         id: "c-walk",
@@ -206,6 +212,8 @@ export function seed(): DashData {
         joined: false,
         people: ["Priya", "Omar", "Jules"],
         invited: [],
+        scores: { Priya: 16, Omar: 12, Jules: 9 },
+        lastCheck: null,
       },
       {
         id: "c-focus",
@@ -219,6 +227,8 @@ export function seed(): DashData {
         joined: false,
         people: ["Sam", "Rae"],
         invited: [],
+        scores: { Sam: 8, Rae: 5 },
+        lastCheck: null,
       },
     ],
     invites: [
@@ -291,7 +301,21 @@ function normalizeChallenge(raw: Partial<Challenge> | null | undefined): Challen
     joined: Boolean(raw.joined),
     people: Array.isArray(raw.people) ? raw.people.filter((name): name is string => typeof name === "string" && Boolean(name.trim())) : [],
     invited: Array.isArray(raw.invited) ? raw.invited.filter((name): name is string => typeof name === "string" && Boolean(name.trim())) : [],
+    scores: scoresFor(raw.id, raw.scores),
+    lastCheck: typeof raw.lastCheck === "string" && ISO_DAY.test(raw.lastCheck) ? raw.lastCheck : null,
   };
+}
+
+function scoresFor(id: string, raw: Challenge["scores"] | undefined) {
+  const cleaned: Record<string, number> = {};
+  if (raw && typeof raw === "object") {
+    for (const [name, value] of Object.entries(raw)) {
+      if (name.trim() && typeof value === "number" && value >= 0) cleaned[name] = Math.round(value);
+    }
+    return cleaned;
+  }
+  const sample = seed().challenges.find((challenge) => challenge.id === id);
+  return sample ? { ...sample.scores } : cleaned;
 }
 
 function normalizeInvite(raw: Partial<ChallengeInvite> | null | undefined): ChallengeInvite | null {
@@ -496,13 +520,20 @@ export function toCsv(data: DashData) {
   return lines.join("\n");
 }
 
+export function challengeFromHash(hash: string) {
+  const raw = decodeURIComponent(hash.replace(/^#/, ""));
+  if (!raw.startsWith("challenges/")) return null;
+  const id = raw.slice("challenges/".length).split("/")[0];
+  return id || null;
+}
+
 export function viewFromHash(hash: string): ViewId {
   const raw = hash.replace("#", "");
   if (raw === "tasks") return "tasks";
   if (raw === "calendar") return "calendar";
   if (raw === "weekly" || raw === "year" || raw === "pixels") return "stats";
   if (raw === "routines") return "routines";
-  if (raw === "challenges") return "challenges";
+  if (raw === "challenges" || raw.startsWith("challenges/")) return "challenges";
   if (raw === "stats" || raw === "progress") return "stats";
   if (raw === "account") return "account";
   if (raw === "settings") return "settings";
