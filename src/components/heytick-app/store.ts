@@ -290,13 +290,14 @@ export function isChecked(data: DashData, date: string, habitId: string) {
 }
 
 export function isSkipped(data: DashData, date: string, habitId: string) {
-  return (data.skips[date] || []).includes(habitId);
+  return ((data.skips || {})[date] || []).includes(habitId);
 }
 
-function dropId(map: Record<string, string[]>, date: string, habitId: string) {
-  const next = new Set(map[date] || []);
+function dropId(map: Record<string, string[]> | undefined, date: string, habitId: string) {
+  const source = map || {};
+  const next = new Set(source[date] || []);
   next.delete(habitId);
-  return { ...map, [date]: [...next] };
+  return { ...source, [date]: [...next] };
 }
 
 export function stackProgress(data: DashData, stackId: string, date: string) {
@@ -325,10 +326,10 @@ export function toggleCheck(data: DashData, date: string, habitId: string): Dash
 }
 
 export function toggleSkip(data: DashData, date: string, habitId: string): DashData {
-  const current = new Set(data.skips[date] || []);
+  const current = new Set((data.skips || {})[date] || []);
   if (current.has(habitId)) current.delete(habitId);
   else current.add(habitId);
-  return { ...data, checks: dropId(data.checks, date, habitId), skips: { ...data.skips, [date]: [...current] } };
+  return { ...data, checks: dropId(data.checks, date, habitId), skips: { ...(data.skips || {}), [date]: [...current] } };
 }
 
 export function pixelValue(data: DashData, date: string, habitId: string | "all") {
