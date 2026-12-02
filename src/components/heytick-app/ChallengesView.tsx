@@ -247,6 +247,7 @@ export default function ChallengesView({
       <>
         {opened ? (
           <ChallengeDetail
+            key={opened.id}
             data={data}
             challenge={opened}
             today={today}

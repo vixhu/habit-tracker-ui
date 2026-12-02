@@ -86,12 +86,6 @@ export default function ChallengeDetail({
   const [nudged, setNudged] = useState<string[]>([]);
   const [cheers, setCheers] = useState<Record<string, { fire: boolean; clap: boolean }>>({});
   useEffect(() => {
-    setMenuOpen(false);
-    setEnding(false);
-    setInviting(false);
-    setShared(false);
-  }, [challenge.id]);
-  useEffect(() => {
     if (!menuOpen) return;
     function onKey(event: KeyboardEvent) {
       if (event.key !== "Escape" || inviting) return;
