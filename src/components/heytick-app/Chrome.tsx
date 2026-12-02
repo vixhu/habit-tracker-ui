@@ -4,12 +4,18 @@ import Image from "next/image";
 import type { ViewId } from "./store";
 
 const NAV: [ViewId, string][] = [
+  ["overview", "Overview"],
   ["habits", "Habits"],
   ["tasks", "Tasks"],
   ["calendar", "Calendar"],
   ["routines", "Routines"],
+  ["focus", "Focus"],
+  ["goals", "Goals"],
   ["challenges", "Challenges"],
+  ["journal", "Journal"],
   ["stats", "Progress"],
+  ["review", "Weekly review"],
+  ["integrations", "Integrations"],
   ["settings", "Settings"],
 ];
 
@@ -25,8 +31,26 @@ function NavIcon({ id }: { id: ViewId }) {
     strokeLinejoin: "round" as const,
     "aria-hidden": true,
   };
+  if (id === "overview") {
+    return <svg {...common}><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>;
+  }
   if (id === "habits") {
     return <svg {...common}><path d="M5 12.5 9.2 17 19 7" /></svg>;
+  }
+  if (id === "focus") {
+    return <svg {...common}><circle cx="12" cy="12" r="8" /><path d="M12 8v4l2.5 1.5" /></svg>;
+  }
+  if (id === "goals") {
+    return <svg {...common}><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="4" /><circle cx="12" cy="12" r="1" fill="currentColor" /></svg>;
+  }
+  if (id === "journal") {
+    return <svg {...common}><path d="M6 4h11a2 2 0 0 1 2 2v14H8a2 2 0 0 0-2 2V4z" /><path d="M6 4a2 2 0 0 0-2 2v14" /></svg>;
+  }
+  if (id === "review") {
+    return <svg {...common}><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 10h16M8 15l2 2 4-4" /></svg>;
+  }
+  if (id === "integrations") {
+    return <svg {...common}><path d="M9 7v4a3 3 0 0 0 6 0V7" /><path d="M12 14v3M9 20h6" /></svg>;
   }
   if (id === "tasks") {
     return <svg {...common}><rect x="4" y="4" width="16" height="16" rx="2" /><path d="m8 12 2.5 2.5L16 9" /></svg>;
@@ -98,6 +122,13 @@ export default function Chrome({
         })}
       </nav>
       <div className="sidebar-footer">
+        <div className={view === "plus" ? "sidebar-plus active" : "sidebar-plus"}>
+          <p className="sidebar-plus-name">Heytick Plus</p>
+          <p className="sidebar-plus-line">Make more of every day.</p>
+          <button type="button" className="sidebar-plus-cta" aria-current={view === "plus" ? "page" : undefined} onClick={() => onView("plus")}>
+            Upgrade plan
+          </button>
+        </div>
         <Logo onView={onView} />
       </div>
     </aside>
@@ -161,7 +192,7 @@ export function Dock({
         aria-label="Mobile dashboard"
       >
         <div className="flex w-max items-center gap-1">
-          {NAV.map(([id, label]) => {
+          {[...NAV, ["plus", "Heytick Plus"] as [ViewId, string]].map(([id, label]) => {
             const active = view === id;
             return (
               <button

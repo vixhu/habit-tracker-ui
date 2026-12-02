@@ -12,6 +12,7 @@ import Chrome, { Dock } from "./Chrome";
 import { habitLabel, stackLabel } from "./labels";
 import SettingsView from "./SettingsView";
 import type { HabitFormValue } from "./CreateHabitDialog";
+import { FocusView, NoteView, OverviewView, ReviewView } from "./RailViews";
 import { type DashData, type DashSettings, type Habit, type ViewId, applyAmount, bestStreak, challengeFromHash, clearProgress, currentStreak, isChecked, loadDash, parseDash, pathForView, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, toggleTask, viewFromHash, weeklyScore } from "./store";
 import { AccountView, CalendarView, ChallengesView, RoutinesView, StatsView, TasksView } from "./Sections";
 import TodayView, { suggestHabit } from "./TodayView";
@@ -407,7 +408,7 @@ export default function HeytickDashboard() {
 
   return (
     <div
-      className={`heytick-root heytick-app md:flex${view === "habits" || view === "tasks" || view === "stats" || view === "settings" || view === "account" || view === "routines" || (view === "challenges" && challengeId) ? " heytick-lock" : ""}`}
+      className={`heytick-root heytick-app md:flex${view === "habits" || view === "tasks" || view === "stats" || view === "settings" || view === "account" || view === "routines" || view === "overview" || view === "focus" || view === "goals" || view === "journal" || view === "review" || view === "integrations" || view === "plus" || (view === "challenges" && challengeId) ? " heytick-lock" : ""}`}
       data-theme={dark ? "dark" : "light"}
       data-accent={data.settings.buddyTheme}
       data-dots={data.settings.dots ? "on" : "off"}
@@ -421,6 +422,26 @@ export default function HeytickDashboard() {
         onProfile={() => openView("account")}
       />
       <main className="min-w-0 flex-1 px-3 pt-3 pb-28 md:flex md:min-h-screen md:flex-col md:py-3">
+        {view === "overview" ? <OverviewView data={data} today={today} streak={streak} /> : null}
+        {view === "focus" ? (
+          <FocusView
+            focus={focus}
+            running={running}
+            onToggle={() => {
+              if (seconds === 0) setSeconds(25 * 60);
+              setRunning((value) => !value);
+            }}
+            onReset={() => {
+              setRunning(false);
+              setSeconds(25 * 60);
+            }}
+          />
+        ) : null}
+        {view === "goals" ? <NoteView id="goals" /> : null}
+        {view === "journal" ? <NoteView id="journal" /> : null}
+        {view === "review" ? <ReviewView week={week} /> : null}
+        {view === "integrations" ? <NoteView id="integrations" /> : null}
+        {view === "plus" ? <NoteView id="plus" /> : null}
         {view === "habits" ? (
           <TodayView
             data={data}

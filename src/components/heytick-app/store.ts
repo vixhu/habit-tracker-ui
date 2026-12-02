@@ -1,6 +1,21 @@
 import { addDays, diffDays, formatShortDate, todayISO, weekdayIndex } from "@/lib/dates";
 
-export type ViewId = "habits" | "tasks" | "calendar" | "routines" | "challenges" | "stats" | "account" | "settings";
+export type ViewId =
+  | "overview"
+  | "habits"
+  | "tasks"
+  | "calendar"
+  | "routines"
+  | "focus"
+  | "goals"
+  | "challenges"
+  | "journal"
+  | "stats"
+  | "review"
+  | "integrations"
+  | "settings"
+  | "plus"
+  | "account";
 export type BuddyTheme = "yellow" | "pink" | "sky" | "mint";
 
 export type RoutineItem =
@@ -996,14 +1011,21 @@ export function challengeFromHash(hash: string) {
 
 export function viewFromHash(hash: string): ViewId {
   const raw = hash.replace(/^#/, "");
+  if (raw === "overview") return "overview";
   if (raw === "tasks") return "tasks";
   if (raw === "calendar") return "calendar";
   if (raw === "weekly" || raw === "year" || raw === "pixels") return "stats";
   if (raw === "routines") return "routines";
+  if (raw === "focus") return "focus";
+  if (raw === "goals") return "goals";
   if (raw === "challenges" || raw.startsWith("challenges/")) return "challenges";
+  if (raw === "journal") return "journal";
   if (raw === "stats" || raw === "progress") return "stats";
+  if (raw === "review") return "review";
+  if (raw === "integrations") return "integrations";
   if (raw === "account") return "account";
   if (raw === "settings") return "settings";
+  if (raw === "plus") return "plus";
   return "habits";
 }
 
