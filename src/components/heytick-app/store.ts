@@ -3,7 +3,8 @@ import { addDays, diffDays, todayISO, weekdayIndex } from "@/lib/dates";
 export type ViewId = "habits" | "tasks" | "calendar" | "routines" | "challenges" | "stats" | "account" | "settings";
 export type BuddyTheme = "yellow" | "pink" | "sky" | "mint";
 
-export type Stack = { id: string; name: string; emoji: string };
+export type RoutineItem = { id: string; kind: "habit"; habitId: string } | { id: string; kind: "task"; taskId: string };
+export type Stack = { id: string; name: string; emoji: string; days: number[]; time: string; items: RoutineItem[] };
 export type Habit = { id: string; stackId: string; name: string; tag: string };
 export type TaskPriority = 0 | 1 | 2;
 export type Task = {
@@ -113,10 +114,45 @@ export function seed(): DashData {
   const skips: Record<string, string[]> = { [addDays(today, -1)]: ["read"] };
   return {
     stacks: [
-      { id: "morning", name: "Morning", emoji: "" },
-      { id: "gym", name: "Gym", emoji: "" },
-      { id: "focus", name: "Deep work", emoji: "" },
-      { id: "sleep", name: "Sleep", emoji: "" },
+      {
+        id: "morning",
+        name: "Morning",
+        emoji: "sun",
+        days: [0, 1, 2, 3, 4, 5, 6],
+        time: "08:00",
+        items: [
+          { id: "rh-water", kind: "habit", habitId: "water" },
+          { id: "rh-bed", kind: "habit", habitId: "bed" },
+          { id: "rh-read", kind: "habit", habitId: "read" },
+        ],
+      },
+      {
+        id: "gym",
+        name: "Gym",
+        emoji: "bolt",
+        days: [1, 3, 5],
+        time: "17:00",
+        items: [{ id: "rh-walk", kind: "habit", habitId: "walk" }],
+      },
+      {
+        id: "focus",
+        name: "Deep work",
+        emoji: "target",
+        days: [1, 2, 3, 4, 5],
+        time: "10:00",
+        items: [
+          { id: "rh-block", kind: "habit", habitId: "block" },
+          { id: "rt-t3", kind: "task", taskId: "t3" },
+        ],
+      },
+      {
+        id: "sleep",
+        name: "Sleep",
+        emoji: "moon",
+        days: [0, 1, 2, 3, 4, 5, 6],
+        time: "22:00",
+        items: [{ id: "rh-phone", kind: "habit", habitId: "phone" }],
+      },
     ],
     tasks: [
       {
@@ -391,6 +427,48 @@ function normalizeInvite(raw: Partial<ChallengeInvite> | null | undefined): Chal
   };
 }
 
+const ROUTINE_DAYS: Record<string, number[]> = {
+  gym: [1, 3, 5],
+  focus: [1, 2, 3, 4, 5],
+};
+const ROUTINE_TIME: Record<string, string> = {
+  gym: "17:00",
+  focus: "10:00",
+  sleep: "22:00",
+};
+const ROUTINE_ICON: Record<string, string> = {
+  morning: "sun",
+  gym: "bolt",
+  focus: "target",
+  sleep: "moon",
+};
+
+function normalizeStack(raw: Partial<Stack> | null | undefined, habits: Habit[], tasks: Task[], morning: string): Stack | null {
+  if (!raw || typeof raw.id !== "string" || typeof raw.name !== "string" || !raw.name.trim()) return null;
+  const days = Array.isArray(raw.days) ? raw.days.filter((day): day is number => typeof day === "number" && day >= 0 && day <= 6) : [];
+  const time = typeof raw.time === "string" && CLOCK.test(raw.time) ? raw.time.slice(0, 5) : raw.id === "morning" ? morning || "08:00" : ROUTINE_TIME[raw.id] || "08:00";
+  const emoji = typeof raw.emoji === "string" && raw.emoji.trim() ? raw.emoji.trim() : ROUTINE_ICON[raw.id] || "stack";
+  const hadItems = Array.isArray(raw.items);
+  const saved = hadItems ? raw.items!.filter((item): item is RoutineItem => Boolean(item) && (item.kind === "habit" || item.kind === "task") && typeof item.id === "string") : [];
+  const stackHabits = habits.filter((habit) => habit.stackId === raw.id);
+  const ordered: string[] = [];
+  for (const item of saved) {
+    if (item.kind === "habit" && stackHabits.some((habit) => habit.id === item.habitId) && !ordered.includes(item.habitId)) ordered.push(item.habitId);
+  }
+  for (const habit of stackHabits) if (!ordered.includes(habit.id)) ordered.push(habit.id);
+  const items: RoutineItem[] = ordered.map((habitId) => ({ id: `rh-${habitId}`, kind: "habit", habitId }));
+  if (hadItems) {
+    for (const item of saved) {
+      if (item.kind === "task" && tasks.some((task) => task.id === item.taskId) && !items.some((row) => row.kind === "task" && row.taskId === item.taskId)) items.push(item);
+    }
+  } else {
+    for (const task of tasks) {
+      if (task.habitId && ordered.includes(task.habitId)) items.push({ id: `rt-${task.id}`, kind: "task", taskId: task.id });
+    }
+  }
+  return { id: raw.id, name: raw.name.trim(), emoji, days: days.length ? [...new Set(days)].sort((a, b) => a - b) : ROUTINE_DAYS[raw.id] || [0, 1, 2, 3, 4, 5, 6], time, items };
+}
+
 function withFinishedSample(current: Challenge[], samples: Challenge[], ended: string[]) {
   const finished = samples.find((challenge) => challenge.id === "c-gym");
   if (!finished || ended.includes(finished.id) || current.some((challenge) => challenge.id === finished.id)) return current;
@@ -417,7 +495,11 @@ function normalize(raw: Partial<DashData> | null): DashData {
     return { ...task, focus: false };
   });
   return {
-    stacks: raw.stacks.length ? raw.stacks : base.stacks,
+    stacks: raw.stacks.length
+      ? raw.stacks
+          .map((stack) => normalizeStack(stack, raw.habits || [], capped, base.settings.morningTime))
+          .filter((stack): stack is Stack => stack !== null)
+      : base.stacks,
     habits: raw.habits,
     tasks: capped,
     checks: raw.checks && typeof raw.checks === "object" ? raw.checks : {},

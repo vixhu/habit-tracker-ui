@@ -258,7 +258,7 @@ export default function HeytickDashboard() {
     const title = stackName.trim();
     if (!title) return;
     const id = `s-${Date.now()}`;
-    commit({ ...data, stacks: [...data.stacks, { id, name: title, emoji: "" }] });
+    commit({ ...data, stacks: [...data.stacks, { id, name: title, emoji: "stack", days: [0, 1, 2, 3, 4, 5, 6], time: "08:00", items: [] }] });
     setStackId(id);
     setStackName("");
     setNaming(false);
@@ -363,7 +363,7 @@ export default function HeytickDashboard() {
 
   return (
     <div
-      className={`heytick-root heytick-app md:flex${view === "stats" || view === "settings" || view === "account" || (view === "challenges" && challengeId) ? " heytick-lock" : ""}`}
+      className={`heytick-root heytick-app md:flex${view === "stats" || view === "settings" || view === "account" || view === "routines" || (view === "challenges" && challengeId) ? " heytick-lock" : ""}`}
       data-theme={dark ? "dark" : "light"}
       data-accent={data.settings.buddyTheme}
       data-dots={data.settings.dots ? "on" : "off"}
@@ -443,7 +443,7 @@ export default function HeytickDashboard() {
             }
           />
         ) : null}
-        {view === "routines" ? <RoutinesView data={data} /> : null}
+        {view === "routines" ? <RoutinesView data={data} today={today} onChange={commit} /> : null}
         {view === "challenges" ? <ChallengesView data={data} today={today} challengeId={challengeId} onChange={commit} onOpenChallenge={openChallenge} /> : null}
         {view === "stats" ? (
           <StatsView data={data} today={today} />

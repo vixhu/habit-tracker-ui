@@ -49,12 +49,15 @@ function NavIcon({ id }: { id: ViewId }) {
 function Logo({ onView }: { onView: (view: ViewId) => void }) {
   return (
     <button type="button" className="sidebar-item" onClick={() => onView("habits")}>
-      <span className="sidebar-slot sidebar-mark">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1c1917" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <span
+        className="sidebar-slot sidebar-mark shadow-[2px_2px_0_#1c1917]"
+        style={{ width: 36, height: 36, flex: "0 0 36px", borderRadius: 10 }}
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1c1917" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <polyline points="20 6 9 17 4 12" />
         </svg>
       </span>
-      <span className="sidebar-label font-extrabold tracking-tight text-stone-900" style={{ fontSize: 20, fontWeight: 800 }}>heytick</span>
+      <span className="sidebar-label font-extrabold tracking-tight text-stone-900" style={{ fontSize: 24, fontWeight: 800, lineHeight: 1 }}>heytick</span>
     </button>
   );
 }
