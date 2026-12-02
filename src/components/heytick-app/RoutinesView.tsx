@@ -87,11 +87,41 @@ function minutesNow(timeZone: string) {
 }
 
 function awayLabel(delta: number) {
-  if (delta < 60) return `in ${Math.max(delta, 1)}m`;
+  if (delta < 60) return `in ${Math.max(delta, 1)} min`;
   const hours = Math.floor(delta / 60);
   const minutes = delta % 60;
   if (!minutes) return `in ${hours}h`;
   return `in ${hours}h ${minutes}m`;
+}
+
+function agoLabel(delta: number) {
+  if (delta < 60) return `${Math.max(delta, 1)}m ago`;
+  const hours = Math.floor(delta / 60);
+  const minutes = delta % 60;
+  if (!minutes) return `${hours}h ago`;
+  return `${hours}h ${minutes}m ago`;
+}
+
+function minutesToTime(total: number) {
+  const clamped = Math.max(0, Math.min(23 * 60 + 59, total));
+  const hours = Math.floor(clamped / 60);
+  const minutes = clamped % 60;
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+}
+
+function isRoutineSkipped(data: DashData, date: string, stackId: string) {
+  return ((data.skips || {})[date] || []).includes(`routine:${stackId}`);
+}
+
+function toggleRoutineSkip(data: DashData, date: string, stackId: string): DashData {
+  const key = `routine:${stackId}`;
+  const current = new Set((data.skips || {})[date] || []);
+  if (current.has(key)) current.delete(key);
+  else current.add(key);
+  return {
+    ...data,
+    skips: { ...(data.skips || {}), [date]: [...current] },
+  };
 }
 
 const ROUTINE_EMOJI: Record<string, string> = {
@@ -114,6 +144,7 @@ function routineEmoji(stack: Stack) {
 }
 
 function rowsFor(data: DashData, stack: Stack) {
+  const baseTime = routineTime(stack, data);
   const habits = data.habits.filter((habit) => habit.stackId === stack.id);
   const saved = stack.items || [];
   const ordered: string[] = [];
@@ -121,17 +152,24 @@ function rowsFor(data: DashData, stack: Stack) {
     if (item.kind === "habit" && habits.some((habit) => habit.id === item.habitId) && !ordered.includes(item.habitId)) ordered.push(item.habitId);
   }
   for (const habit of habits) if (!ordered.includes(habit.id)) ordered.push(habit.id);
-  const rows: Array<{ key: string; kind: "habit"; habit: Habit } | { key: string; kind: "task"; task: Task }> = ordered.map((habitId) => ({
-    key: habitId,
-    kind: "habit",
-    habit: habits.find((habit) => habit.id === habitId)!,
-  }));
+  const rows: Array<
+    | { key: string; kind: "habit"; habit: Habit; time: string }
+    | { key: string; kind: "task"; task: Task; time: string }
+  > = ordered.map((habitId) => {
+    const item = saved.find((entry) => entry.kind === "habit" && entry.habitId === habitId);
+    return {
+      key: habitId,
+      kind: "habit",
+      habit: habits.find((habit) => habit.id === habitId)!,
+      time: item?.time || baseTime,
+    };
+  });
   for (const item of saved) {
     if (item.kind !== "task") continue;
     const task = data.tasks.find((row) => row.id === item.taskId);
-    if (task) rows.push({ key: task.id, kind: "task", task });
+    if (task) rows.push({ key: task.id, kind: "task", task, time: item.time || task.time || baseTime });
   }
-  return rows;
+  return rows.sort((a, b) => minutesOf(a.time) - minutesOf(b.time));
 }
 
 function RoutineIcon({ name }: { name: string }) {
@@ -193,28 +231,39 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
   const [itemKind, setItemKind] = useState<"habit" | "task">("habit");
   const [itemName, setItemName] = useState("");
   const [itemTag, setItemTag] = useState("");
+  const [itemTime, setItemTime] = useState("08:00");
   const weekday = weekdayIndex(today);
   const cards = data.stacks.map((stack) => {
     const rows = rowsFor(data, stack);
     const done = rows.filter((row) => (row.kind === "habit" ? isChecked(data, today, row.habit.id) : row.task.done)).length;
-    return { stack, rows, done, total: rows.length, today: stack.days.includes(weekday) };
+    const skipped = isRoutineSkipped(data, today, stack.id);
+    const startMin = minutesOf(routineTime(stack, data));
+    return { stack, rows, done, total: rows.length, today: stack.days.includes(weekday), skipped, startMin };
   });
-  const byTime = (left: (typeof cards)[number], right: (typeof cards)[number]) => minutesOf(routineTime(left.stack, data)) - minutesOf(routineTime(right.stack, data));
+  const byTime = (left: (typeof cards)[number], right: (typeof cards)[number]) => left.startMin - right.startMin;
   const due = cards.filter((card) => card.today).sort(byTime);
-  const doneToday = due.reduce((sum, card) => sum + card.done, 0);
-  const totalToday = due.reduce((sum, card) => sum + card.total, 0);
+  const activeDue = due.filter((card) => !card.skipped);
+  const doneToday = activeDue.reduce((sum, card) => sum + card.done, 0);
+  const totalToday = activeDue.reduce((sum, card) => sum + card.total, 0);
   const percent = totalToday ? Math.round((doneToday / totalToday) * 100) : 0;
-  const earlierOpen = due.filter((card) => minutesOf(routineTime(card.stack, data)) <= nowMin).reduce((sum, card) => sum + Math.max(card.total - card.done, 0), 0);
-  const upcoming = due.filter((card) => card.total > card.done && minutesOf(routineTime(card.stack, data)) > nowMin);
-  const overdue = due.filter((card) => card.total > card.done && minutesOf(routineTime(card.stack, data)) <= nowMin);
-  const upNext = upcoming[0] || overdue[0] || null;
-  const earlierBeside = upNext && minutesOf(routineTime(upNext.stack, data)) <= nowMin ? Math.max(earlierOpen - (upNext.total - upNext.done), 0) : earlierOpen;
+
+  const isCardDone = (card: (typeof cards)[number]) => card.skipped || (card.total > 0 && card.done >= card.total);
+  const doneCards = due.filter(isCardDone);
+  const overdueCards = due.filter((card) => !isCardDone(card) && card.startMin <= nowMin);
+  const upcomingCards = due.filter((card) => !isCardDone(card) && card.startMin > nowMin);
+
+  const nowPos = Math.max(2, Math.min(98, ((nowMin - 360) / 1020) * 100));
+  const upNext = upcomingCards[0] || overdueCards[0] || null;
+  const earlierOpen = overdueCards.reduce((sum, card) => sum + Math.max(card.total - card.done, 0), 0);
+  const earlierBeside = upNext && upNext.startMin <= nowMin ? Math.max(earlierOpen - (upNext.total - upNext.done), 0) : earlierOpen;
   const heroDetail = !totalToday
-    ? "Nothing scheduled today"
+    ? due.length && doneCards.length === due.length
+      ? "All skipped or done for today"
+      : "Nothing scheduled today"
     : doneToday >= totalToday
       ? "You're done for today"
       : upNext
-        ? `Next up: ${stackLabel(upNext.stack.name)} at ${clockLabel(routineTime(upNext.stack, data), data.settings.clock)}${minutesOf(routineTime(upNext.stack, data)) > nowMin ? ` (${awayLabel(minutesOf(routineTime(upNext.stack, data)) - nowMin)})` : ""}${earlierBeside ? ` · ${earlierBeside} earlier ${earlierBeside === 1 ? "item" : "items"} still open` : ""}`
+        ? `Next up: ${stackLabel(upNext.stack.name)} at ${clockLabel(routineTime(upNext.stack, data), data.settings.clock)}${upNext.startMin > nowMin ? ` (${awayLabel(upNext.startMin - nowMin)})` : ""}${earlierBeside ? ` · ${earlierBeside} earlier ${earlierBeside === 1 ? "item" : "items"} still open` : ""}`
         : "You're done for today";
 
   useEffect(() => {
@@ -255,9 +304,10 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
   function addItem(stack: Stack) {
     const name = itemName.trim();
     if (!name) return;
+    const time = itemTime || routineTime(stack, data);
     if (itemKind === "habit") {
       const habit: Habit = { id: nextId("h"), stackId: stack.id, name, tag: itemTag.trim() };
-      const item: RoutineItem = { id: `rh-${habit.id}`, kind: "habit", habitId: habit.id };
+      const item: RoutineItem = { id: `rh-${habit.id}`, kind: "habit", habitId: habit.id, time };
       onChange({
         ...data,
         habits: [...data.habits, habit],
@@ -269,7 +319,7 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
         name,
         done: false,
         due: today,
-        time: routineTime(stack, data),
+        time,
         priority: null,
         tag: itemTag.trim() || null,
         habitId: null,
@@ -277,7 +327,7 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
         createdAt: nowStamp(),
         order: data.tasks.length,
       };
-      const item: RoutineItem = { id: `rt-${task.id}`, kind: "task", taskId: task.id };
+      const item: RoutineItem = { id: `rt-${task.id}`, kind: "task", taskId: task.id, time };
       onChange({
         ...data,
         tasks: [...data.tasks, task],
@@ -289,6 +339,27 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
     setAdding(null);
   }
 
+  function updateItemTime(stack: Stack, row: (typeof cards)[number]["rows"][number], nextTime: string) {
+    if (!nextTime) return;
+    const targetId = row.kind === "habit" ? row.habit.id : row.task.id;
+    const existing = (stack.items || []).some((item) => (item.kind === "habit" ? item.habitId === targetId : item.taskId === targetId));
+    const nextItems: RoutineItem[] = existing
+      ? (stack.items || []).map((item) =>
+          (item.kind === "habit" ? item.habitId === targetId : item.taskId === targetId) ? { ...item, time: nextTime } : item,
+        )
+      : [
+          ...(stack.items || []),
+          row.kind === "habit"
+            ? { id: `rh-${row.habit.id}`, kind: "habit", habitId: row.habit.id, time: nextTime }
+            : { id: `rt-${row.task.id}`, kind: "task", taskId: row.task.id, time: nextTime },
+        ];
+    onChange({
+      ...data,
+      tasks: row.kind === "task" ? data.tasks.map((task) => (task.id === row.task.id ? { ...task, time: nextTime } : task)) : data.tasks,
+      stacks: data.stacks.map((item) => (item.id === stack.id ? { ...item, items: nextItems } : item)),
+    });
+  }
+
   function start(stackId: string) {
     setTab("today");
     setOpenId(stackId);
@@ -297,44 +368,91 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
   }
 
   function statusFor(card: (typeof cards)[number]) {
-    const start = minutesOf(routineTime(card.stack, data));
     if (!card.today) return { label: "Not today", tone: "later" as const };
-    if (card.total > 0 && card.done >= card.total) return { label: "All done", tone: "done" as const };
-    if (start <= nowMin) return { label: `${card.total - card.done} still open`, tone: "open" as const };
-    if (upNext?.stack.id === card.stack.id && start > nowMin) return { label: `Up next · ${awayLabel(start - nowMin)}`, tone: "next" as const };
-    return { label: "Later", tone: "later" as const };
+    if (card.skipped) return { label: "Skipped", tone: "skipped" as const };
+    if (card.total > 0 && card.done >= card.total) return { label: "Done", tone: "done" as const };
+    if (card.startMin <= nowMin) return { label: "Past due", tone: "open" as const };
+    if (upcomingCards[0]?.stack.id === card.stack.id) return { label: "Up next", tone: "next" as const };
+    return { label: "Later today", tone: "later" as const };
+  }
+
+  function timeLineFor(card: (typeof cards)[number], tone: ReturnType<typeof statusFor>["tone"]) {
+    const time = clockLabel(routineTime(card.stack, data), data.settings.clock);
+    if (!card.today) return `${scheduleLabel(card.stack.days)} · ${time}`;
+    if (tone === "done") return "Completed";
+    if (tone === "skipped") return "Skipped today";
+    if (tone === "open") return `Was due ${time} · ${agoLabel(Math.max(1, nowMin - card.startMin))}`;
+    return `Starts ${time} · ${awayLabel(Math.max(1, card.startMin - nowMin))}`;
   }
 
   function overview(card: (typeof cards)[number]) {
     const status = statusFor(card);
-    const badge = status.tone === "done" ? "bg-[#dcfce7] text-[#1c1917]" : status.tone === "open" ? "bg-[#fde047] text-[#1c1917]" : status.tone === "next" ? "bg-[#1c1917] text-white" : "bg-white text-[#1c1917]";
+    const badge =
+      status.tone === "done"
+        ? "bg-[#dcfce7] text-[#1c1917]"
+        : status.tone === "skipped"
+          ? "bg-[#f5f5f4] text-[#6b6862]"
+          : status.tone === "open"
+            ? "bg-[#fde047] text-[#1c1917]"
+            : status.tone === "next"
+              ? "bg-[#1c1917] text-white"
+              : "bg-white text-[#1c1917]";
+    const cardTone =
+      status.tone === "done"
+        ? "border-2 bg-[#f0fdf4] shadow-[2px_2px_0_#1c1917]"
+        : status.tone === "skipped"
+          ? "border-2 bg-[#faf9f6] shadow-[2px_2px_0_#1c1917]"
+          : status.tone === "open"
+            ? "border-2 bg-[#fffbeb] shadow-[2px_2px_0_#1c1917]"
+            : status.tone === "next"
+              ? "border-[3px] bg-white shadow-[4px_4px_0_#1c1917]"
+              : "border-2 bg-white shadow-[2px_2px_0_#1c1917]";
     return (
-      <article data-routine={card.stack.id} className={`rounded-xl border-2 border-[#1c1917] p-3 shadow-[2px_2px_0_#1c1917] ${status.tone === "done" ? "bg-[#f0fdf4]" : "bg-white"}`}>
+      <article data-routine={card.stack.id} className={`flex h-full flex-col rounded-xl border-[#1c1917] p-3.5 ${cardTone}`}>
         <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 items-start gap-2">
+          <div className="flex min-w-0 items-start gap-2.5">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 border-[#1c1917] bg-[#fffbeb] text-[20px]" aria-hidden="true">
               {routineEmoji(card.stack)}
             </span>
             <div className="min-w-0">
-              <h2 className="text-[22px] leading-tight">{stackLabel(card.stack.name)}</h2>
-              <p className="mt-0.5 text-[14px] text-[#444]">
-                {scheduleLabel(card.stack.days)} · {clockLabel(routineTime(card.stack, data), data.settings.clock)}
-              </p>
+              <h2 className="truncate text-[22px] leading-tight">{stackLabel(card.stack.name)}</h2>
             </div>
           </div>
-          <span className={`shrink-0 rounded-full border-2 border-[#1c1917] px-2.5 py-0.5 text-[13px] ${badge}`} style={{ fontWeight: 700 }}>
+          <span className={`shrink-0 rounded-full border-2 border-[#1c1917] px-2.5 py-0.5 text-[12px] ${badge}`} style={{ fontWeight: 700 }}>
             {status.label}
           </span>
         </div>
+        <p className="mt-2 text-[13px] leading-5 text-[#444]">{timeLineFor(card, status.tone)}</p>
+
         {card.total ? (
           <span className="mt-3 block h-2 overflow-hidden rounded-full border-2 border-[#1c1917] bg-white">
-            <span className={`block h-full ${status.tone === "done" ? "bg-[#16a34a]" : "bg-[#fde047]"}`} style={{ width: `${Math.round((card.done / card.total) * 100)}%` }} />
+            <span
+              className={`block h-full transition-[width] duration-300 ${status.tone === "done" ? "bg-[#16a34a]" : status.tone === "skipped" ? "bg-[#d6d3cd]" : "bg-[#fde047]"}`}
+              style={{ width: `${Math.round((card.done / card.total) * 100)}%` }}
+            />
           </span>
         ) : (
-          <p className="mt-3 text-[14px] text-[#444]">Nothing here yet.</p>
+          <p className="mt-3 text-[13px] text-[#6b6862]">Nothing here yet.</p>
         )}
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <p className="text-[14px] text-[#444]">{card.done} of {card.total} done</p>
+
+        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+          <div className="flex items-center gap-3">
+            <p className="font-mono-retro text-[12px] text-[#444]">
+              {card.done}/{card.total} done
+            </p>
+            {status.tone === "open" ? (
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 rounded-full border border-[#1c1917]/30 bg-white/85 px-2.5 py-1 font-mono-retro text-[11px] font-bold text-[#6b6862] transition-colors hover:border-[#1c1917] hover:bg-white hover:text-[#1c1917]"
+                onClick={() => onChange(toggleRoutineSkip(data, today, card.stack.id))}
+              >
+                <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="m5 5 8 7-8 7V5ZM19 5v14" />
+                </svg>
+                Skip today
+              </button>
+            ) : null}
+          </div>
           <button type="button" className="btn-retro rounded-full bg-white px-3 py-1 text-[13px]" style={{ fontWeight: 700 }} onClick={() => setOpenId(card.stack.id)}>
             Open
           </button>
@@ -391,6 +509,7 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
                       setItemKind("habit");
                       setItemName("");
                       setItemTag("");
+                      setItemTime(routineTime(stack, data));
                     }}
                   >
                     + Add item
@@ -436,18 +555,51 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
                     const title = habitLabel(row.kind === "habit" ? row.habit.name : row.task.name);
                     const duration = row.kind === "habit" ? row.habit.tag : row.task.tag || "";
                     const streak = row.kind === "habit" ? habitStreak(data, row.habit.id, today) : 0;
+                    const itemMin = minutesOf(row.time);
+                    const dueNow = !on && itemMin <= nowMin;
+                    const timeState = on ? "Done" : dueNow ? agoLabel(Math.max(1, nowMin - itemMin)) : awayLabel(Math.max(1, itemMin - nowMin));
                     return (
-                      <li key={row.key} data-undone={on ? undefined : "true"} className={`flex items-center gap-3 rounded-xl border-2 border-[#1c1917] bg-white px-3.5 py-2.5 shadow-[2px_2px_0_#1c1917] ${pulseId === stack.id && row.key === firstUndone ? "rt-pulse" : ""}`}>
+                      <li
+                        key={row.key}
+                        data-undone={on ? undefined : "true"}
+                        className={`flex flex-wrap items-center gap-3 rounded-xl border-2 border-[#1c1917] px-3.5 py-2.5 shadow-[2px_2px_0_#1c1917] ${
+                          on ? "bg-[#f0fdf4]" : dueNow ? "bg-[#fffbeb]" : "bg-white"
+                        } ${pulseId === stack.id && row.key === firstUndone ? "rt-pulse" : ""}`}
+                      >
+                        <label className="relative flex w-24 shrink-0 cursor-pointer flex-col rounded-lg border border-[#1c1917]/25 bg-white px-2 py-1">
+                          <span className="font-mono-retro text-[12px] font-bold text-[#1c1917]">
+                            {clockLabel(row.time, data.settings.clock)}
+                          </span>
+                          <span className={`font-mono-retro text-[10px] ${on ? "text-[#16a34a]" : dueNow ? "font-bold text-[#b45309]" : "text-[#6b6862]"}`}>
+                            {timeState}
+                          </span>
+                          <input
+                            type="time"
+                            aria-label={`Time for ${title}`}
+                            value={row.time.slice(0, 5)}
+                            onChange={(event) => updateItemTime(stack, row, event.target.value)}
+                            onClick={(event) => event.currentTarget.showPicker?.()}
+                            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                          />
+                        </label>
                         <Check
                           on={on}
                           label={title}
                           onToggle={() => onChange(row.kind === "habit" ? toggleCheck(data, today, row.habit.id) : { ...data, tasks: data.tasks.map((task) => (task.id === row.task.id ? { ...task, done: !task.done } : task)) })}
                         />
                         <div className="min-w-0 flex-1">
-                          <p className={`text-[15px] leading-5 ${on ? "text-[#a8a29e] line-through" : "text-[#1c1917]"}`}>{title}</p>
-                          {duration ? <p className="text-[13px] text-[#444]">{duration}</p> : null}
+                          <p className={`text-[15px] leading-5 ${on ? "text-[#a8a29e] line-through" : "font-semibold text-[#1c1917]"}`}>{title}</p>
+                          {duration ? <p className="font-mono-retro text-[11px] text-[#6b6862]">{duration}</p> : null}
                         </div>
-                        <span className={`shrink-0 rounded-full border-2 border-[#1c1917] px-2.5 py-0.5 text-[12px] ${row.kind === "habit" ? "bg-[#fde047]" : "bg-[#dbeafe]"}`}>
+                        <span
+                          className={`shrink-0 rounded-full border px-2.5 py-0.5 font-mono-retro text-[11px] font-bold ${
+                            row.kind === "habit"
+                              ? streak > 0
+                                ? "border-[#1c1917] bg-[#bbf7d0] text-[#1c1917]"
+                                : "border-[#1c1917]/25 bg-[#faf9f6] text-[#6b6862]"
+                              : "border-[#1c1917]/30 bg-[#dbeafe] text-[#1c1917]"
+                          }`}
+                        >
                           {row.kind === "habit" ? `${streak} ${streak === 1 ? "day" : "days"}` : "Task · Daily"}
                         </span>
                       </li>
@@ -480,8 +632,9 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
                       Cancel
                     </button>
                   </div>
-                  <div className="grid gap-2 sm:grid-cols-[1fr_140px_auto]">
+                  <div className="grid gap-2 sm:grid-cols-[1fr_130px_130px_auto]">
                     <input value={itemName} onChange={(event) => setItemName(event.target.value)} placeholder={itemKind === "habit" ? "Habit name" : "Task name"} className="rounded-[10px] border-2 border-[#1c1917] bg-white px-3 py-2 text-[14px] outline-none" style={{ fontSize: 14 }} autoFocus />
+                    <input type="time" aria-label="Time" value={itemTime} onChange={(event) => setItemTime(event.target.value)} className="rounded-[10px] border-2 border-[#1c1917] bg-white px-3 py-2 font-mono-retro text-[13px] outline-none" />
                     <input value={itemTag} onChange={(event) => setItemTag(event.target.value)} placeholder="Duration" className="rounded-[10px] border-2 border-[#1c1917] bg-white px-3 py-2 text-[14px] outline-none" style={{ fontSize: 14 }} />
                     <button type="submit" className="btn-retro rounded-xl bg-[#fde047] px-4 py-2 text-[13px]" style={{ fontWeight: 700 }}>
                       Add
@@ -497,9 +650,9 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="min-w-0 flex-1">
               <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Routines</h1>
-              <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+              <div className="mt-2">
                 <p className="text-[14px] text-[#444]">Habits and recurring tasks, run on a schedule</p>
-                <p className="text-[14px] text-[#1c1917]">{routineDay(today)}</p>
+                <p className="mt-1 text-[14px] text-[#1c1917]">{routineDay(today)}</p>
               </div>
             </div>
             {tab === "all" ? (
@@ -538,13 +691,17 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
           {tab === "today" ? (
             <>
               <section className="mt-4 rounded-xl border-2 border-[#1c1917] bg-white p-4 shadow-[2px_2px_0_#1c1917]">
-                <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="min-w-0">
-                    <p className="text-[56px] leading-none tracking-tight">{percent}%</p>
-                    <p className="mt-2 text-[15px]" style={{ fontWeight: 700 }}>
-                      {doneToday} of {totalToday} done today
-                    </p>
-                    <p className="mt-1 text-[14px] leading-5 text-[#444]">{heroDetail}</p>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span className="inline-flex items-center rounded-lg border-2 border-[#1c1917] bg-[#fde047] px-2.5 py-0.5 font-mono-retro text-[13px] font-bold">
+                        {percent}%
+                      </span>
+                      <p className="text-[18px] font-bold tracking-tight text-[#1c1917]">
+                        {doneToday} of {totalToday} done today
+                      </p>
+                    </div>
+                    <p className="mt-1.5 text-[14px] leading-5 text-[#444]">{heroDetail}</p>
                   </div>
                   {upNext ? (
                     <button type="button" className="btn-retro rounded-xl bg-[#1c1917] px-4 py-2 text-[14px] text-white" style={{ fontWeight: 700 }} onClick={() => start(upNext.stack.id)}>
@@ -552,15 +709,69 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
                     </button>
                   ) : null}
                 </div>
+
+                <div className="mt-4 border-t border-stone-200 pt-3.5">
+                  <div className="relative h-5">
+                    <span
+                      className="absolute top-0 z-10 whitespace-nowrap rounded bg-[#1c1917] px-1.5 py-0.5 text-[11px] text-white"
+                      style={{
+                        left: `${nowPos}%`,
+                        fontWeight: 700,
+                        transform: nowPos > 82 ? "translateX(-100%)" : nowPos < 18 ? "none" : "translateX(-50%)",
+                      }}
+                    >
+                      Now · {clockLabel(minutesToTime(nowMin), data.settings.clock)}
+                    </span>
+                  </div>
+                  <div className="relative mt-1 h-10">
+                    <div className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full border border-[#1c1917] bg-[#faf9f6]" />
+                    <div
+                      className="absolute top-0 bottom-0 z-10 w-0.5 -translate-x-1/2 bg-[#ef4444]"
+                      style={{ left: `${nowPos}%` }}
+                    />
+                    {due.map((card) => {
+                      const tone = statusFor(card).tone;
+                      const pos = Math.max(2, Math.min(98, ((card.startMin - 360) / 1020) * 100));
+                      const pinClass =
+                        tone === "done" || tone === "skipped"
+                          ? "bg-[#22c55e] text-[#1c1917]"
+                          : tone === "open"
+                            ? "bg-[#fde047] text-[#1c1917]"
+                            : tone === "next"
+                              ? "bg-[#1c1917] text-white"
+                              : "bg-white text-[#1c1917]";
+                      return (
+                        <button
+                          key={card.stack.id}
+                          type="button"
+                          title={`${stackLabel(card.stack.name)} · ${clockLabel(routineTime(card.stack, data), data.settings.clock)}`}
+                          onClick={() => setOpenId(card.stack.id)}
+                          style={{ left: `${pos}%` }}
+                          className={`absolute top-1/2 z-20 grid h-8 w-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-[#1c1917] text-[14px] shadow-[1px_1px_0_#1c1917] transition-transform hover:scale-110 ${pinClass}`}
+                        >
+                          {routineEmoji(card.stack)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-1 flex justify-between font-mono-retro text-[10px] text-[#6b6862]">
+                    <span>6 AM</span>
+                    <span>10 AM</span>
+                    <span>2 PM</span>
+                    <span>6 PM</span>
+                    <span>11 PM</span>
+                  </div>
+                </div>
               </section>
-              <ol className="mt-5 grid gap-4 lg:grid-cols-3">
+
+              <ol className="mt-5 grid items-stretch gap-4 lg:grid-cols-3">
                 {due.map((card) => (
                   <li key={card.stack.id}>{overview(card)}</li>
                 ))}
               </ol>
             </>
           ) : (
-            <div className="mt-4 grid items-start gap-4 lg:grid-cols-3">
+            <div className="mt-4 grid items-stretch gap-4 md:grid-cols-2 lg:grid-cols-3">
               {[...cards].sort(byTime).map((card) => (
                 <div key={card.stack.id}>{overview(card)}</div>
               ))}

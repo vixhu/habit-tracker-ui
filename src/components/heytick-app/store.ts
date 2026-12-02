@@ -3,7 +3,9 @@ import { addDays, diffDays, todayISO, weekdayIndex } from "@/lib/dates";
 export type ViewId = "habits" | "tasks" | "calendar" | "routines" | "challenges" | "stats" | "account" | "settings";
 export type BuddyTheme = "yellow" | "pink" | "sky" | "mint";
 
-export type RoutineItem = { id: string; kind: "habit"; habitId: string } | { id: string; kind: "task"; taskId: string };
+export type RoutineItem =
+  | { id: string; kind: "habit"; habitId: string; time?: string }
+  | { id: string; kind: "task"; taskId: string; time?: string };
 export type Stack = { id: string; name: string; emoji: string; days: number[]; time: string; items: RoutineItem[] };
 export type Habit = { id: string; stackId: string; name: string; tag: string };
 export type TaskPriority = 0 | 1 | 2;
