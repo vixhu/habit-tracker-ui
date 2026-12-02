@@ -95,7 +95,10 @@ export default function SettingsView({
   }
 
   return (
-    <Window className="set w-full" bodyClassName="sm:p-6">
+    <Window
+      className="set -mb-[2.125rem] flex h-[calc(100dvh-6.375rem)] w-full min-h-0 flex-col md:mb-0 md:h-auto md:min-h-0 md:flex-1"
+      bodyClassName="min-h-0 flex-1 overflow-y-auto sm:p-6"
+    >
       <style>{CSS}</style>
       <h1 className="set-title">Settings</h1>
       <div className="set-stack">

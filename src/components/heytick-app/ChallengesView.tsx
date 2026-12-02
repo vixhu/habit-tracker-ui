@@ -11,7 +11,7 @@ const DAY_PRESETS = [7, 14, 30, 75];
 const SHORT_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-type Tab = "mine" | "discover" | "invites";
+type Tab = "mine" | "discover" | "invites" | "completed";
 type Draft = {
   id: string;
   name: string;
@@ -34,6 +34,11 @@ function blankDraft(): Draft {
     handle: "",
     invited: [],
   };
+}
+
+function challengeFinished(challenge: Challenge, today: string) {
+  const end = addDays(challenge.startedOn, Math.max(challenge.days, 1) - 1);
+  return today > end || challenge.doneDays >= challenge.days;
 }
 
 function initials(name: string) {
@@ -60,7 +65,11 @@ export default function ChallengesView({
   const [draft, setDraft] = useState<Draft | null>(null);
   const [draftMode, setDraftMode] = useState<"create" | "edit">("create");
   const [copied, setCopied] = useState(false);
-  const mine = data.challenges.filter((challenge) => challenge.joined || challenge.host);
+  const joined = data.challenges.filter((challenge) => challenge.joined || challenge.host);
+  const mine = joined.filter((challenge) => !challengeFinished(challenge, today));
+  const completed = joined
+    .filter((challenge) => challengeFinished(challenge, today))
+    .sort((a, b) => addDays(b.startedOn, Math.max(b.days, 1) - 1).localeCompare(addDays(a.startedOn, Math.max(a.days, 1) - 1)) || a.name.localeCompare(b.name));
   const discover = data.challenges.filter((challenge) => challenge.visibility === "public" && !challenge.joined);
   const opened = challengeId ? data.challenges.find((challenge) => challenge.id === challengeId) || null : null;
 
@@ -316,6 +325,7 @@ export default function ChallengesView({
             ["mine", "My challenges"],
             ["discover", "Discover"],
             ["invites", "Invites"],
+            ["completed", "Completed"],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -420,6 +430,24 @@ export default function ChallengesView({
             </ul>
           ) : (
             <p className="rounded-xl border-2 border-[#1c1917] bg-white px-4 py-6 text-[14px] text-[#6b6862]">No invites waiting.</p>
+          )
+        ) : null}
+
+        {tab === "completed" ? (
+          completed.length ? (
+            <ul className="grid content-start gap-3 lg:grid-cols-4">
+              {completed.map((challenge) => (
+                <ChallengeCard
+                  key={challenge.id}
+                  challenge={challenge}
+                  habitName={habitName(data, challenge.habitId)}
+                  today={today}
+                  onOpen={() => onOpenChallenge(challenge.id)}
+                />
+              ))}
+            </ul>
+          ) : (
+            <p className="rounded-xl border-2 border-[#1c1917] bg-white px-4 py-6 text-[14px] text-[#6b6862]">No completed challenges yet.</p>
           )
         ) : null}
       </div>

@@ -262,7 +262,10 @@ export function AccountView({
   }
 
   return (
-    <Window className="set acct w-full" bodyClassName="sm:p-6">
+    <Window
+      className="set acct -mb-[2.125rem] flex h-[calc(100dvh-6.375rem)] w-full min-h-0 flex-col md:mb-0 md:h-auto md:min-h-0 md:flex-1"
+      bodyClassName="min-h-0 flex-1 overflow-y-auto sm:p-6"
+    >
       <style>{CSS}</style>
       <h1 className="set-title">Account</h1>
       <div className="acct-grid">
@@ -497,7 +500,7 @@ function Actions({ onCancel, onSave, label, disabled = false, bad = false }: { o
 
 const CSS = `
 .acct{container:account / inline-size}
-.heytick-app .acct.os-window{overflow:visible;flex:none}
+.heytick-app .acct.os-window{overflow:visible}
 .heytick-app .acct h1.set-title,.heytick-app .acct h2,.heytick-app .acct .acct-sheet-title{font-family:inherit;font-weight:700;letter-spacing:-.035em}
 .heytick-app .acct h1.set-title{margin:0;font-size:clamp(40px,5vw,52px);line-height:1.05}
 .acct-grid{display:grid;grid-template-columns:1fr;row-gap:36px;margin-top:28px;align-items:stretch}
