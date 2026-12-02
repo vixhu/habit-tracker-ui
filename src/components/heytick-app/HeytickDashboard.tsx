@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { clearSession, getDisplayName, getStoredEmail, setDisplayName, setStoredUsername } from "@/lib/auth";
+import { clearSession, getDisplayName, setDisplayName } from "@/lib/auth";
 import "@/components/heytick/landing.css";
 import { todayISO, todayWithReset } from "@/lib/dates";
 import { getPreferences, savePreferences } from "@/lib/preferences";
@@ -11,7 +11,7 @@ import { burstConfetti } from "./confetti";
 import Chrome, { Dock } from "./Chrome";
 import { habitLabel, stackLabel } from "./labels";
 import SettingsView from "./SettingsView";
-import { type DashData, type DashSettings, type Habit, type ViewId, bestStreak, clearProgress, currentStreak, isChecked, loadDash, resetDash, saveDash, stackProgress, toCsv, toggleCheck, viewFromHash, weeklyScore } from "./store";
+import { type DashData, type DashSettings, type Habit, type ViewId, bestStreak, clearProgress, currentStreak, isChecked, loadDash, parseDash, resetDash, saveDash, stackProgress, toCsv, toggleCheck, viewFromHash, weeklyScore } from "./store";
 import { AccountView, CalendarView, ChallengesView, RoutinesView, StatsView, TasksView } from "./Sections";
 import TodayView, { suggestHabit } from "./TodayView";
 import { Check, Sheet } from "./ui";
@@ -273,8 +273,19 @@ export default function HeytickDashboard() {
 
   function deleteAccount() {
     window.localStorage.removeItem("heytick_dash_v1");
+    window.localStorage.removeItem("heytick_account_v1");
     clearSession();
     router.replace("/login");
+  }
+
+  function importBackup(raw: unknown) {
+    const next = parseDash(raw);
+    if (!next) {
+      pushToast("That file is not a heytick backup.");
+      return;
+    }
+    commit(next);
+    pushToast("Backup restored on this device.");
   }
 
   function changeSettings(patch: Partial<DashSettings>) {
@@ -294,7 +305,7 @@ export default function HeytickDashboard() {
 
   return (
     <div
-      className={`heytick-root heytick-app md:flex${view === "stats" || view === "settings" ? " heytick-lock" : ""}`}
+      className={`heytick-root heytick-app md:flex${view === "stats" || view === "settings" || view === "account" ? " heytick-lock" : ""}`}
       data-theme={dark ? "dark" : "light"}
       data-accent={data.settings.buddyTheme}
       data-dots={data.settings.dots ? "on" : "off"}
@@ -382,17 +393,19 @@ export default function HeytickDashboard() {
         {view === "account" ? (
           <AccountView
             name={name}
-            email={getStoredEmail() || ""}
-            onProfile={(nextName, nextEmail) => {
+            habits={data.habits}
+            onName={(nextName) => {
               setDisplayName(nextName);
-              if (nextEmail) setStoredUsername(nextEmail);
               setName(nextName);
             }}
             onNote={pushToast}
             onExportJson={exportJson}
             onExportCsv={exportCsv}
+            onImport={importBackup}
             onReset={() => setConfirmReset(true)}
-            onSignOut={signOut}
+            onResetProgress={resetProgress}
+            onDeactivate={signOut}
+            onDeleteAccount={deleteAccount}
           />
         ) : null}
         {view === "settings" ? (

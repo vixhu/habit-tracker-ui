@@ -205,6 +205,13 @@ function normalize(raw: Partial<DashData> | null): DashData {
   };
 }
 
+export function parseDash(raw: unknown): DashData | null {
+  if (!raw || typeof raw !== "object") return null;
+  const data = raw as Partial<DashData>;
+  if (!Array.isArray(data.habits) || !Array.isArray(data.stacks)) return null;
+  return normalize(data);
+}
+
 export function loadDash(): DashData {
   if (typeof window === "undefined") return seed();
   try {
