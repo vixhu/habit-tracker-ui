@@ -339,27 +339,6 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
     setAdding(null);
   }
 
-  function updateItemTime(stack: Stack, row: (typeof cards)[number]["rows"][number], nextTime: string) {
-    if (!nextTime) return;
-    const targetId = row.kind === "habit" ? row.habit.id : row.task.id;
-    const existing = (stack.items || []).some((item) => (item.kind === "habit" ? item.habitId === targetId : item.taskId === targetId));
-    const nextItems: RoutineItem[] = existing
-      ? (stack.items || []).map((item) =>
-          (item.kind === "habit" ? item.habitId === targetId : item.taskId === targetId) ? { ...item, time: nextTime } : item,
-        )
-      : [
-          ...(stack.items || []),
-          row.kind === "habit"
-            ? { id: `rh-${row.habit.id}`, kind: "habit", habitId: row.habit.id, time: nextTime }
-            : { id: `rt-${row.task.id}`, kind: "task", taskId: row.task.id, time: nextTime },
-        ];
-    onChange({
-      ...data,
-      tasks: row.kind === "task" ? data.tasks.map((task) => (task.id === row.task.id ? { ...task, time: nextTime } : task)) : data.tasks,
-      stacks: data.stacks.map((item) => (item.id === stack.id ? { ...item, items: nextItems } : item)),
-    });
-  }
-
   function start(stackId: string) {
     setTab("today");
     setOpenId(stackId);
@@ -566,22 +545,14 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
                           on ? "bg-[#f0fdf4]" : dueNow ? "bg-[#fffbeb]" : "bg-white"
                         } ${pulseId === stack.id && row.key === firstUndone ? "rt-pulse" : ""}`}
                       >
-                        <label className="relative flex w-24 shrink-0 cursor-pointer flex-col rounded-lg border border-[#1c1917]/25 bg-white px-2 py-1">
+                        <div className="flex w-24 shrink-0 flex-col rounded-lg border border-[#1c1917]/25 bg-white px-2 py-1">
                           <span className="font-mono-retro text-[12px] font-bold text-[#1c1917]">
                             {clockLabel(row.time, data.settings.clock)}
                           </span>
                           <span className={`font-mono-retro text-[10px] ${on ? "text-[#16a34a]" : dueNow ? "font-bold text-[#b45309]" : "text-[#6b6862]"}`}>
                             {timeState}
                           </span>
-                          <input
-                            type="time"
-                            aria-label={`Time for ${title}`}
-                            value={row.time.slice(0, 5)}
-                            onChange={(event) => updateItemTime(stack, row, event.target.value)}
-                            onClick={(event) => event.currentTarget.showPicker?.()}
-                            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                          />
-                        </label>
+                        </div>
                         <Check
                           on={on}
                           label={title}
