@@ -408,6 +408,24 @@ export default function SettingsView({
           />
           </Group>
 
+          <Group title="Little joys">
+            <Row
+              label="Celebrations"
+              hint="Confetti for showing up."
+              control={<Toggle on={settings.celebrate} label="Celebrations" onToggle={() => onChange({ celebrate: !settings.celebrate })} />}
+            />
+            <Row
+              label="Milestone celebrations"
+              hint="Celebrate 7, 30, 100 days and beyond."
+              control={<Toggle on={settings.milestones} label="Milestone celebrations" onToggle={() => onChange({ milestones: !settings.milestones })} />}
+            />
+            <Row
+              label="Reduce motion"
+              hint="Keep things calm and simple."
+              control={<Toggle on={settings.reduceMotion} label="Reduce motion" onToggle={() => onChange({ reduceMotion: !settings.reduceMotion })} />}
+            />
+          </Group>
+
           <Group title="Integrations">
             <Row label="Calendar" hint={settings.calendarLink ? "Marked on this device. No outside calendar is connected." : "No calendar is connected."} control={<Toggle on={settings.calendarLink} label="Calendar" onToggle={() => onChange({ calendarLink: !settings.calendarLink })} />} />
             <Row label="Third-party services" hint="None connected." />
@@ -547,24 +565,6 @@ export default function SettingsView({
                   onChange={(defaultFrequency: HabitFrequency) => onChange({ defaultFrequency })}
                 />
               }
-            />
-          </Group>
-
-          <Group title="Little joys">
-            <Row
-              label="Celebrations"
-              hint="Confetti for showing up."
-              control={<Toggle on={settings.celebrate} label="Celebrations" onToggle={() => onChange({ celebrate: !settings.celebrate })} />}
-            />
-            <Row
-              label="Milestone celebrations"
-              hint="Celebrate 7, 30, 100 days and beyond."
-              control={<Toggle on={settings.milestones} label="Milestone celebrations" onToggle={() => onChange({ milestones: !settings.milestones })} />}
-            />
-            <Row
-              label="Reduce motion"
-              hint="Keep things calm and simple."
-              control={<Toggle on={settings.reduceMotion} label="Reduce motion" onToggle={() => onChange({ reduceMotion: !settings.reduceMotion })} />}
             />
           </Group>
 
@@ -934,11 +934,11 @@ const CSS = `
 .heytick-app .set h1.set-title{font-size:clamp(40px,5vw,52px);line-height:1.05}
 .heytick-app .set h2.set-title{margin:0 0 12px;font-size:28px;line-height:1.15}
 .set{container:settings / inline-size}
-.set-stack{display:grid;grid-template-columns:1fr;row-gap:36px;margin-top:28px;align-items:start}
-.set-stack>section,.set-pair>section{display:flex;flex-direction:column;min-width:0}
+.set-stack{display:grid;grid-template-columns:1fr;row-gap:36px;margin-top:28px;align-items:stretch}
+.set-stack>section,.set-pair>section{display:flex;flex-direction:column;min-width:0;height:100%}
 .set-pair{display:flex;flex-direction:column;gap:36px;min-width:0}
 .heytick-app .set.os-window{overflow:visible}
-.set-card{container-type:inline-size;display:flex;flex-direction:column;margin:0;padding:0;background:#fff;border:2px solid #1c1917;border-radius:14px;box-shadow:3px 3px 0 #1c1917;overflow:hidden}
+.set-card{container-type:inline-size;display:flex;flex-direction:column;flex:1;margin:0;padding:0;background:#fff;border:2px solid #1c1917;border-radius:14px;box-shadow:3px 3px 0 #1c1917;overflow:hidden}
 .set-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 20px;width:100%;padding:18px 20px;border:2px solid #1c1917;border-radius:14px;background:#fff;box-shadow:3px 3px 0 #1c1917;text-align:left}
 .set-who{display:flex;align-items:center;gap:14px;min-width:0}
 .set-identity{display:grid;gap:3px;min-width:0}
@@ -1016,6 +1016,7 @@ a.set-tile{color:inherit;font:inherit;text-decoration:none}
   .set-stack{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
   .set-span{grid-column:1 / -1}
   .set-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .set-pair{display:grid;grid-template-rows:subgrid;grid-row:span 5}
 }
 @container settings (max-width:640px){
   .set-banner-right{margin-left:0;width:100%;justify-content:space-between}
