@@ -1334,6 +1334,39 @@ export function journalFromHash(hash: string): JournalRoute {
   return { screen: "write" };
 }
 
+export type ReviewKind = "daily" | "weekly";
+
+export type ReviewRoute =
+  | { screen: "write" }
+  | { screen: "entries" }
+  | { screen: "entry"; kind: ReviewKind; id: string; mode: "view" | "edit" };
+
+function reviewDate(value: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+export function reviewFromHash(hash: string): ReviewRoute {
+  const raw = decodeURIComponent(hash.replace(/^#/, "").split("?")[0] || "");
+  if (raw === "review/entries") return { screen: "entries" };
+  if (raw.startsWith("review/entries/")) {
+    const [kind, id, edit] = raw.slice("review/entries/".length).split("/");
+    if ((kind === "daily" || kind === "weekly") && reviewDate(id) && (!edit || edit === "edit")) {
+      return { screen: "entry", kind, id, mode: edit === "edit" ? "edit" : "view" };
+    }
+  }
+  return { screen: "write" };
+}
+
+export function reviewPath(route: ReviewRoute) {
+  if (route.screen === "entries") return "/today#review/entries";
+  if (route.screen === "entry") {
+    const id = encodeURIComponent(route.id);
+    const base = `/today#review/entries/${route.kind}/${id}`;
+    return route.mode === "edit" ? `${base}/edit` : base;
+  }
+  return "/today#review";
+}
+
 export function journalPath(route: JournalRoute) {
   if (route.screen === "entries") return "/today#journal/entries";
   if (route.screen === "entry") {
@@ -1353,8 +1386,8 @@ export function viewFromHash(hash: string): ViewId {
   if (raw === "focus") return "focus";
   if (raw === "challenges" || raw.startsWith("challenges/")) return "challenges";
   if (raw === "journal" || raw.startsWith("journal/")) return "journal";
+  if (raw === "review" || raw.startsWith("review/")) return "review";
   if (raw === "stats" || raw === "progress") return "stats";
-  if (raw === "review") return "review";
   if (raw === "integrations") return "settings";
   if (raw === "account") return "settings";
   if (raw === "settings") return "settings";

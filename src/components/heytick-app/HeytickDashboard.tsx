@@ -18,7 +18,7 @@ import FocusView from "./FocusView";
 import { chooseLength, clockLabel, finishPhase, pauseTimer, phaseSeconds, resetTimer, shownSeconds, skipBreak, startTimer } from "./focus";
 import ReviewView from "./ReviewView";
 import JournalView from "./JournalView";
-import { type DashData, type DashSettings, type FocusLength, type Habit, type JournalRoute, type ViewId, applyAmount, applyCsv, challengeFromHash, clearProgress, currentStreak, emptyFocusTimer, isChecked, journalFromHash, journalPath, loadDash, parseDash, pathForView, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, toggleTask, viewFromHash, weeklyScore } from "./store";
+import { type DashData, type DashSettings, type FocusLength, type Habit, type JournalRoute, type ViewId, applyAmount, applyCsv, challengeFromHash, clearProgress, currentStreak, emptyFocusTimer, isChecked, journalFromHash, journalPath, loadDash, reviewFromHash, reviewPath, type ReviewRoute, parseDash, pathForView, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, toggleTask, viewFromHash, weeklyScore } from "./store";
 import { CalendarView, ChallengesView, RoutinesView, StatsView, TasksView } from "./Sections";
 import TodayView, { suggestHabit } from "./TodayView";
 import { Check, Sheet } from "./ui";
@@ -79,6 +79,7 @@ export default function HeytickDashboard() {
   }, []);
   const [view, setView] = useState<ViewId>("habits");
   const [journalRoute, setJournalRoute] = useState<JournalRoute>({ screen: "write" });
+  const [reviewRoute, setReviewRoute] = useState<ReviewRoute>({ screen: "write" });
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const [date, setDate] = useState(todayISO());
   const [stackId, setStackId] = useState("morning");
@@ -119,6 +120,7 @@ export default function HeytickDashboard() {
       setView(hash ? viewFromHash(window.location.hash) : landing === "tasks" || landing === "calendar" || landing === "stats" ? landing : "habits");
       setChallengeId(challengeFromHash(window.location.hash));
       setJournalRoute(journalFromHash(window.location.hash));
+      setReviewRoute(reviewFromHash(window.location.hash));
       setDate(today);
       setName(getDisplayName() || "vichu");
     }, 0);
@@ -142,6 +144,7 @@ export default function HeytickDashboard() {
       setView(viewFromHash(window.location.hash));
       setChallengeId(challengeFromHash(window.location.hash));
       setJournalRoute(journalFromHash(window.location.hash));
+      setReviewRoute(reviewFromHash(window.location.hash));
     }
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
@@ -229,6 +232,7 @@ export default function HeytickDashboard() {
     setView(next);
     setChallengeId(null);
     if (next === "journal") setJournalRoute({ screen: "write" });
+    if (next === "review") setReviewRoute({ screen: "write" });
     window.history.pushState(null, "", pathForView(next));
   }
 
@@ -236,6 +240,13 @@ export default function HeytickDashboard() {
     setView("journal");
     setJournalRoute(route);
     const path = journalPath(route);
+    if (`${window.location.pathname}${window.location.hash}` !== path) window.history.pushState(null, "", path);
+  }
+
+  function openReview(route: ReviewRoute) {
+    setView("review");
+    setReviewRoute(route);
+    const path = reviewPath(route);
     if (`${window.location.pathname}${window.location.hash}` !== path) window.history.pushState(null, "", path);
   }
 
@@ -575,13 +586,7 @@ export default function HeytickDashboard() {
           />
         ) : null}
         {view === "review" ? (
-          <ReviewView
-            data={data}
-            today={today}
-            onChange={changeDash}
-            onNote={pushToast}
-            onPro={() => openView("pro")}
-          />
+          <ReviewView data={data} today={today} route={reviewRoute} onRoute={openReview} onChange={changeDash} onNote={pushToast} />
         ) : null}
         {view === "pro" ? <ProView onNote={pushToast} /> : null}
         {view === "habits" ? (

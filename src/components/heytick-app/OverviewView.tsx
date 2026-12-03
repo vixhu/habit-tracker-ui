@@ -102,6 +102,13 @@ export default function OverviewView({
             >
               Journal
             </button>
+            <button
+              type="button"
+              onClick={() => onOpen("review")}
+              className="btn-retro rounded-xl bg-white px-3.5 py-2 text-[13px] font-bold text-[#1c1917] hover:bg-[#f5f5f4]"
+            >
+              Review
+            </button>
           </div>
           <button
             type="button"
