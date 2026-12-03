@@ -211,7 +211,7 @@ function EntryFields({ draft, onDraft, onDone }: { draft: JournalEntry; onDraft:
                 type="button"
                 aria-pressed={active}
                 onClick={() => toggleTag(tag)}
-                className={`rounded-full px-3 py-[5px] font-mono text-[13px] text-[#1a1a1a] ${
+                className={`rounded-full px-3 py-[5px] text-[13px] font-semibold text-[#1a1a1a] ${
                   active ? "border border-[#1a1a1a] bg-[#FFD93D]" : "border border-[#1a1a1a55] bg-transparent"
                 }`}
               >
@@ -236,13 +236,13 @@ function EntryFields({ draft, onDraft, onDone }: { draft: JournalEntry; onDraft:
                 }
               }}
               placeholder="tag"
-              className="w-24 rounded-full border border-[#1a1a1a] bg-white px-3 py-[5px] font-mono text-[13px] text-[#1a1a1a] outline-none"
+              className="w-24 rounded-full border border-[#1a1a1a] bg-white px-3 py-[5px] text-[13px] font-semibold text-[#1a1a1a] outline-none"
             />
           ) : (
             <button
               type="button"
               onClick={() => setAddingTag(true)}
-              className="rounded-full border border-[#1a1a1a55] bg-transparent px-3 py-[5px] font-mono text-[13px] text-[#1a1a1a]"
+              className="rounded-full border border-[#1a1a1a55] bg-transparent px-3 py-[5px] text-[13px] font-semibold text-[#1a1a1a]"
             >
               + tag
             </button>
@@ -460,7 +460,7 @@ function JournalEntries({
             type="button"
             aria-pressed={thisMonth}
             onClick={() => setThisMonth((value) => !value)}
-            className={`rounded-full border-2 px-2.5 py-1 font-mono-retro text-[10px] font-bold ${
+            className={`rounded-full border-2 px-3 py-1 text-[11px] font-bold ${
               thisMonth ? "border-[#1c1917] bg-[#fde047] text-[#1c1917]" : "border-[#e7e5e4] bg-white text-[#57534e]"
             }`}
           >
@@ -474,7 +474,7 @@ function JournalEntries({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setMoodFilter(active ? null : mood.id)}
-                className={`inline-flex items-center gap-1 rounded-full border-2 px-2.5 py-1 font-mono-retro text-[10px] font-bold ${
+                className={`inline-flex items-center gap-1 rounded-full border-2 px-3 py-1 text-[11px] font-bold ${
                   active ? "border-[#1c1917] bg-[#fde047] text-[#1c1917]" : "border-[#e7e5e4] bg-white text-[#57534e]"
                 }`}
               >
@@ -491,7 +491,7 @@ function JournalEntries({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setTagFilter(active ? null : tag)}
-                className={`rounded-full border-2 px-2.5 py-1 font-mono-retro text-[10px] font-bold ${
+                className={`rounded-full border-2 px-3 py-1 text-[11px] font-bold ${
                   active ? "border-[#1c1917] bg-[#fde047] text-[#1c1917]" : "border-[#e7e5e4] bg-white text-[#57534e]"
                 }`}
               >

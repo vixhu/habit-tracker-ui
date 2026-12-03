@@ -26,6 +26,10 @@
       overflow-x: hidden;
     }
 
+    :where(.heytick-root button, .heytick-root input, .heytick-root textarea, .heytick-root select) {
+      font-family: var(--font-body), 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
     .font-hand {
       font-family: var(--font-hand), 'Caveat', cursive;
     }

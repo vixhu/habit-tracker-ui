@@ -5,7 +5,7 @@ import { clockLabel } from "./focus";
 import { bestStreak, isChecked, isScheduled, mondayOf, toggleCheck, toggleTask, type DashData, type FocusTimer, type ViewId } from "./store";
 import { Window } from "./ui";
 
-const shell = "rail -mb-[2.125rem] flex h-[calc(100dvh-6.375rem)] w-full min-h-0 flex-col md:mb-0 md:h-auto md:min-h-0 md:flex-1";
+const shell = "rail flex h-[calc(100dvh-6.375rem)] w-full min-h-0 flex-col overflow-hidden md:mb-0 md:h-auto md:max-h-full md:min-h-0 md:flex-1";
 const DAY_LABELS = ["M", "T", "W", "T", "F", "S", "S"];
 const navPillClass =
   "inline-flex items-center gap-1 rounded-full border-2 border-[#1c1917] bg-white px-3 py-1 text-[12px] font-bold text-[#1c1917] shadow-[2px_2px_0_#1c1917] transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#fde047] hover:shadow-[3px_3px_0_#1c1917]";
@@ -73,10 +73,9 @@ export default function OverviewView({
   const latestTodayJournal = journalEntries.sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""))[0];
 
   return (
-    <Window className={shell} bodyClassName="min-h-0 flex-1 overflow-y-auto no-scrollbar sm:p-6">
-      <style>{`.heytick-app .rail.os-window { overflow: visible; }`}</style>
+    <Window className={shell} bodyClassName="flex min-h-0 flex-1 flex-col overflow-hidden sm:p-6">
 
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex shrink-0 flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-semibold tracking-tight text-5xl leading-[1.15] text-[#1c1917]">Overview</h1>
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -88,20 +87,22 @@ export default function OverviewView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onOpen("focus")}
-            className="btn-retro rounded-xl bg-white px-3.5 py-2 text-[13px] font-bold text-[#1c1917] hover:bg-[#f5f5f4]"
-          >
-            Focus timer
-          </button>
-          <button
-            type="button"
-            onClick={() => onJournal(latestTodayJournal?.id)}
-            className="btn-retro rounded-xl bg-white px-3.5 py-2 text-[13px] font-bold text-[#1c1917] hover:bg-[#f5f5f4]"
-          >
-            Journal
-          </button>
+          <div className="inline-flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onOpen("focus")}
+              className="btn-retro rounded-xl bg-white px-3.5 py-2 text-[13px] font-bold text-[#1c1917] hover:bg-[#f5f5f4]"
+            >
+              Focus timer
+            </button>
+            <button
+              type="button"
+              onClick={() => onJournal(latestTodayJournal?.id)}
+              className="btn-retro rounded-xl bg-white px-3.5 py-2 text-[13px] font-bold text-[#1c1917] hover:bg-[#f5f5f4]"
+            >
+              Journal
+            </button>
+          </div>
           <button
             type="button"
             onClick={() => onOpen("habits")}
@@ -112,58 +113,75 @@ export default function OverviewView({
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mt-4 grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
         <button
           type="button"
           onClick={() => onOpen("habits")}
-          className="rounded-2xl border-2 border-[#1c1917] bg-[#fffbeb] px-4 py-3 text-left shadow-[3px_3px_0_#1c1917] transition hover:-translate-y-0.5"
+          className="flex flex-col justify-between rounded-2xl border-2 border-[#1c1917] bg-[#fffbeb] px-4 py-3.5 text-left shadow-[3px_3px_0_#1c1917] transition hover:-translate-y-0.5"
         >
-          <p className="font-mono-retro text-[10px] font-bold uppercase tracking-[0.12em] text-[#6b6862]">Today</p>
-          <p className="mt-1.5 font-heading text-[30px] font-bold leading-none tracking-tight text-[#1c1917]">{todayPct}%</p>
-          <div className="mt-2 h-2 w-full overflow-hidden rounded-full border border-[#1c1917] bg-white">
-            <div className="h-full bg-[#fde047]" style={{ width: `${todayPct}%` }} />
+          <div className="flex w-full items-center justify-between gap-2">
+            <p className="font-mono-retro text-[10px] font-bold uppercase tracking-[0.12em] text-[#6b6862]">Today</p>
+            <span className="font-mono-retro text-[10px] font-bold text-[#57534e]">
+              {doneHabits.length}/{due.length}
+            </span>
           </div>
-          <p className="mt-1.5 text-[12px] font-medium text-[#57534e]">
-            {doneHabits.length} of {due.length} habits done
-          </p>
+          <p className="mt-2 font-heading text-[30px] font-bold leading-none tracking-tight text-[#1c1917]">{todayPct}%</p>
+          <div className="mt-2.5 grid gap-1.5">
+            <div className="h-2 w-full overflow-hidden rounded-full border border-[#1c1917] bg-white">
+              <div className="h-full bg-[#fde047]" style={{ width: `${todayPct}%` }} />
+            </div>
+            <p className="text-[12px] font-medium text-[#57534e]">
+              {doneHabits.length} of {due.length} habits done
+            </p>
+          </div>
         </button>
 
         <button
           type="button"
           onClick={() => onOpen("stats")}
-          className="rounded-2xl border-2 border-[#1c1917] bg-white px-4 py-3 text-left shadow-[3px_3px_0_#1c1917] transition hover:-translate-y-0.5"
+          className="flex flex-col justify-between rounded-2xl border-2 border-[#1c1917] bg-white px-4 py-3.5 text-left shadow-[3px_3px_0_#1c1917] transition hover:-translate-y-0.5"
         >
-          <p className="font-mono-retro text-[10px] font-bold uppercase tracking-[0.12em] text-[#6b6862]">Streak</p>
-          <p className="mt-1.5 font-heading text-[30px] font-bold leading-none tracking-tight text-[#1c1917]">{streak}d</p>
-          <p className="mt-2 text-[12px] font-medium text-[#57534e]">
-            Best {best}d · {data.shields} {data.shields === 1 ? "shield" : "shields"}
-          </p>
+          <div className="flex w-full items-center justify-between gap-2">
+            <p className="font-mono-retro text-[10px] font-bold uppercase tracking-[0.12em] text-[#6b6862]">Streak</p>
+            <span className="font-mono-retro text-[10px] font-bold text-[#57534e]">
+              {data.shields} {data.shields === 1 ? "shield" : "shields"}
+            </span>
+          </div>
+          <p className="mt-2 font-heading text-[30px] font-bold leading-none tracking-tight text-[#1c1917]">{streak}d</p>
+          <p className="mt-2.5 text-[12px] font-medium text-[#57534e]">Best streak {best}d</p>
         </button>
 
         <button
           type="button"
           onClick={() => onOpen("tasks")}
-          className="rounded-2xl border-2 border-[#1c1917] bg-white px-4 py-3 text-left shadow-[3px_3px_0_#1c1917] transition hover:-translate-y-0.5"
+          className="flex flex-col justify-between rounded-2xl border-2 border-[#1c1917] bg-white px-4 py-3.5 text-left shadow-[3px_3px_0_#1c1917] transition hover:-translate-y-0.5"
         >
-          <p className="font-mono-retro text-[10px] font-bold uppercase tracking-[0.12em] text-[#6b6862]">Open tasks</p>
-          <p className="mt-1.5 font-heading text-[30px] font-bold leading-none tracking-tight text-[#1c1917]">{openTasks.length}</p>
-          <p className={`mt-2 text-[12px] font-medium ${overdueTasks.length ? "text-[#dc2626]" : "text-[#57534e]"}`}>
-            {overdueTasks.length ? `${overdueTasks.length} overdue` : "All on track"}
+          <div className="flex w-full items-center justify-between gap-2">
+            <p className="font-mono-retro text-[10px] font-bold uppercase tracking-[0.12em] text-[#6b6862]">Open tasks</p>
+            {overdueTasks.length ? (
+              <span className="rounded-full bg-[#fef2f2] px-2 py-0.5 font-mono-retro text-[10px] font-bold text-[#dc2626]">
+                {overdueTasks.length} overdue
+              </span>
+            ) : null}
+          </div>
+          <p className="mt-2 font-heading text-[30px] font-bold leading-none tracking-tight text-[#1c1917]">{openTasks.length}</p>
+          <p className={`mt-2.5 text-[12px] font-medium ${overdueTasks.length ? "text-[#dc2626]" : "text-[#57534e]"}`}>
+            {overdueTasks.length ? `${overdueTasks.length} need attention` : "All on track"}
           </p>
         </button>
 
-        <div className="flex flex-col justify-between rounded-2xl border-2 border-[#1c1917] bg-white px-4 py-3 shadow-[3px_3px_0_#1c1917]">
+        <div className="flex flex-col justify-between rounded-2xl border-2 border-[#1c1917] bg-white px-4 py-3.5 shadow-[3px_3px_0_#1c1917]">
           <div className="flex items-center justify-between gap-2">
             <p className="font-mono-retro text-[10px] font-bold uppercase tracking-[0.12em] text-[#6b6862]">
               {timer.mode === "break" ? "Break" : "Focus"}
             </p>
             <span className="font-mono-retro text-[10px] font-bold text-[#57534e]">{focusMinutes}m today</span>
           </div>
-          <div className="mt-1.5 flex items-center justify-between gap-2">
+          <div className="mt-2 flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => onOpen("focus")}
-              className="font-mono text-[26px] font-bold leading-none tracking-tight tabular-nums text-[#1c1917] hover:underline"
+              className="font-heading text-[30px] font-bold leading-none tracking-tight tabular-nums text-[#1c1917] hover:underline"
             >
               {clockShown}
             </button>
@@ -175,15 +193,15 @@ export default function OverviewView({
               {timer.running ? "Pause" : "Start"}
             </button>
           </div>
-          <p className="mt-1.5 truncate text-[12px] font-medium text-[#57534e]">
+          <p className="mt-2.5 truncate text-[12px] font-medium text-[#57534e]">
             {timer.label.trim() || `${todayFocus.length} ${todayFocus.length === 1 ? "session" : "sessions"} logged`}
           </p>
         </div>
       </div>
 
-      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <div className="grid gap-5">
-          <section className="rounded-2xl border-2 border-[#1c1917] bg-white p-5 shadow-[3px_3px_0_#1c1917]">
+      <div className="mt-4 grid min-h-0 flex-1 items-stretch gap-4 pb-1 pr-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <section className="flex min-h-0 flex-col rounded-2xl border-2 border-[#1c1917] bg-white p-5 shadow-[3px_3px_0_#1c1917]">
+          <div>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <h2 className="font-semibold tracking-tight text-2xl leading-[1.15] text-[#1c1917]">Today&apos;s habits</h2>
@@ -201,18 +219,16 @@ export default function OverviewView({
             </div>
 
             {due.length ? (
-              <ul className="mt-3.5 grid gap-2">
-                {due.slice(0, 6).map((habit) => {
+              <ul className="mt-3 grid min-h-0 gap-2 overflow-hidden">
+                {due.slice(0, 5).map((habit) => {
                   const checked = isChecked(data, today, habit.id);
                   return (
                     <li key={habit.id}>
                       <button
                         type="button"
                         onClick={() => onChange(toggleCheck(data, today, habit.id))}
-                        className={`flex w-full items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-2.5 text-left transition ${
-                          checked
-                            ? "border-[#1c1917] bg-[#fefce8]"
-                            : "border-[#e7e5e4] bg-[#fafaf9] hover:border-[#1c1917] hover:bg-white"
+                        className={`flex w-full items-center justify-between gap-3 rounded-xl border-2 border-[#1c1917] px-3.5 py-2.5 text-left shadow-[2px_2px_0_#1c1917] transition ${
+                          checked ? "bg-[#fefce8]" : "bg-white hover:bg-[#fffbeb]"
                         }`}
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
@@ -245,57 +261,21 @@ export default function OverviewView({
             ) : (
               <p className="mt-3.5 text-[14px] text-[#78716c]">No habits scheduled for today.</p>
             )}
-          </section>
+          </div>
+          <div className="mt-3 flex shrink-0 items-center justify-between gap-2 border-t-2 border-[#efece6] pt-3 text-[12px] text-[#57534e]">
+            <span>
+              {due.length > 5
+                ? `+${due.length - 5} more scheduled today`
+                : doneHabits.length === due.length && due.length > 0
+                  ? "All habits completed today"
+                  : `${due.length - doneHabits.length} remaining today`}
+            </span>
+            <span className="font-mono-retro text-[11px] font-bold text-[#1c1917]">{todayPct}% done</span>
+          </div>
+        </section>
 
-          <section className="rounded-2xl border-2 border-[#1c1917] bg-white p-5 shadow-[3px_3px_0_#1c1917]">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <h2 className="font-semibold tracking-tight text-2xl leading-[1.15] text-[#1c1917]">This week</h2>
-                <span className="rounded-full border border-[#1c1917] bg-[#bbf7d0] px-2.5 py-0.5 font-mono-retro text-[11px] font-bold text-[#1c1917]">
-                  {week}%
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => onOpen("review")}
-                className={navPillClass}
-              >
-                Weekly review →
-              </button>
-            </div>
-            <div className="mt-4 grid grid-cols-7 gap-2">
-              {weekDays.map((day) => {
-                const pct = Math.round(day.rate * 100);
-                return (
-                  <div key={day.iso} className="flex flex-col items-center gap-1.5">
-                    <div className="flex h-20 w-full items-end overflow-hidden rounded-lg border-2 border-[#1c1917] bg-[#fafaf9] p-0.5">
-                      <div
-                        className={`w-full rounded-[4px] ${
-                          day.future ? "bg-transparent" : day.today ? "bg-[#fde047]" : "bg-[#34d399]"
-                        }`}
-                        style={{ height: day.future ? "0%" : `${Math.max(pct, day.rate > 0 ? 12 : 4)}%` }}
-                      />
-                    </div>
-                    <span
-                      className={`font-mono-retro text-[10px] font-bold ${
-                        day.today
-                          ? "rounded bg-[#fde047] px-1.5 py-0.5 text-[#1c1917]"
-                          : day.future
-                            ? "text-[#a8a29e]"
-                            : "text-[#57534e]"
-                      }`}
-                    >
-                      {day.label}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        </div>
-
-        <div className="grid gap-5">
-          <section className="rounded-2xl border-2 border-[#1c1917] bg-white p-5 shadow-[3px_3px_0_#1c1917]">
+        <div className="flex min-h-0 flex-col gap-4">
+          <section className="flex shrink-0 flex-col justify-between rounded-2xl border-2 border-[#1c1917] bg-white p-5 shadow-[3px_3px_0_#1c1917]">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <h2 className="font-semibold tracking-tight text-2xl leading-[1.15] text-[#1c1917]">Up next</h2>
@@ -313,8 +293,8 @@ export default function OverviewView({
             </div>
 
             {sortedTasks.length ? (
-              <ul className="mt-3.5 grid gap-2">
-                {sortedTasks.slice(0, 4).map((task) => {
+              <ul className="mt-3 grid gap-2 overflow-hidden">
+                {sortedTasks.slice(0, 3).map((task) => {
                   const isOverdue = Boolean(task.due && task.due < today);
                   const isDueToday = task.due === today;
                   return (
@@ -322,7 +302,7 @@ export default function OverviewView({
                       <button
                         type="button"
                         onClick={() => onChange({ ...data, tasks: toggleTask(data.tasks, task.id, today).tasks })}
-                        className="flex w-full items-center justify-between gap-3 rounded-xl border-2 border-[#e7e5e4] bg-[#fafaf9] px-3.5 py-2.5 text-left transition hover:border-[#1c1917] hover:bg-white"
+                        className="flex w-full items-center justify-between gap-3 rounded-xl border-2 border-[#1c1917] bg-white px-3.5 py-2.5 text-left shadow-[2px_2px_0_#1c1917] transition hover:bg-[#fffbeb]"
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
                           <span className="h-4 w-4 shrink-0 rounded border-2 border-[#1c1917] bg-white" aria-hidden="true" />
@@ -349,34 +329,71 @@ export default function OverviewView({
             ) : (
               <p className="mt-3.5 text-[14px] text-[#78716c]">No open tasks. Enjoy the clear list.</p>
             )}
+            <div className="mt-3 flex items-center justify-between gap-2 border-t-2 border-[#efece6] pt-3 text-[12px] text-[#57534e]">
+              <span>
+                {sortedTasks.length > 3
+                  ? `+${sortedTasks.length - 3} more open`
+                  : openTasks.length === 0
+                    ? "All caught up"
+                    : `${openTasks.length} open total`}
+              </span>
+              <span className={`font-mono-retro text-[11px] font-bold ${overdueTasks.length ? "text-[#dc2626]" : "text-[#1c1917]"}`}>
+                {overdueTasks.length ? `${overdueTasks.length} overdue` : "On track"}
+              </span>
+            </div>
           </section>
 
-          <section className="rounded-2xl border-2 border-[#1c1917] bg-[#fffbeb] p-5 shadow-[3px_3px_0_#1c1917]">
+          <section className="flex min-h-0 flex-1 flex-col justify-between rounded-2xl border-2 border-[#1c1917] bg-white p-5 shadow-[3px_3px_0_#1c1917]">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-semibold tracking-tight text-2xl leading-[1.15] text-[#1c1917]">Daily note</h2>
+              <div className="flex items-center gap-2">
+                <h2 className="font-semibold tracking-tight text-2xl leading-[1.15] text-[#1c1917]">This week</h2>
+                <span className="rounded-full border border-[#1c1917] bg-[#bbf7d0] px-2.5 py-0.5 font-mono-retro text-[11px] font-bold text-[#1c1917]">
+                  {week}%
+                </span>
+              </div>
               <button
                 type="button"
-                onClick={() => onJournal(latestTodayJournal?.id)}
+                onClick={() => onOpen("review")}
                 className={navPillClass}
               >
-                {latestTodayJournal ? "Open journal →" : "Write note →"}
+                Weekly review →
               </button>
             </div>
-            {latestTodayJournal ? (
-              <button
-                type="button"
-                onClick={() => onJournal(latestTodayJournal.id)}
-                className="mt-3 w-full rounded-xl border-2 border-[#1c1917] bg-white px-3.5 py-3 text-left transition hover:bg-[#fefce8]"
-              >
-                <p className="line-clamp-3 text-[13px] leading-relaxed text-[#1c1917]">
-                  {latestTodayJournal.note.trim() || latestTodayJournal.gratitude.trim() || "Entry saved for today."}
-                </p>
-              </button>
-            ) : (
-              <p className="mt-2.5 text-[13px] text-[#57534e]">
-                Capture a quick thought, mood, or gratitude line for today.
-              </p>
-            )}
+            <div className="mt-4 grid grid-cols-7 gap-2">
+              {weekDays.map((day) => {
+                const pct = Math.round(day.rate * 100);
+                return (
+                  <div key={day.iso} className="flex flex-col items-center gap-1.5">
+                    <span className={`font-mono-retro text-[10px] font-bold leading-none ${day.future ? "text-[#a8a29e]" : day.today ? "text-[#1c1917]" : "text-[#78716c]"}`}>
+                      {day.future ? "—" : `${pct}%`}
+                    </span>
+                    <div
+                      className={`flex h-14 w-full items-end overflow-hidden rounded-lg border-2 p-0.5 ${
+                        day.future ? "border-dashed border-[#d6d3cd] bg-[#fafaf9]" : "border-[#1c1917] bg-[#fafaf9]"
+                      }`}
+                    >
+                      <div
+                        className={`w-full rounded-[4px] ${
+                          day.future ? "bg-transparent" : day.today ? "bg-[#fde047]" : "bg-[#34d399]"
+                        }`}
+                        style={{ height: day.future ? "0%" : `${Math.max(pct, day.rate > 0 ? 12 : 4)}%` }}
+                      />
+                    </div>
+                    <span
+                      className={`font-mono-retro text-[10px] font-bold ${
+                        day.today
+                          ? "rounded bg-[#fde047] px-1.5 py-0.5 text-[#1c1917]"
+                          : day.future
+                            ? "text-[#a8a29e]"
+                            : "text-[#57534e]"
+                      }`}
+                    >
+                      {day.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           </section>
         </div>
       </div>
