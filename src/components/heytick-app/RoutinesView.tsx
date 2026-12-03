@@ -648,7 +648,7 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
                             aria-label="Time"
                             value={itemTime}
                             onChange={(event) => setItemTime(event.target.value)}
-                            className="rounded-[10px] border-2 border-[#1c1917] bg-white px-3 py-1.5 font-mono-retro text-[13px] focus:outline-none focus-visible:outline-none"
+                            className="rounded-[10px] border-2 border-[#1c1917] bg-white px-3 py-1.5 font-mono-retro text-[13px] transition focus:shadow-[2px_2px_0_#1c1917] focus:outline-none focus-visible:outline-none"
                             style={{ outline: "none" }}
                           />
                         </label>
@@ -820,7 +820,7 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
               <input
                 value={draft.name}
                 onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-                className="rounded-[10px] border-2 border-[#1c1917] px-3 py-2 focus:outline-none focus-visible:outline-none"
+                className="rounded-[10px] border-2 border-[#1c1917] px-3 py-2 transition focus:shadow-[2px_2px_0_#1c1917] focus:outline-none focus-visible:outline-none"
                 style={{ fontSize: 16, fontWeight: 400, outline: "none" }}
                 autoFocus
               />
@@ -841,7 +841,7 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
                 type="time"
                 value={draft.time}
                 onChange={(event) => setDraft({ ...draft, time: event.target.value || draft.time })}
-                className="w-36 rounded-[10px] border-2 border-[#1c1917] px-3 py-2 focus:outline-none focus-visible:outline-none"
+                className="w-36 rounded-[10px] border-2 border-[#1c1917] px-3 py-2 transition focus:shadow-[2px_2px_0_#1c1917] focus:outline-none focus-visible:outline-none"
                 style={{ fontSize: 14, outline: "none" }}
               />
             </label>

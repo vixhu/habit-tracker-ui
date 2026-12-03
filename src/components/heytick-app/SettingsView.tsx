@@ -998,6 +998,7 @@ a.set-tile{color:inherit;font:inherit;text-decoration:none}
 .set-sheet-title{margin:0 0 8px;font-family:inherit;font-weight:700;font-size:28px;letter-spacing:-.03em}
 .set-field{display:grid;gap:6px;margin-top:12px;font-size:13px;font-weight:700}
 .set-field input,.set-field textarea{width:100%;padding:8px 10px;border:2px solid #1c1917;border-radius:12px;background:#fff;font:inherit;font-weight:400}
+.set-field input:focus,.set-field textarea:focus{outline:none;box-shadow:2px 2px 0 #1c1917}
 .set-actions{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:16px}
 .set-warn,.set-danger{color:#b42318}
 .set-warn{margin:8px 0 0;font-size:13px}

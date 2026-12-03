@@ -64,7 +64,7 @@ function AmountField({
         onChange={(event) => setText(event.target.value.replace(/[^\d]/g, ""))}
         onBlur={() => commit(shown)}
         onKeyDown={onKeyDown}
-        className="h-6 w-12 rounded-md border-2 border-[#1c1917] bg-white text-center text-[12px] font-bold text-[#1c1917] focus:outline-none focus-visible:outline-none"
+        className="h-6 w-12 rounded-md border-2 border-[#1c1917] bg-white text-center text-[12px] font-bold text-[#1c1917] transition focus:shadow-[2px_2px_0_#1c1917] focus:outline-none focus-visible:outline-none"
         style={{ outline: "none" }}
       />
       <span className="whitespace-nowrap text-[11px] text-[#57534e]">

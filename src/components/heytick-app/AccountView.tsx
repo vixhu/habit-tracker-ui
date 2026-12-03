@@ -548,6 +548,7 @@ const CSS = `
 .acct-sheet-title{margin:0 0 8px;font-size:28px}
 .acct-field{display:grid;gap:6px;margin-top:12px;font-size:13px;font-weight:700}
 .acct-field input{width:100%;padding:8px 10px;border:2px solid #1c1917;border-radius:12px;background:#fff;font:inherit;font-weight:400}
+.acct-field input:focus{outline:none;box-shadow:2px 2px 0 #1c1917}
 .acct-actions{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:16px}
 .acct-warn{margin:8px 0 0;font-size:13px;color:#b42318}
 .acct-habits{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none}

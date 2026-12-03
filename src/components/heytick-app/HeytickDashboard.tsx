@@ -9,6 +9,7 @@ import { getPreferences, getTimezone, savePreferences } from "@/lib/preferences"
 import { playTick } from "./audio";
 import { burstConfetti } from "./confetti";
 import Chrome, { Dock } from "./Chrome";
+import MoodView from "./MoodView";
 import { habitLabel, stackLabel } from "./labels";
 import SettingsView from "./SettingsView";
 import type { HabitFormValue } from "./CreateHabitDialog";
@@ -528,7 +529,7 @@ export default function HeytickDashboard() {
 
   return (
     <div
-      className={`heytick-root heytick-app md:flex${view === "habits" || view === "tasks" || view === "stats" || view === "settings" || view === "routines" || view === "overview" || view === "focus" || view === "journal" || view === "review" || view === "pro" || (view === "challenges" && challengeId) ? " heytick-lock" : ""}`}
+      className={`heytick-root heytick-app md:flex${view === "habits" || view === "tasks" || view === "stats" || view === "settings" || view === "routines" || view === "overview" || view === "focus" || view === "journal" || view === "mood" || view === "review" || view === "pro" || (view === "challenges" && challengeId) ? " heytick-lock" : ""}`}
       data-theme={dark ? "dark" : "light"}
       data-accent={data.settings.buddyTheme}
       data-dots={data.settings.dots ? "on" : "off"}
@@ -588,6 +589,7 @@ export default function HeytickDashboard() {
         {view === "review" ? (
           <ReviewView data={data} today={today} route={reviewRoute} onRoute={openReview} onChange={changeDash} onNote={pushToast} />
         ) : null}
+        {view === "mood" ? <MoodView data={data} today={today} onChange={changeDash} onNote={pushToast} /> : null}
         {view === "pro" ? <ProView onNote={pushToast} /> : null}
         {view === "habits" ? (
           <TodayView

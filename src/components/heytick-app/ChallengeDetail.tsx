@@ -517,7 +517,7 @@ export default function ChallengeDetail({
                   aria-label="Username to invite"
                   placeholder="@username"
                   onChange={(event) => setHandle(event.target.value)}
-                  className="h-10 min-w-0 flex-1 rounded-[10px] border-2 border-[#1c1917] bg-white px-3 text-[15px] outline-none"
+                  className="h-10 min-w-0 flex-1 rounded-[10px] border-2 border-[#1c1917] bg-white px-3 text-[15px] outline-none transition focus:shadow-[2px_2px_0_#1c1917] focus:outline-none focus-visible:outline-none"
                   style={{ outline: "none", fontWeight: 500 }}
                 />
                 <button type="submit" className="btn-retro rounded-full bg-[#fde047] px-3 text-[13px]" style={{ fontWeight: 700 }}>

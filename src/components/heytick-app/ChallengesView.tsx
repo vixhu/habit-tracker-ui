@@ -458,7 +458,7 @@ export default function ChallengesView({
   );
 }
 
-const FIELD = "rounded-[10px] border-2 border-[#1c1917] bg-white px-3 text-[#1c1917] outline-none";
+const FIELD = "rounded-[10px] border-2 border-[#1c1917] bg-white px-3 text-[#1c1917] outline-none transition focus:shadow-[2px_2px_0_#1c1917] focus:outline-none focus-visible:outline-none";
 
 function FieldLabel({ children, hint }: { children: string; hint?: string }) {
   return (

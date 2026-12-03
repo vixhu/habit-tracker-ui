@@ -501,7 +501,7 @@ export function TasksView({
   );
 }
 
-const fieldClass = "h-10 w-full rounded-xl border-2 border-[#1c1917] bg-white px-3 outline-none";
+const fieldClass = "h-10 w-full rounded-xl border-2 border-[#1c1917] bg-white px-3 outline-none transition focus:shadow-[2px_2px_0_#1c1917] focus:outline-none focus-visible:outline-none";
 
 type QuickField = { due: string | null; time: string | null; priority: TaskPriority | null; tag: string };
 

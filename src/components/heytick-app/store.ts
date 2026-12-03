@@ -9,6 +9,7 @@ export type ViewId =
   | "focus"
   | "challenges"
   | "journal"
+  | "mood"
   | "stats"
   | "review"
   | "integrations"
@@ -187,6 +188,17 @@ export type WeekReview = {
   focus: string;
 };
 
+export type MoodScore = 0 | 25 | 50 | 75 | 100;
+
+export type MoodLog = {
+  id: string;
+  /** Day the score belongs to. Several logs can share a day. */
+  date: string;
+  score: MoodScore;
+  note: string;
+  at: string;
+};
+
 export type JournalMood = "great" | "good" | "okay" | "low" | "rough";
 
 export type JournalEntry = {
@@ -223,6 +235,8 @@ export type DashData = {
   dailyReviews?: Record<string, WeekReview>;
   /** Journal entries, keyed by id. `date` is the day they belong to. */
   journal?: Record<string, JournalEntry>;
+  /** Mood logs, keyed by id. */
+  moods?: Record<string, MoodLog>;
   /** Focus timer. `endsAt` is the clock time the phase finishes, so it survives leaving the page. */
   focusTimer?: FocusTimer;
 };
@@ -356,6 +370,7 @@ export function seed(): DashData {
     skips,
     reviews: {},
     journal: {},
+    moods: {},
     focusTimer: emptyFocusTimer(),
     freezes: [],
     shields: 2,
@@ -922,6 +937,7 @@ function normalize(raw: Partial<DashData> | null): DashData {
     reviews: normalizeReviews(raw.reviews),
     dailyReviews: normalizeReviews(raw.dailyReviews),
     journal: normalizeJournal(raw.journal),
+    moods: normalizeMoods(raw.moods),
     focusTimer: normalizeFocusTimer(raw.focusTimer, (normalizeSettings(base.settings, raw.settings).focusMinutes || 25) * 60),
   };
 }
@@ -970,6 +986,29 @@ function normalizeFocusTimer(raw: unknown, focusSeconds: number): FocusTimer {
 }
 
 const JOURNAL_MOODS = new Set<JournalMood>(["great", "good", "okay", "low", "rough"]);
+const MOOD_SCORES = new Set<MoodScore>([0, 25, 50, 75, 100]);
+
+function normalizeMoods(raw: unknown): Record<string, MoodLog> {
+  if (!raw || typeof raw !== "object") return {};
+  const moods: Record<string, MoodLog> = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!value || typeof value !== "object") continue;
+    const row = value as Record<string, unknown>;
+    const score = typeof row.score === "number" && MOOD_SCORES.has(row.score as MoodScore) ? (row.score as MoodScore) : null;
+    const date = typeof row.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(row.date) ? row.date : "";
+    if (score === null || !date) continue;
+    const id = typeof row.id === "string" && row.id.trim() ? row.id.trim().slice(0, 40) : key.slice(0, 40);
+    if (!id) continue;
+    moods[id] = {
+      id,
+      date,
+      score,
+      note: typeof row.note === "string" ? row.note.slice(0, 500) : "",
+      at: typeof row.at === "string" ? row.at.slice(0, 40) : "",
+    };
+  }
+  return moods;
+}
 
 function normalizeJournal(raw: unknown): Record<string, JournalEntry> {
   if (!raw || typeof raw !== "object") return {};
@@ -1386,6 +1425,7 @@ export function viewFromHash(hash: string): ViewId {
   if (raw === "focus") return "focus";
   if (raw === "challenges" || raw.startsWith("challenges/")) return "challenges";
   if (raw === "journal" || raw.startsWith("journal/")) return "journal";
+  if (raw === "mood") return "mood";
   if (raw === "review" || raw.startsWith("review/")) return "review";
   if (raw === "stats" || raw === "progress") return "stats";
   if (raw === "integrations") return "settings";

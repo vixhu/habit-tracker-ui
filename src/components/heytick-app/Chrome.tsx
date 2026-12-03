@@ -11,6 +11,7 @@ const NAV: [ViewId, string][] = [
   ["focus", "Focus"],
   ["challenges", "Challenges"],
   ["journal", "Journal"],
+  ["mood", "Mood"],
   ["stats", "Progress"],
   ["review", "Review"],
   ["settings", "Settings"],
@@ -39,6 +40,9 @@ function NavIcon({ id }: { id: ViewId }) {
   }
   if (id === "journal") {
     return <svg {...common}><path d="M6 4h11a2 2 0 0 1 2 2v14H8a2 2 0 0 0-2 2V4z" /><path d="M6 4a2 2 0 0 0-2 2v14" /></svg>;
+  }
+  if (id === "mood") {
+    return <svg {...common}><circle cx="12" cy="12" r="8" /><path d="M8.5 14c.8 1.4 2.1 2 3.5 2s2.7-.6 3.5-2" /><path d="M9 10h.01M15 10h.01" /></svg>;
   }
   if (id === "review") {
     return <svg {...common}><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 10h16M8 15l2 2 4-4" /></svg>;

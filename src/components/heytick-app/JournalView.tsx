@@ -236,7 +236,7 @@ function EntryFields({ draft, onDraft, onDone }: { draft: JournalEntry; onDraft:
                 }
               }}
               placeholder="tag"
-              className="w-24 rounded-full border border-[#1a1a1a] bg-white px-3 py-[5px] text-[13px] font-semibold text-[#1a1a1a] outline-none"
+              className="w-24 rounded-full border border-[#1a1a1a] bg-white px-3 py-[5px] text-[13px] font-semibold text-[#1a1a1a] outline-none transition focus:shadow-[2px_2px_0_#1c1917] focus:outline-none focus-visible:outline-none"
             />
           ) : (
             <button

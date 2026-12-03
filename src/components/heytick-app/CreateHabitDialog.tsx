@@ -36,7 +36,7 @@ export type HabitFormValue = {
 };
 
 const fieldClass =
-  "w-full rounded-xl border-2 border-[#1c1917] bg-white px-3 py-1.5 text-[14px] font-normal text-[#1c1917] placeholder:text-[#a8a29e] focus:outline-none focus-visible:outline-none";
+  "w-full rounded-xl border-2 border-[#1c1917] bg-white px-3 py-1.5 text-[14px] font-normal text-[#1c1917] placeholder:text-[#a8a29e] transition focus:shadow-[2px_2px_0_#1c1917] focus:outline-none focus-visible:outline-none";
 
 const pillClass = (on: boolean) =>
   `rounded-full border-2 px-3 py-1 text-[12px] font-semibold transition ${
@@ -412,7 +412,7 @@ export default function CreateHabitDialog({
                 list="habit-categories"
                 aria-label="Custom category"
                 placeholder="+ Custom"
-                className="w-28 rounded-full border-2 border-[#d6d3cd] bg-white px-3 py-1 text-[12px] font-medium text-[#1c1917] placeholder:text-[#a8a29e] focus:border-[#1c1917] focus:outline-none focus-visible:outline-none"
+                className="w-28 rounded-full border-2 border-[#d6d3cd] bg-white px-3 py-1 text-[12px] font-medium text-[#1c1917] placeholder:text-[#a8a29e] transition focus:border-[#1c1917] focus:shadow-[2px_2px_0_#1c1917] focus:outline-none focus-visible:outline-none"
                 style={{ outline: "none" }}
               />
               <datalist id="habit-categories">
@@ -431,7 +431,7 @@ export default function CreateHabitDialog({
                 aria-label="Start date"
                 value={form.start}
                 onChange={(event) => patch({ start: event.target.value })}
-                className="rounded-xl border-2 border-[#1c1917] bg-white px-3 py-1 text-[13px] font-medium text-[#1c1917] focus:outline-none focus-visible:outline-none"
+                className="rounded-xl border-2 border-[#1c1917] bg-white px-3 py-1 text-[13px] font-medium text-[#1c1917] transition focus:shadow-[2px_2px_0_#1c1917] focus:outline-none focus-visible:outline-none"
                 style={{ outline: "none" }}
               />
               {form.reminders.map((time, index) => (
@@ -445,7 +445,7 @@ export default function CreateHabitDialog({
                         reminders: form.reminders.map((item, itemIndex) => (itemIndex === index ? event.target.value : item)),
                       })
                     }
-                    className="rounded-xl border-2 border-[#1c1917] bg-white px-2.5 py-1 text-[13px] font-medium text-[#1c1917] focus:outline-none focus-visible:outline-none"
+                    className="rounded-xl border-2 border-[#1c1917] bg-white px-2.5 py-1 text-[13px] font-medium text-[#1c1917] transition focus:shadow-[2px_2px_0_#1c1917] focus:outline-none focus-visible:outline-none"
                     style={{ outline: "none" }}
                   />
                   <button
