@@ -12,7 +12,7 @@ import Chrome, { Dock } from "./Chrome";
 import { habitLabel, stackLabel } from "./labels";
 import SettingsView from "./SettingsView";
 import type { HabitFormValue } from "./CreateHabitDialog";
-import { FocusView, NoteView, OverviewView, PlusView, ReviewView } from "./RailViews";
+import { FocusView, NoteView, OverviewView, ProView, ReviewView } from "./RailViews";
 import { type DashData, type DashSettings, type Habit, type ViewId, applyAmount, applyCsv, bestStreak, challengeFromHash, clearProgress, currentStreak, isChecked, loadDash, parseDash, pathForView, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, toggleTask, viewFromHash, weeklyScore } from "./store";
 import { CalendarView, ChallengesView, RoutinesView, StatsView, TasksView } from "./Sections";
 import TodayView, { suggestHabit } from "./TodayView";
@@ -410,7 +410,7 @@ export default function HeytickDashboard() {
 
   return (
     <div
-      className={`heytick-root heytick-app md:flex${view === "habits" || view === "tasks" || view === "stats" || view === "settings" || view === "routines" || view === "overview" || view === "focus" || view === "goals" || view === "journal" || view === "review" || view === "integrations" || view === "plus" || (view === "challenges" && challengeId) ? " heytick-lock" : ""}`}
+      className={`heytick-root heytick-app md:flex${view === "habits" || view === "tasks" || view === "stats" || view === "settings" || view === "routines" || view === "overview" || view === "focus" || view === "goals" || view === "journal" || view === "review" || view === "integrations" || view === "pro" || (view === "challenges" && challengeId) ? " heytick-lock" : ""}`}
       data-theme={dark ? "dark" : "light"}
       data-accent={data.settings.buddyTheme}
       data-dots={data.settings.dots ? "on" : "off"}
@@ -445,7 +445,7 @@ export default function HeytickDashboard() {
         {view === "journal" ? <NoteView id="journal" /> : null}
         {view === "review" ? <ReviewView week={week} /> : null}
         {view === "integrations" ? <NoteView id="integrations" /> : null}
-        {view === "plus" ? <PlusView onNote={pushToast} /> : null}
+        {view === "pro" ? <ProView onNote={pushToast} /> : null}
         {view === "habits" ? (
           <TodayView
             data={data}
@@ -534,7 +534,7 @@ export default function HeytickDashboard() {
             onChange={changeSettings}
             onTime={(value) => commit({ ...data, settings: { ...data.settings, morningTime: value } })}
             onFreeze={freezeToday}
-            onPlus={() => openView("plus")}
+            onPlus={() => openView("pro")}
             onName={(nextName) => {
               setDisplayName(nextName);
               setName(nextName);

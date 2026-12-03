@@ -14,7 +14,7 @@ export type ViewId =
   | "review"
   | "integrations"
   | "settings"
-  | "plus"
+  | "pro"
   | "account";
 export type BuddyTheme = "yellow" | "pink" | "sky" | "mint";
 
@@ -1120,7 +1120,7 @@ export function viewFromHash(hash: string): ViewId {
   if (raw === "integrations") return "integrations";
   if (raw === "account") return "settings";
   if (raw === "settings") return "settings";
-  if (raw === "plus") return "plus";
+  if (raw === "pro" || raw === "plus") return "pro";
   return "habits";
 }
 

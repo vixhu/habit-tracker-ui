@@ -660,12 +660,12 @@ export function bootHeytickLanding(navigate: (href: string) => void) {
     // 11. FAQ ACCORDION
     // =========================================
     const faqs = [
-      { q: 'what is heytick?', a: 'a tiny, friendly habit buddy that lives in your mac/windows menu bar, phone widget, and browser. tap once to check off your daily habits, watch your pixel heatmap grow, and stay consistent without spreadsheet overwhelm.' },
-      { q: 'is my habit data private?', a: 'yes. your check-ins are local-first and encrypted in sync. we never sell your routine data or show ads, and you can export or delete your entire account in one click.' },
-      { q: 'what happens if i miss a day?', a: 'life happens! heytick includes automatic streak freeze shields so a sick day, flight, or chaotic tuesday never wipes out months of momentum.' },
-      { q: 'does it work on mac, windows, ios & web?', a: 'yep! one account syncs seamlessly across mac (sonoma 14.2+), windows 10/11, ios widgets, and any web browser.' },
-      { q: 'is it really free?', a: 'yes — the free plan lasts forever with up to 5 active habits, menu bar + mobile widgets, and no credit card needed. upgrade to pro ($4/mo yearly) only if you want unlimited habits, multi-year archives, and custom themes.' },
-      { q: 'can i cancel anytime?', a: 'always. zero lock-in, cancel in one click from settings and keep access through the end of your billing period.' }
+      { q: 'what is heytick?', a: 'a web app for habits, tasks, routines, and a calendar. check a day, watch the progress view, and keep the list short.' },
+      { q: 'is my habit data private?', a: 'your lists live in this browser. heytick does not sell them or show ads. you can export a CSV, or delete the account on this device.' },
+      { q: 'what happens if i miss a day?', a: 'you can skip that habit for the day, or spend a freeze shield by hand. a missed day does not freeze itself.' },
+      { q: 'does it work on mac, windows, ios & web?', a: 'it runs in the browser. mac, windows, and ios apps are not shipped, and lists do not sync across devices yet.' },
+      { q: 'is it really free?', a: 'yes. free is $0, with up to 5 habits, tasks, the focus timer, calendar, 30-day progress, and csv export. pro is $4 a month billed yearly ($48), or $5 monthly. squad is a waitlist.' },
+      { q: 'can i cancel anytime?', a: 'yes. cancel pro anytime. you keep access through the time you already paid for.' }
     ];
 
     const faqList = document.getElementById('faqList');

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
-import { bindPricingToggle, pricingCardsHtml, pricingToggleHtml } from "../heytick/pricing-cards";
+import { rememberPlanInterest } from "@/lib/plan-interest";
+import { bindPricingToggle, pricingCardsHtml, pricingIsYearly, pricingToggleHtml } from "../heytick/pricing-cards";
 import type { DashData } from "./store";
 import { isChecked, isScheduled } from "./store";
 import { Window } from "./ui";
@@ -102,7 +103,7 @@ export function NoteView({ id }: { id: keyof typeof NOTES }) {
   );
 }
 
-export function PlusView({ onNote }: { onNote: (message: string) => void }) {
+export function ProView({ onNote }: { onNote: (message: string) => void }) {
   const plansRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -113,40 +114,46 @@ export function PlusView({ onNote }: { onNote: (message: string) => void }) {
 
   function onPlanClick(event: MouseEvent<HTMLDivElement>) {
     const link = (event.target as HTMLElement).closest("a");
-    if (!link || link.getAttribute("href") !== "/register") return;
+    const href = link?.getAttribute("href") || "";
+    if (!link || !(href === "/register" || href.startsWith("/register?"))) return;
     event.preventDefault();
     const plan = link.dataset.plan;
+    if (plan === "pro" || plan === "squad") rememberPlanInterest(plan);
     onNote(
-      plan === "free"
-        ? "You're already on the Free plan."
-        : "Billing isn't open yet. You're on the Free plan.",
+      plan === "squad"
+        ? "squad is a waitlist. shared boards aren't ready yet, so this isn't a charge."
+        : plan === "free"
+          ? "you're already on the free plan."
+          : pricingIsYearly()
+            ? "pro is $48 a year, or $5 a month. cancel anytime."
+            : "pro is $5 a month. cancel anytime.",
     );
   }
 
   return (
-    <Window className={shell} bodyClassName="min-h-0 flex-1 overflow-y-auto no-scrollbar sm:p-6">
+    <Window className={shell} bodyClassName="min-h-0 flex-1 overflow-y-auto no-scrollbar sm:px-4 sm:pt-3 sm:pb-4">
       <style>{`
         .heytick-app .rail.os-window { overflow: visible; }
+        .heytick-app .pro-pricing .mt-6 { margin-top: 0; }
+        .heytick-app .pricing-cards .mt-10 { margin-top: 0; }
         .heytick-app .pricing-cards .reveal-item { opacity: 1; transform: none; }
+        .heytick-app .current-plan { display: inline-flex; }
+        .heytick-app .starter-plan { display: none; }
       `}</style>
-      <div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="rounded-full border-2 border-[#1c1917] bg-[#fde047] px-3 py-0.5 font-mono-retro text-[11px] font-bold text-[#1c1917] shadow-[2px_2px_0_#1c1917]">
-            Heytick Plus
-          </span>
-          <span className="text-[13px] font-medium text-[#78716c]">Simple pricing, no tricks.</span>
+      <div ref={plansRef} className="pro-pricing">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="font-heading text-[38px] font-semibold leading-[1.1] tracking-tight text-[#1c1917] sm:text-[48px]">
+              Stop tracking. Start winning.
+            </h1>
+            <p className="mt-2 max-w-md text-[15px] text-[#44403c]">free is enough to start. pro is for when it sticks.</p>
+          </div>
+          <div dangerouslySetInnerHTML={{ __html: pricingToggleHtml }} />
         </div>
-        <h1 className="mt-3 font-heading text-[38px] font-semibold leading-[1.1] tracking-tight text-[#1c1917] sm:text-[48px]">
-          Stop tracking. Start winning.
-        </h1>
-        <p className="mt-2 max-w-xl text-[15px] text-[#57534e]">
-          Make more of every day. Start free, and upgrade whenever you want more room to grow.
-        </p>
         <div
-          ref={plansRef}
-          className="pricing-cards mt-6"
+          className="pricing-cards mx-auto mt-3 w-full max-w-5xl pt-4"
           onClick={onPlanClick}
-          dangerouslySetInnerHTML={{ __html: `<div class="text-center">${pricingToggleHtml}</div>${pricingCardsHtml}` }}
+          dangerouslySetInnerHTML={{ __html: pricingCardsHtml }}
         />
       </div>
     </Window>

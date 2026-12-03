@@ -121,13 +121,15 @@ export default function Chrome({
         })}
       </nav>
       <div className="sidebar-footer">
-        <div className={view === "plus" ? "sidebar-plus active" : "sidebar-plus"}>
-          <p className="sidebar-plus-name">Heytick Plus</p>
-          <p className="sidebar-plus-line">Make more of every day.</p>
-          <button type="button" className="sidebar-plus-cta" aria-current={view === "plus" ? "page" : undefined} onClick={() => onView("plus")}>
-            Upgrade plan
-          </button>
-        </div>
+        {view === "pro" ? null : (
+          <div className="sidebar-plus">
+            <p className="sidebar-plus-name">Heytick Pro</p>
+            <p className="sidebar-plus-line">Make more of every day.</p>
+            <button type="button" className="sidebar-plus-cta" onClick={() => onView("pro")}>
+              Upgrade plan
+            </button>
+          </div>
+        )}
         <Logo onView={onView} />
       </div>
     </aside>
@@ -186,7 +188,7 @@ export function Dock({
         aria-label="Mobile dashboard"
       >
         <div className="flex w-max items-center gap-1">
-          {[...NAV, ["plus", "Heytick Plus"] as [ViewId, string]].map(([id, label]) => {
+          {[...NAV, ["pro", "Heytick Pro"] as [ViewId, string]].map(([id, label]) => {
             const active = view === id;
             return (
               <button

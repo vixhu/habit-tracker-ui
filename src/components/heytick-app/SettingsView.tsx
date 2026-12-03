@@ -580,7 +580,7 @@ export default function SettingsView({
               extra={
                 <>
                   <button type="button" className="set-text" onClick={onPlus}>Upgrade plan</button>
-                  <button type="button" className="set-text" onClick={() => onNote("You're on the free plan.")}>Cancel plan</button>
+                  <button type="button" className="set-text" onClick={() => onNote("You're on the free plan. Cancel anytime once you're on Pro.")}>Cancel plan</button>
                 </>
               }
             />

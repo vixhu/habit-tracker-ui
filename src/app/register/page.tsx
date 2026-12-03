@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import TickAuth, { TickAlert, TickField, TickPasswordField, TickSubmit, tick } from "@/components/TickAuth";
 import { login, register, verifyEmailConfirm, verifyEmailSend } from "@/lib/api-client/auth";
 import { setDisplayName, setSession } from "@/lib/auth";
+import { rememberPlanInterest } from "@/lib/plan-interest";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -20,14 +21,12 @@ export default function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({ name: "", email: "", username: "", password: "" });
-
   useEffect(() => {
     const email = new URLSearchParams(window.location.search).get("email");
     if (!email) return;
-    const id = window.setTimeout(() => {
+    window.setTimeout(() => {
       setFormData((current) => (current.email === email ? current : { ...current, email }));
     }, 0);
-    return () => window.clearTimeout(id);
   }, []);
   const [otpCode, setOtpCode] = useState("");
   const [isVerifying, setIsVerifying] = useState(false);
@@ -250,11 +249,33 @@ export default function RegisterPage() {
         <TickSubmit busy={isLoading} busyLabel="creating account...">
           create account →
         </TickSubmit>
-        <p className={tick.fine}>free forever · no card needed · takes a few seconds</p>
+        <Suspense fallback={<p className={tick.fine}>free forever · no card needed · takes a few seconds</p>}>
+          <PlanNote />
+        </Suspense>
         <div className={tick.links}>
           <Link href="/login">already have an account?</Link>
         </div>
       </form>
     </TickAuth>
+  );
+}
+
+function PlanNote() {
+  const params = useSearchParams();
+  const chosen = params.get("plan");
+  const plan = chosen === "free" || chosen === "pro" || chosen === "squad" ? chosen : null;
+
+  useEffect(() => {
+    if (plan === "pro" || plan === "squad") rememberPlanInterest(plan);
+  }, [plan]);
+
+  return (
+    <p className={tick.fine}>
+      {plan === "pro"
+        ? "pro is $4/mo billed yearly ($48/yr), or $5/mo. cancel anytime."
+        : plan === "squad"
+          ? "squad is a waitlist for shared boards. your account starts on free."
+          : "free forever · no card needed · takes a few seconds"}
+    </p>
   );
 }
