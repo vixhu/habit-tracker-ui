@@ -264,7 +264,7 @@ function ReviewWrite({
       </div>
 
       <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-          <div className="grid gap-5">
+          <div className="order-2 grid gap-5 lg:order-1">
             <section className="flex flex-col justify-between gap-4 rounded-2xl border-2 border-[#1c1917] bg-[#fffbeb] p-5 shadow-[3px_3px_0_#1c1917]">
               <div className="grid gap-3.5">
                 <div className="flex items-center justify-between gap-2 border-b-2 border-[#1c1917]/10 pb-3">
@@ -345,7 +345,7 @@ function ReviewWrite({
           </div>
 
           {mode === "daily" ? (
-          <section className="grid gap-4 rounded-2xl border-2 border-[#1c1917] bg-white p-5 shadow-[3px_3px_0_#1c1917]">
+          <section className="order-1 grid gap-4 rounded-2xl border-2 border-[#1c1917] bg-white p-5 shadow-[3px_3px_0_#1c1917] lg:order-2">
             <div className="flex items-center justify-between gap-2 border-b-2 border-[#1c1917]/10 pb-3">
               <div>
                 <h2 className="font-semibold tracking-tight text-2xl leading-[1.15] text-[#1c1917]">Today&apos;s snapshot</h2>
@@ -386,7 +386,7 @@ function ReviewWrite({
           ) : null}
 
           {mode === "weekly" ? (
-          <section className="grid gap-4 rounded-2xl border-2 border-[#1c1917] bg-white p-5 shadow-[3px_3px_0_#1c1917]">
+          <section className="order-1 grid gap-4 rounded-2xl border-2 border-[#1c1917] bg-white p-5 shadow-[3px_3px_0_#1c1917] lg:order-2">
             <div className="flex items-center justify-between gap-2 border-b-2 border-[#1c1917]/10 pb-3">
               <div>
                 <h2 className="font-semibold tracking-tight text-2xl leading-[1.15] text-[#1c1917]">This week&apos;s snapshot</h2>
