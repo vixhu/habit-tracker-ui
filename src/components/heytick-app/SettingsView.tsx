@@ -183,11 +183,11 @@ export default function SettingsView({
 
   return (
     <Window
-      className="set flex w-full min-h-0 flex-col md:h-auto md:min-h-0 md:flex-1"
-      bodyClassName="min-h-0 flex-1 overflow-y-auto sm:p-6"
+      className="set flex w-full min-w-0 max-w-full min-h-0 flex-col md:h-auto md:min-h-0 md:flex-1"
+      bodyClassName="min-h-0 w-full min-w-0 max-w-full flex-1 overflow-x-hidden overflow-y-auto sm:p-6"
     >
       <style>{CSS}</style>
-      <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Settings</h1>
+      <h1 className="font-semibold tracking-tight text-3xl leading-[1.15] sm:text-5xl">Settings</h1>
       <input
         ref={fileRef}
         className="set-file"
@@ -937,11 +937,11 @@ const CSS = `
 .heytick-app .set h1.set-title{font-size:clamp(40px,5vw,52px);line-height:1.05}
 .heytick-app .set h2.set-title{margin:0 0 12px;font-size:28px;line-height:1.15}
 .set{container:settings / inline-size}
-.set-stack{display:grid;grid-template-columns:1fr;row-gap:36px;margin-top:28px;align-items:stretch}
+.set-stack{display:grid;grid-template-columns:1fr;row-gap:36px;margin-top:28px;align-items:stretch;min-width:0}
 .set-stack>section,.set-pair>section{display:flex;flex-direction:column;min-width:0;height:100%}
 .set-pair{display:flex;flex-direction:column;gap:36px;min-width:0}
 .heytick-app .set.os-window{overflow:visible}
-.set-card{container-type:inline-size;display:flex;flex-direction:column;flex:1;margin:0;padding:0;background:#fff;border:2px solid #1c1917;border-radius:14px;box-shadow:3px 3px 0 #1c1917;overflow:hidden}
+.set-card{container-type:inline-size;display:flex;flex-direction:column;flex:1;min-width:0;max-width:100%;margin:0;padding:0;background:#fff;border:2px solid #1c1917;border-radius:14px;box-shadow:3px 3px 0 #1c1917;overflow:hidden}
 .set-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 20px;width:100%;padding:18px 20px;border:2px solid #1c1917;border-radius:14px;background:#fff;box-shadow:3px 3px 0 #1c1917;text-align:left}
 .set-who{display:flex;align-items:center;gap:14px;min-width:0}
 .set-identity{display:grid;gap:3px;min-width:0}
@@ -972,6 +972,7 @@ a.set-tile{color:inherit;font:inherit;text-decoration:none}
 .set-hint{margin:2px 0 0;font-size:13px;line-height:1.35;color:#78716c}
 .set-label{margin:0;font-size:14px;font-weight:650;line-height:1.3}
 .set-row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;padding:12px 20px}
+.set-row>div:first-child{min-width:0}
 .set-card>.set-row+.set-row{border-top:2px solid #efece6}
 .set-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;min-width:0}
 .set-text{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:2px solid #1c1917;border-radius:999px;background:#fff;box-shadow:2px 2px 0 #1c1917;font-size:13px;font-weight:700;cursor:pointer;transition:transform .14s ease,box-shadow .14s ease,background-color .14s ease}
@@ -1025,6 +1026,14 @@ a.set-tile{color:inherit;font:inherit;text-decoration:none}
 @container settings (max-width:640px){
   .set-banner-right{margin-left:0;width:100%;justify-content:space-between}
   .set-vdiv{display:none}
+  .set-row{flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px}
+  .set-row>div:first-child{flex:1 1 auto}
+  .set-hint{overflow-wrap:anywhere}
+  .set-controls{flex:0 0 auto;margin-left:auto;justify-content:flex-end}
+  .set-controls:has(.set-seg){flex:1 1 100%}
+  .set-seg{max-width:100%;height:auto;flex-wrap:wrap;justify-content:flex-end;border-radius:14px}
+  .set-seg button{justify-content:center;height:36px;padding:0 10px}
+  .set-swatches{flex-wrap:wrap;height:auto;max-width:100%;justify-content:flex-end}
 }
 @media (prefers-reduced-motion:reduce){
   .set-banner,.set-manage,.set-tile,.set-arrow{transition:none}
