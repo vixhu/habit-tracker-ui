@@ -959,7 +959,7 @@ function normalizeFocusTimer(raw: unknown, focusSeconds: number): FocusTimer {
         const minutes = typeof entry.minutes === "number" && Number.isFinite(entry.minutes) ? Math.max(1, Math.round(entry.minutes)) : 0;
         const at = typeof entry.at === "number" && Number.isFinite(entry.at) ? entry.at : 0;
         if (!date || !minutes) return [];
-        const targetKind = entry.targetKind === "habit" || entry.targetKind === "task" ? entry.targetKind : null;
+        const targetKind: FocusLog["targetKind"] = entry.targetKind === "habit" ? "habit" : entry.targetKind === "task" ? "task" : null;
         return [{
           date,
           minutes,

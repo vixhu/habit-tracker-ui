@@ -286,11 +286,11 @@ export default function ProgressView({ data, today }: { data: DashData; today: s
   if (!habits.length) {
     return (
       <Window
-        className="progress flex w-full min-h-0 flex-col md:h-auto md:min-h-0 md:flex-1"
-        bodyClassName="min-h-0 flex-1 overflow-y-auto"
+        className="progress flex w-full min-w-0 max-w-full min-h-0 flex-col md:h-auto md:min-h-0 md:flex-1"
+        bodyClassName="min-h-0 w-full min-w-0 max-w-full flex-1 overflow-x-hidden overflow-y-auto"
       >
         <style>{`.heytick-app .progress.os-window { overflow: visible; }`}</style>
-        <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Progress</h1>
+        <h1 className="font-semibold tracking-tight text-3xl leading-[1.15] sm:text-5xl">Progress</h1>
         <p className="mt-2 text-[14px] text-[#444]">Add a habit to start tracking progress.</p>
       </Window>
     );
@@ -298,13 +298,13 @@ export default function ProgressView({ data, today }: { data: DashData; today: s
 
   return (
     <Window
-      className="progress flex w-full min-h-0 flex-col md:h-auto md:min-h-0 md:flex-1"
-      bodyClassName="pg min-h-0 flex-1 overflow-y-auto"
+      className="progress flex w-full min-w-0 max-w-full min-h-0 flex-col md:h-auto md:min-h-0 md:flex-1"
+      bodyClassName="pg min-h-0 w-full min-w-0 max-w-full flex-1 overflow-x-hidden overflow-y-auto"
     >
       <style>{CSS}</style>
         <div className="pg-top">
           <div>
-            <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Progress</h1>
+            <h1 className="font-semibold tracking-tight text-3xl leading-[1.15] sm:text-5xl">Progress</h1>
             <p className="pg-meta">
               {last.done} done · {last.skipped} skipped · {last.missed} missed today · {streak.now} day streak {streak.now ? "active" : "to start"}
             </p>
@@ -356,7 +356,7 @@ export default function ProgressView({ data, today }: { data: DashData; today: s
       <section className="pg-block">
         <div className="pg-top">
           <div>
-            <h2 className="font-semibold tracking-tight text-2xl leading-[1.15]">Daily completion</h2>
+            <h2 className="font-semibold tracking-tight text-xl leading-[1.15] sm:text-2xl">Daily completion</h2>
             {size === 1 ? null : <p className="pg-meta">Weekly average</p>}
           </div>
           {hovered ? (
@@ -387,7 +387,7 @@ export default function ProgressView({ data, today }: { data: DashData; today: s
 
       <div className="pg-cols">
         <section className="pg-block">
-          <h2 className="font-semibold tracking-tight text-2xl leading-[1.15]">By habit</h2>
+          <h2 className="font-semibold tracking-tight text-xl leading-[1.15] sm:text-2xl">By habit</h2>
           <p className="pg-meta">Last {RANGE_NAME[range]} · click a habit to focus the whole page on it</p>
           <div style={{ marginTop: 14 }}>
             {rows.map((row) => (
@@ -425,7 +425,7 @@ export default function ProgressView({ data, today }: { data: DashData; today: s
         </section>
 
         <section className="pg-block pg-fill">
-          <h2 className="font-semibold tracking-tight text-2xl leading-[1.15]">Patterns</h2>
+          <h2 className="font-semibold tracking-tight text-xl leading-[1.15] sm:text-2xl">Patterns</h2>
           <p className="pg-meta">Average completion by weekday, last 12 weeks</p>
           <div className="pg-wd">
             {weekdayStats.map((day) => (
@@ -456,7 +456,7 @@ export default function ProgressView({ data, today }: { data: DashData; today: s
       <section className="pg-block">
         <div className="pg-top">
           <div>
-            <h2 className="font-semibold tracking-tight text-2xl leading-[1.15]">Last 53 weeks</h2>
+            <h2 className="font-semibold tracking-tight text-xl leading-[1.15] sm:text-2xl">Last 53 weeks</h2>
             <p className="pg-meta">
               {focus ? focusName : "All habits"} · {fmtStamp(weeks.flat().find((day) => day)?.date ?? today)} – {fmtStamp(today)}
             </p>
@@ -564,7 +564,7 @@ export default function ProgressView({ data, today }: { data: DashData; today: s
 
 const CSS = `
 .heytick-app .progress.os-window{overflow:visible}
-.pg{--ink:#1c1917;--yellow:#fde047;--green:#34d399;--muted:#6b6862;--line:#e7e5e4;--mono:var(--font-mono,ui-monospace,SFMono-Regular,Menlo,monospace);display:grid;gap:22px;color:var(--ink)}
+.pg{--ink:#1c1917;--yellow:#fde047;--green:#34d399;--muted:#6b6862;--line:#e7e5e4;--mono:var(--font-mono,ui-monospace,SFMono-Regular,Menlo,monospace);display:grid;gap:22px;min-width:0;max-width:100%;color:var(--ink)}
 .pg *{box-sizing:border-box}
 .pg button{font:inherit;color:inherit;cursor:pointer}
 .pg :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
@@ -622,7 +622,7 @@ const CSS = `
 .pg-ystat span{display:block;margin-top:4px;font:10px var(--mono);color:var(--muted)}
 .pg-ystat.hl{background:var(--yellow)}
 .pg-ystat.hl span{color:#44403c}
-.pg-heatwrap{margin-top:18px;overflow-x:auto}
+.pg-heatwrap{margin-top:18px;max-width:100%;min-width:0;overflow-x:auto}
 .pg-year{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:8px;row-gap:8px;width:max(100%,920px);padding:16px 16px 14px;background:#faf9f6;border:2px solid var(--ink);border-radius:12px}
 .pg-months{grid-column:2;display:grid;grid-template-columns:repeat(53,minmax(11px,1fr));gap:3px;align-items:end;font:11px var(--mono);color:var(--muted)}
 .pg-months span{display:flex;flex-direction:column;gap:2px;overflow:hidden;line-height:1.1;white-space:nowrap}
@@ -669,5 +669,50 @@ const CSS = `
 .pg-grp{display:grid;grid-template-columns:92px minmax(0,1fr) 48px;gap:10px;align-items:center;margin-top:8px;padding:10px 12px;background:#fff;border:2px solid var(--ink);border-radius:12px;box-shadow:2px 2px 0 var(--ink);font-size:14px;font-weight:600}
 @media(max-width:980px){.pg-cols{grid-template-columns:1fr}}
 @media(max-width:620px){.pg-habit{grid-template-columns:minmax(0,1fr) 42px auto 70px}.pg-spark,.pg-habit .pg-meter{display:none}}
+@media(max-width:639px){
+  .pg{gap:14px;padding-bottom:8px}
+  .pg-block{padding:12px}
+  .pg-top{align-items:flex-start;gap:10px}
+  .pg-meta,.pg-read{overflow-wrap:anywhere}
+  .pg-read{font-size:11px;line-height:1.35}
+  .pg-ctl{width:100%;max-width:100%;min-width:0}
+  .pg-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:100%}
+  .pg-seg button{padding:7px 6px;text-align:center}
+  .pg-chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pg-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .pg-stat{padding:10px 12px}
+  .pg-stat b{font-size:26px}
+  .pg-stat span{font-size:12px;overflow-wrap:anywhere}
+  .pg-ins li{padding:10px 12px;font-size:13px}
+  .pg-bars{height:140px}
+  .pg-habit{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name pct" "meter meter" "split split";gap:8px 10px;padding:10px 12px;margin-bottom:8px;background:#faf9f6;border-color:#e7e5e4}
+  .pg-habit:last-child{margin-bottom:0}
+  .pg-hname{grid-area:name}
+  .pg-habit>.pg-pct:last-child{grid-area:pct}
+  .pg-habit .pg-meter{grid-area:meter;display:block}
+  .pg-split{grid-area:split;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px}
+  .pg-habit .pg-spark,.pg-habit .pg-run{display:none}
+  .pg-wd{gap:4px;min-height:0;margin-top:12px}
+  .pg-wd>div{padding:6px 2px 8px;gap:4px;font-size:10px;letter-spacing:-.03em}
+  .pg-wdn,.pg-wd>div>span:last-child{max-width:100%;white-space:nowrap}
+  .pg-track{min-height:84px}
+  .pg-groups{padding-right:2px;padding-bottom:2px}
+  .pg-grp{grid-template-columns:minmax(0,.9fr) minmax(0,1.2fr) 36px;gap:8px;padding:8px 10px;font-size:13px}
+  .pg-grp>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pg-ystats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:6px}
+  .pg-ystat{min-width:0;padding:8px 8px 9px}
+  .pg-ystat b{font-size:22px}
+  .pg-heatwrap{margin-top:12px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;border:2px solid var(--ink);border-radius:12px;background:#faf9f6}
+  .pg-year{width:max-content;min-width:100%;padding:10px 12px;border:0;background:transparent;grid-template-columns:14px max-content;column-gap:6px;row-gap:6px}
+  .pg-months{grid-template-columns:repeat(53,16px);gap:3px;font-size:10px}
+  .pg-heat{grid-template-columns:repeat(53,16px);grid-template-rows:repeat(7,16px);gap:3px}
+  .pg-heat .pg-cell{width:16px;height:16px;min-width:16px;aspect-ratio:auto;border-radius:3px}
+  .pg-dayl{grid-template-rows:repeat(7,16px);gap:3px;align-content:start;font-size:9px}
+  .pg-dayl span{font-size:0;line-height:16px}
+  .pg-dayl span::first-letter{font-size:9px}
+  .pg-detail{padding:12px}
+  .pg-days{grid-template-columns:minmax(0,1fr);padding-right:2px;padding-bottom:2px}
+  .pg-days li{min-width:0}
+}
 @media(prefers-reduced-motion:reduce){.pg-col i{transition:none}}
 `;
