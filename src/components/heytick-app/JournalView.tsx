@@ -5,7 +5,7 @@ import { addDays, formatShortDate } from "@/lib/dates";
 import { type DashData, type JournalEntry, type JournalMood, type JournalRoute } from "./store";
 import { Window } from "./ui";
 
-const shell = "rail -mb-[2.125rem] flex h-[calc(100dvh-6.375rem)] w-full min-h-0 flex-col md:mb-0 md:h-auto md:min-h-0 md:flex-1";
+const shell = "rail flex w-full min-h-0 flex-col md:h-auto md:min-h-0 md:flex-1";
 const entryCard = "mt-6 flex min-h-[calc(100dvh-14rem)] flex-1 flex-col gap-4 rounded-2xl border-2 border-[#1c1917] bg-[#fffbeb] p-5 shadow-[3px_3px_0_#1c1917]";
 
 const MOODS: { id: JournalMood; label: string; dot: string }[] = [

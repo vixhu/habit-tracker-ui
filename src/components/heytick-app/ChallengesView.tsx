@@ -299,7 +299,7 @@ export default function ChallengesView({
   }
 
   return (
-    <Window className="flex min-h-[calc(100dvh-8.5rem)] flex-col md:min-h-[calc(100dvh-1.5rem)]" bodyClassName="flex min-h-0 flex-1 flex-col">
+    <Window className="flex min-h-0 flex-col md:min-h-[calc(100dvh-1.5rem)]" bodyClassName="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Challenges</h1>

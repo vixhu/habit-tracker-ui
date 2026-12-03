@@ -5,7 +5,7 @@ import { rememberPlanInterest } from "@/lib/plan-interest";
 import { paintPricing, pricingCardsHtml } from "../heytick/pricing-cards";
 import { Window } from "./ui";
 
-const shell = "rail -mb-[2.125rem] flex h-[calc(100dvh-6.375rem)] w-full min-h-0 flex-col md:mb-0 md:h-auto md:min-h-0 md:flex-1";
+const shell = "rail flex w-full min-h-0 flex-col md:h-auto md:min-h-0 md:flex-1";
 
 const yearlyToggleClass =
   "flex items-center gap-1.5 rounded-xl bg-stone-900 px-4 py-1.5 text-xs font-semibold text-white transition-colors sm:text-sm";

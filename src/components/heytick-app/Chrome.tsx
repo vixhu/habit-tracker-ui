@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { ViewId } from "./store";
 
 const NAV: [ViewId, string][] = [
@@ -61,6 +62,9 @@ function NavIcon({ id }: { id: ViewId }) {
   }
   if (id === "stats") {
     return <svg {...common}><path d="M5 19V10M12 19V5M19 19v-7" /></svg>;
+  }
+  if (id === "pro") {
+    return <svg {...common}><path d="m12 3 1.8 5.2H19l-4.2 3.2 1.6 5.1L12 13.8 7.6 16.5l1.6-5.1L5 8.2h5.2L12 3z" /></svg>;
   }
   return <svg {...common}><circle cx="12" cy="12" r="3" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4" /></svg>;
 }
@@ -155,51 +159,79 @@ export function ProfileChip({
   );
 }
 
-function dockItem(active: boolean) {
-  return active
-    ? "border-2 border-stone-900 bg-yellow-300 text-stone-900"
-    : "border-2 border-transparent text-stone-600 hover:bg-[#fff4b8] hover:text-stone-900";
-}
+const MENU: [ViewId, string][] = [...NAV, ["pro", "Heytick Pro"]];
 
-export function Dock({
+export function MobileChrome({
   view,
   name,
-  streak,
   onView,
-  onProfile,
 }: {
   view: ViewId;
   name: string;
-  streak: number;
+  streak?: number;
   onView: (view: ViewId) => void;
-  onProfile: () => void;
 }) {
+  const [menu, setMenu] = useState(false);
+  const initial = (name.trim()[0] || "v").toUpperCase();
+
+  function open(next: ViewId) {
+    setMenu(false);
+    onView(next);
+  }
+
   return (
-    <div className="fixed inset-x-3 bottom-3 z-30 flex items-end gap-2 md:hidden">
-      <div className="w-44 shrink-0">
-        <ProfileChip name={name} streak={streak} onProfile={onProfile} />
-      </div>
-      <nav
-        className="min-w-0 flex-1 overflow-x-auto rounded-2xl border-2 border-stone-900 bg-white p-1.5 shadow-[4px_4px_0_#1c1917]"
-        aria-label="Mobile dashboard"
-      >
-        <div className="flex w-max items-center gap-1">
-          {[...NAV, ["pro", "Heytick Pro"] as [ViewId, string]].map(([id, label]) => {
+    <div className="md:hidden">
+      <header className="fixed inset-x-0 top-0 z-40 flex items-center border-b-2 border-[#1c1917] bg-[#fffdf8] px-3 py-2.5">
+        <button
+          type="button"
+          aria-label={menu ? "Close menu" : `${name}, open menu`}
+          aria-expanded={menu}
+          onClick={() => setMenu((openMenu) => !openMenu)}
+          className="relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-[#1c1917] bg-[#fde047] text-[13px] font-bold text-[#1c1917] shadow-[2px_2px_0_#1c1917]"
+        >
+          {initial}
+        </button>
+        <button
+          type="button"
+          aria-label="heytick"
+          onClick={() => open("habits")}
+          className="absolute left-1/2 flex -translate-x-1/2 items-center gap-2"
+        >
+          <span className="grid h-8 w-8 place-items-center rounded-[10px] border-2 border-[#1c1917] bg-[#fde047]">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1c1917" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </span>
+          <span className="text-[20px] font-extrabold leading-none tracking-tight text-[#1c1917]">heytick</span>
+        </button>
+      </header>
+
+      {menu ? (
+        <nav
+          className="fixed inset-x-0 bottom-0 top-[3.75rem] z-30 flex flex-col overflow-y-auto bg-[#fffdf8] px-3 py-2"
+          aria-label="Dashboard"
+        >
+          {MENU.map(([id, label]) => {
             const active = view === id;
             return (
               <button
                 key={id}
                 type="button"
-                onClick={() => onView(id)}
+                onClick={() => open(id)}
                 aria-current={active ? "page" : undefined}
-                className={`whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900 ${dockItem(active)}`}
+                className={`flex min-h-11 w-full flex-1 items-center gap-3 rounded-xl border-2 px-3 text-left text-[16px] font-bold ${
+                  active ? "border-[#1c1917] bg-[#fde047] text-[#1c1917]" : "border-transparent text-[#1c1917]"
+                }`}
               >
+                <span className="grid h-7 w-7 shrink-0 place-items-center">
+                  <NavIcon id={id} />
+                </span>
                 {label}
               </button>
             );
           })}
-        </div>
-      </nav>
+        </nav>
+      ) : null}
     </div>
   );
 }

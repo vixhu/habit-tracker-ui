@@ -297,7 +297,7 @@ export function TasksView({
 
   return (
     <Window
-      className="tasks -mb-[2.125rem] flex h-[calc(100dvh-6.375rem)] w-full min-h-0 flex-col md:mb-0 md:h-auto md:min-h-0 md:flex-1"
+      className="tasks flex w-full min-h-0 flex-col md:h-auto md:min-h-0 md:flex-1"
       bodyClassName="flex min-h-0 flex-1 flex-col overflow-y-auto"
     >
       <style>{`.heytick-app .tasks.os-window { overflow: visible; }`}</style>

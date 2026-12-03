@@ -8,7 +8,7 @@ import { todayISO, todayWithReset } from "@/lib/dates";
 import { getPreferences, getTimezone, savePreferences } from "@/lib/preferences";
 import { playTick } from "./audio";
 import { burstConfetti } from "./confetti";
-import Chrome, { Dock } from "./Chrome";
+import Chrome, { MobileChrome } from "./Chrome";
 import MoodView from "./MoodView";
 import { habitLabel, stackLabel } from "./labels";
 import SettingsView from "./SettingsView";
@@ -542,7 +542,7 @@ export default function HeytickDashboard() {
         onView={openView}
         onProfile={() => openView("settings")}
       />
-      <main className="min-w-0 flex-1 px-3 pt-3 pb-28 md:flex md:min-h-screen md:flex-col md:py-3">
+      <main className="min-w-0 flex-1 px-3 pt-16 pb-4 md:flex md:min-h-screen md:flex-col md:py-3">
         {view === "overview" ? (
           <OverviewView
             data={data}
@@ -671,14 +671,8 @@ export default function HeytickDashboard() {
           />
         ) : null}
       </main>
-      <Dock
-        view={view}
-        name={name}
-        streak={streak}
-        onView={openView}
-        onProfile={() => openView("settings")}
-      />
-      <div className="pointer-events-none fixed right-3 bottom-24 z-40 md:bottom-4">
+      <MobileChrome view={view} name={name} streak={streak} onView={openView} />
+      <div className="pointer-events-none fixed right-3 bottom-4 z-40">
         {toasts.map((toast) => (
           <div key={toast.id} className="toast-enter pointer-events-auto flex items-center gap-3 rounded-2xl border-2 border-[#1c1917] bg-white px-3 py-2 text-[13px] font-bold shadow-[4px_4px_0_#1c1917]">
             <span>{toast.text}</span>

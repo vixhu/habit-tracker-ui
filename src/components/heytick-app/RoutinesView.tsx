@@ -430,7 +430,7 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
   const activeCard = openId ? cards.find((card) => card.stack.id === openId) ?? null : null;
 
   return (
-    <Window className="routines flex h-[calc(100dvh-8.5rem)] w-full min-h-0 flex-col md:h-[calc(100dvh-1.5rem)]" bodyClassName="flex min-h-0 flex-1 flex-col overflow-y-auto">
+    <Window className="routines flex w-full min-h-0 flex-col md:h-[calc(100dvh-1.5rem)]" bodyClassName="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <style>{`
         .heytick-app .routines.os-window { overflow: visible; }
         @keyframes rt-pulse { 0%, 100% { box-shadow: 0 0 0 0 #fde047; } 50% { box-shadow: 0 0 0 6px #fde047; } }
