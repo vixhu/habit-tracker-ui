@@ -1,5 +1,7 @@
 /* eslint-disable */
 // @ts-nocheck
+import { bindPricingToggle, pricingIsYearly } from "./pricing-cards";
+
 export function bootHeytickLanding(navigate: (href: string) => void) {
   const stops: Array<() => void> = [];
   const proto = EventTarget.prototype;
@@ -652,40 +654,7 @@ export function bootHeytickLanding(navigate: (href: string) => void) {
     // =========================================
     // 10. PRICING BILLING TOGGLE
     // =========================================
-    let isYearly = true;
-    const yearlyBtn = document.getElementById('billingYearlyBtn');
-    const monthlyBtn = document.getElementById('billingMonthlyBtn');
-
-    function updatePricingUI() {
-      if (isYearly) {
-        yearlyBtn.className = 'px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-stone-900 text-white transition-colors flex items-center gap-1.5';
-        monthlyBtn.className = 'px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-stone-600 hover:text-stone-900 transition-colors';
-        document.getElementById('proPrice').textContent = '$4';
-        document.getElementById('proSavings').classList.remove('hidden');
-        document.getElementById('proBillingNote').textContent = 'per month, billed yearly';
-        document.getElementById('squadPrice').textContent = '$12';
-        document.getElementById('squadSavings').classList.remove('hidden');
-        document.getElementById('squadBillingNote').textContent = 'per month, billed yearly';
-      } else {
-        monthlyBtn.className = 'px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-stone-900 text-white transition-colors';
-        yearlyBtn.className = 'px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-stone-600 hover:text-stone-900 transition-colors flex items-center gap-1.5';
-        document.getElementById('proPrice').textContent = '$5';
-        document.getElementById('proSavings').classList.add('hidden');
-        document.getElementById('proBillingNote').textContent = 'per month, billed monthly';
-        document.getElementById('squadPrice').textContent = '$15';
-        document.getElementById('squadSavings').classList.add('hidden');
-        document.getElementById('squadBillingNote').textContent = 'per month, billed monthly';
-      }
-      ['proPrice', 'squadPrice'].forEach((id) => {
-        const el = document.getElementById(id);
-        el.classList.remove('price-flip');
-        void el.offsetWidth;
-        el.classList.add('price-flip');
-      });
-    }
-
-    yearlyBtn.addEventListener('click', () => { isYearly = true; updatePricingUI(); });
-    monthlyBtn.addEventListener('click', () => { isYearly = false; updatePricingUI(); });
+    bindPricingToggle(document);
 
     // =========================================
     // 11. FAQ ACCORDION
@@ -746,7 +715,7 @@ export function bootHeytickLanding(navigate: (href: string) => void) {
         const key = btn.dataset.openModal;
         const plan = btn.dataset.plan;
         if (key === 'download' && plan) {
-          document.getElementById('modalPlanSub').textContent = `selected plan: ${plan} (${isYearly ? 'yearly' : 'monthly'}). pick your platform below:`;
+          document.getElementById('modalPlanSub').textContent = `selected plan: ${plan} (${pricingIsYearly() ? 'yearly' : 'monthly'}). pick your platform below:`;
         } else if (key === 'download') {
           document.getElementById('modalPlanSub').textContent = 'pick your platform or jump straight in with your email.';
         }
