@@ -380,10 +380,10 @@ function JournalEntries({
   const words = entries.reduce((total, entry) => total + wordCount(`${entry.note} ${entry.gratitude}`), 0);
 
   return (
-    <Window className={shell} bodyClassName="min-h-0 flex-1 overflow-y-auto no-scrollbar">
+    <Window className={shell} bodyClassName="flex min-h-0 flex-1 flex-col overflow-y-auto no-scrollbar">
       <style>{`.heytick-app .rail.os-window { overflow: visible; }`}</style>
       <h1 className="font-semibold tracking-tight text-5xl leading-[1.15] text-[#1c1917]">Previous entries</h1>
-      <section className="mt-6 rounded-2xl border-2 border-[#1c1917] bg-white p-5 shadow-[3px_3px_0_#1c1917]">
+      <section className="mt-6 flex min-h-0 flex-1 flex-col rounded-2xl border-2 border-[#1c1917] bg-white p-5 shadow-[3px_3px_0_#1c1917]">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <p className="font-mono-retro text-[11px] font-bold leading-snug text-[#78716c]">
             {entries.length} {entries.length === 1 ? "entry" : "entries"}
