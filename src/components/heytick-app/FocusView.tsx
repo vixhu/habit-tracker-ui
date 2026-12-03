@@ -100,7 +100,7 @@ function Ring({ progress, breakMode }: { progress: number; breakMode: boolean })
   const ticks = Array.from({ length: 12 }, (_, index) => index * 30);
 
   return (
-    <svg viewBox="0 0 240 240" className="h-64 w-64 sm:h-72 sm:w-72" aria-hidden="true">
+    <svg viewBox="0 0 240 240" className="aspect-square h-auto w-full" aria-hidden="true">
       <circle cx="120" cy="120" r={radius} fill="#ffffff" stroke="#1c1917" strokeOpacity="0.14" strokeWidth="12" />
       {ticks.map((deg) => (
         <line
@@ -188,26 +188,26 @@ function FocusHistoryPage({ today, log, onBack }: { today: string; log: FocusLog
     <Window className={shell} bodyClassName="flex min-h-0 flex-1 flex-col overflow-y-auto no-scrollbar sm:p-6">
       <style>{`.heytick-app .rail.os-window { overflow: visible; }`}</style>
 
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex items-start gap-3">
+      <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4">
+        <div className="flex min-w-0 items-start gap-3">
           <button
             type="button"
             onClick={onBack}
             aria-label="Back to Focus"
             title="Back to Focus"
-            className="btn-retro mt-2 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-[#1c1917] hover:bg-[#f5f5f4]"
+            className="btn-retro mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-[#1c1917] hover:bg-[#f5f5f4] sm:mt-2"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="m15 18-6-6 6-6" />
             </svg>
           </button>
-          <div>
-            <h1 className="font-semibold tracking-tight text-5xl leading-[1.15] text-[#1c1917]">Focus history</h1>
-            <p className="mt-2 text-[15px] text-[#57534e]">Completed blocks, grouped by date.</p>
+          <div className="min-w-0">
+            <h1 className="font-semibold tracking-tight text-3xl leading-[1.15] text-[#1c1917] sm:text-5xl">Focus history</h1>
+            <p className="mt-2 text-[14px] text-[#57534e] sm:text-[15px]">Completed blocks, grouped by date.</p>
           </div>
         </div>
 
-        <span className="inline-flex items-center rounded-full border-2 border-[#1c1917] bg-[#fde047] px-3 py-1 font-mono-retro text-[11px] font-bold text-[#1c1917] shadow-[2px_2px_0_#1c1917]">
+        <span className="inline-flex max-w-full items-center rounded-full border-2 border-[#1c1917] bg-[#fde047] px-3 py-1 font-mono-retro text-[11px] font-bold text-[#1c1917] shadow-[2px_2px_0_#1c1917]">
           {log.length} {log.length === 1 ? "session" : "sessions"} · {totalMinutes}m total
         </span>
       </div>
@@ -217,7 +217,7 @@ function FocusHistoryPage({ today, log, onBack }: { today: string; log: FocusLog
           {days.map(([date, entries]) => {
             const dayMinutes = entries.reduce((sum, entry) => sum + entry.minutes, 0);
             return (
-              <section key={date} className="rounded-2xl border-2 border-[#1c1917] bg-white p-5 shadow-[3px_3px_0_#1c1917]">
+              <section key={date} className="rounded-2xl border-2 border-[#1c1917] bg-white p-4 shadow-[3px_3px_0_#1c1917] sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#efece6] pb-3">
                   <h2 className="font-semibold tracking-tight text-xl leading-tight text-[#1c1917]">
                     {formatDayHeading(date, today)}
@@ -302,26 +302,27 @@ export default function FocusView({
     <Window className={shell} bodyClassName="flex min-h-0 flex-1 flex-col overflow-y-auto no-scrollbar sm:p-6">
       <style>{`.heytick-app .rail.os-window { overflow: visible; }`}</style>
 
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-semibold tracking-tight text-5xl leading-[1.15] text-[#1c1917]">Focus</h1>
-          <div className="mt-2.5 flex flex-wrap items-center gap-2">
-            <p className="text-[15px] text-[#57534e]">One block, then a short break.</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4">
+        <div className="min-w-0">
+          <h1 className="font-semibold tracking-tight text-3xl leading-[1.15] text-[#1c1917] sm:text-5xl">Focus</h1>
+          <div className="mt-2 flex flex-wrap items-center gap-2 sm:mt-2.5">
+            <p className="text-[14px] text-[#57534e] sm:text-[15px]">One block, then a short break.</p>
             <span className="inline-flex items-center rounded-full border-2 border-[#1c1917] bg-[#fde047] px-2.5 py-0.5 font-mono-retro text-[11px] font-bold text-[#1c1917]">
               {data.settings.focusMinutes}m · {restLabel}m break
             </span>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex min-w-0 flex-col items-start gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
           <button
             type="button"
             onClick={() => setShowHistory(true)}
-            className="btn-retro rounded-xl bg-white px-3.5 py-2 text-[13px] font-bold text-[#1c1917] hover:bg-[#f5f5f4]"
+            className="btn-retro shrink-0 rounded-xl bg-white px-3.5 py-2 text-[13px] font-bold whitespace-nowrap text-[#1c1917] hover:bg-[#f5f5f4]"
           >
-            Previous history{timer.log.length ? ` · ${timer.log.length}` : ""}
+            <span className="sm:hidden">History{timer.log.length ? ` · ${timer.log.length}` : ""}</span>
+            <span className="hidden sm:inline">Previous history{timer.log.length ? ` · ${timer.log.length}` : ""}</span>
           </button>
-          <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border-2 border-[#1c1917] bg-white p-1.5 shadow-[3px_3px_0_#1c1917]" role="radiogroup" aria-label="Block length">
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5 rounded-2xl border-2 border-[#1c1917] bg-white p-1.5 shadow-[3px_3px_0_#1c1917] sm:w-auto" role="radiogroup" aria-label="Block length">
           {LENGTHS.map((minutesOption) => {
             const active = !breakMode && data.settings.focusMinutes === minutesOption;
             return (
@@ -332,7 +333,7 @@ export default function FocusView({
                 aria-checked={active}
                 disabled={timer.running}
                 onClick={() => onLength(minutesOption)}
-                className={`rounded-xl px-3.5 py-1.5 text-[13px] font-bold transition disabled:cursor-default disabled:opacity-45 ${
+                className={`rounded-xl px-2.5 py-1.5 text-[12px] font-bold transition disabled:cursor-default disabled:opacity-45 sm:px-3.5 sm:text-[13px] ${
                   active ? "border-2 border-[#1c1917] bg-[#fde047] text-[#1c1917]" : "border-2 border-transparent text-[#57534e] hover:text-[#1c1917]"
                 }`}
               >
@@ -343,7 +344,7 @@ export default function FocusView({
           <button
             type="button"
             onClick={onPro}
-            className="rounded-xl border-2 border-[#d6d3cd] bg-[#fafaf9] px-3 py-1.5 text-[12px] font-bold text-[#1c1917] transition hover:border-[#1c1917]"
+            className="rounded-xl border-2 border-[#d6d3cd] bg-[#fafaf9] px-2.5 py-1.5 text-[12px] font-bold text-[#1c1917] transition hover:border-[#1c1917] sm:px-3"
           >
             Custom
           </button>
@@ -351,9 +352,9 @@ export default function FocusView({
         </div>
       </div>
 
-      <div className="mt-6 grid min-h-0 flex-1 items-stretch gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <div className="mt-5 grid min-h-0 flex-1 items-stretch gap-4 sm:mt-6 sm:gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)]">
         <section
-          className={`relative flex h-full min-h-[calc(100dvh-14rem)] flex-col items-center justify-center rounded-2xl border-2 border-[#1c1917] px-6 py-8 shadow-[4px_4px_0_#1c1917] ${
+          className={`relative order-2 flex h-auto min-h-0 w-full min-w-0 flex-col items-center justify-center rounded-2xl border-2 border-[#1c1917] px-4 py-6 shadow-[4px_4px_0_#1c1917] sm:px-6 sm:py-8 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:h-full lg:min-h-[calc(100dvh-14rem)] ${
             breakMode ? "bg-[#d1fae5]" : "bg-[#fffbeb]"
           }`}
         >
@@ -361,9 +362,9 @@ export default function FocusView({
             {breakMode ? "Break" : "Focus"}
           </span>
 
-          <div className="relative mt-4 grid place-items-center">
+          <div className="relative mt-4 grid w-full max-w-56 place-items-center sm:w-72 sm:max-w-none">
             <Ring progress={progress} breakMode={breakMode} />
-            <div className="absolute flex max-w-[10.5rem] flex-col items-center text-center">
+            <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
               <span className="inline-flex items-center gap-1.5 font-mono-retro text-[10px] font-bold uppercase tracking-[0.14em] text-[#78716c]">
                 <span
                   className={`h-2 w-2 rounded-full ${
@@ -373,7 +374,7 @@ export default function FocusView({
                 />
                 {timer.running ? (breakMode ? "Resting" : "Running") : progress > 0 ? "Paused" : "Ready"}
               </span>
-              <p className="mt-1 font-mono text-[46px] font-extrabold leading-none tracking-tight tabular-nums text-[#1c1917] sm:text-[52px]">
+              <p className="mt-1 font-mono text-[40px] font-extrabold leading-none tracking-tight tabular-nums text-[#1c1917] sm:text-[52px]">
                 {shown}
               </p>
               <span className="mt-2 max-w-full truncate rounded-full border border-[#e7e5e4] bg-[#fafaf9] px-2.5 py-0.5 text-[11px] font-medium text-[#57534e]">
@@ -413,8 +414,7 @@ export default function FocusView({
           ) : null}
         </section>
 
-        <div className="flex h-full min-h-[calc(100dvh-14rem)] flex-col gap-4">
-          <section className="grid gap-3.5 rounded-2xl border-2 border-[#1c1917] bg-white p-5 shadow-[3px_3px_0_#1c1917]">
+          <section className="order-1 grid min-w-0 gap-3.5 rounded-2xl border-2 border-[#1c1917] bg-white p-4 shadow-[3px_3px_0_#1c1917] sm:p-5 lg:col-start-2 lg:row-start-1">
             <label className="grid gap-1.5">
               <span className="text-[12px] font-bold text-[#1c1917]">What are you focusing on?</span>
               <input
@@ -451,16 +451,16 @@ export default function FocusView({
             </div>
           </section>
 
-          <section className="flex min-h-0 flex-1 flex-col rounded-2xl border-2 border-[#1c1917] bg-white p-5 shadow-[3px_3px_0_#1c1917]">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
+          <section className="order-3 flex min-h-0 min-w-0 flex-col rounded-2xl border-2 border-[#1c1917] bg-white p-4 shadow-[3px_3px_0_#1c1917] sm:p-5 lg:col-start-2 lg:row-start-2 lg:h-full">
+            <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+              <div className="min-w-0">
                 <p className="font-mono-retro text-[10px] font-bold uppercase tracking-[0.12em] text-[#78716c]">Today</p>
-                <p className="mt-1 font-heading text-[22px] font-bold leading-tight text-[#1c1917]">
+                <p className="mt-1 font-heading text-[20px] font-bold leading-tight text-[#1c1917] sm:text-[22px]">
                   {todayLog.length} {todayLog.length === 1 ? "session" : "sessions"} · {minutes} {minutes === 1 ? "minute" : "minutes"}
                 </p>
               </div>
               {todayLog.length ? (
-                <div className="flex items-center gap-1.5 pt-1" aria-hidden="true">
+                <div className="flex max-w-full flex-wrap items-center gap-1.5 sm:justify-end sm:pt-1" aria-hidden="true">
                   {todayLog.map((entry) => (
                     <span key={`${entry.at}`} className="h-3 w-3 rounded-sm border-2 border-[#1c1917] bg-[#fde047]" />
                   ))}
@@ -480,7 +480,6 @@ export default function FocusView({
               </div>
             )}
           </section>
-        </div>
       </div>
     </Window>
   );
