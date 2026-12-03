@@ -201,7 +201,7 @@ export default function FocusView({
                 aria-checked={active}
                 disabled={timer.running}
                 onClick={() => onLength(minutesOption)}
-                className={`rounded-xl px-3.5 py-1.5 font-mono text-[13px] font-bold transition disabled:cursor-default disabled:opacity-45 ${
+                className={`rounded-xl px-3.5 py-1.5 text-[13px] font-bold transition disabled:cursor-default disabled:opacity-45 ${
                   active ? "border-2 border-[#1c1917] bg-[#fde047] text-[#1c1917]" : "border-2 border-transparent text-[#57534e] hover:text-[#1c1917]"
                 }`}
               >
@@ -212,7 +212,7 @@ export default function FocusView({
           <button
             type="button"
             onClick={onPro}
-            className="rounded-xl border-2 border-[#d6d3cd] bg-[#fafaf9] px-3 py-1.5 font-mono text-[12px] font-bold text-[#1c1917] transition hover:border-[#1c1917]"
+            className="rounded-xl border-2 border-[#d6d3cd] bg-[#fafaf9] px-3 py-1.5 text-[12px] font-bold text-[#1c1917] transition hover:border-[#1c1917]"
           >
             Custom
           </button>

@@ -94,6 +94,8 @@
 
     /* Retro Button */
     .btn-retro {
+      font-family: var(--font-body), 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-weight: 700;
       border: 2px solid #1c1917;
       box-shadow: 4px 4px 0px #1c1917;
       transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
