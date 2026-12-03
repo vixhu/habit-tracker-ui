@@ -12,10 +12,12 @@ import Chrome, { Dock } from "./Chrome";
 import { habitLabel, stackLabel } from "./labels";
 import SettingsView from "./SettingsView";
 import type { HabitFormValue } from "./CreateHabitDialog";
-import { FocusView, NoteView, OverviewView, ProView } from "./RailViews";
+import { NoteView, OverviewView, ProView } from "./RailViews";
+import FocusView from "./FocusView";
+import { chooseLength, clockLabel, finishPhase, pauseTimer, phaseSeconds, resetTimer, shownSeconds, skipBreak, startTimer } from "./focus";
 import ReviewView from "./ReviewView";
 import JournalView from "./JournalView";
-import { type DashData, type DashSettings, type Habit, type JournalRoute, type ViewId, applyAmount, applyCsv, bestStreak, challengeFromHash, clearProgress, currentStreak, isChecked, journalFromHash, journalPath, loadDash, parseDash, pathForView, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, toggleTask, viewFromHash } from "./store";
+import { type DashData, type DashSettings, type FocusLength, type Habit, type JournalRoute, type ViewId, applyAmount, applyCsv, bestStreak, challengeFromHash, clearProgress, currentStreak, emptyFocusTimer, isChecked, journalFromHash, journalPath, loadDash, parseDash, pathForView, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, toggleTask, viewFromHash, weeklyScore } from "./store";
 import { CalendarView, ChallengesView, RoutinesView, StatsView, TasksView } from "./Sections";
 import TodayView, { suggestHabit } from "./TodayView";
 import { Check, Sheet } from "./ui";
@@ -89,8 +91,9 @@ export default function HeytickDashboard() {
   const [quick, setQuick] = useState(false);
   const [postcard, setPostcard] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
-  const [seconds, setSeconds] = useState(25 * 60);
-  const [running, setRunning] = useState(false);
+  const [now, setNow] = useState(0);
+  const baseTitle = useRef<string | null>(null);
+  const finishing = useRef(false);
   const [schemeDark, setSchemeDark] = useState(false);
   const toastId = useRef(1);
   const celebrated = useRef(new Set<string>());
@@ -117,7 +120,6 @@ export default function HeytickDashboard() {
       setJournalRoute(journalFromHash(window.location.hash));
       setDate(today);
       setName(getDisplayName() || "vichu");
-      setSeconds((loaded.settings.focusMinutes || 25) * 60);
     }, 0);
     return () => window.clearTimeout(id);
   }, []);
@@ -161,29 +163,68 @@ export default function HeytickDashboard() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const timerRunning = data?.focusTimer?.running === true;
+  const timerEnds = data?.focusTimer?.endsAt ?? null;
+
   useEffect(() => {
-    if (!running) return;
-    const id = window.setInterval(() => {
-      setSeconds((value) => {
-        if (value <= 1) {
-          window.setTimeout(() => {
-            setRunning(false);
-            pushToast("Focus block finished.");
-          }, 0);
-          return 0;
-        }
-        return value - 1;
+    if (!data?.focusTimer?.running || !data.focusTimer.endsAt) {
+      if (baseTitle.current) document.title = baseTitle.current;
+      return;
+    }
+    const endsAt = data.focusTimer.endsAt;
+    const snapshot = data;
+    function tick() {
+      const stamp = Date.now();
+      setNow(stamp);
+      const left = Math.max(0, Math.ceil((endsAt - stamp) / 1000));
+      if (baseTitle.current === null) baseTitle.current = document.title;
+      document.title = `${clockLabel(left)}  ${snapshot.focusTimer?.mode === "break" ? "Break" : "Focus"}`;
+      if (left > 0 || finishing.current || !snapshot.focusTimer) return;
+      finishing.current = true;
+      const zoneName = snapshot.settings.timeZone || getTimezone();
+      const day = todayWithReset(snapshot.settings.dayReset || "00:00", zoneName);
+      const endedFocus = snapshot.focusTimer.mode === "focus";
+      const nextTimer = finishPhase(snapshot.focusTimer, day, Date.now(), snapshot.settings.focusMinutes * 60, snapshot.settings.breakMinutes * 60);
+      const message = endedFocus
+        ? nextTimer.longBreak
+          ? "Four blocks done. Take 15 minutes."
+          : "Focus block finished."
+        : "Break finished.";
+      setData((current) => {
+        if (!current?.focusTimer?.endsAt || current.focusTimer.endsAt !== endsAt) return current;
+        return { ...current, focusTimer: nextTimer };
       });
-    }, 1000);
+      if (snapshot.settings.sound && !snapshot.settings.reduceMotion) {
+        playTick();
+        window.setTimeout(playTick, 160);
+        window.setTimeout(playTick, 320);
+      }
+      pushToast(message);
+      if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+        try {
+          new Notification(endedFocus ? "Focus block finished" : "Break finished", { body: message });
+        } catch {
+          /* the toast still lands if notifications are blocked */
+        }
+      }
+    }
+    const id = window.setInterval(tick, 250);
     return () => window.clearInterval(id);
-  }, [running, pushToast]);
+  }, [data, pushToast]);
+
+  useEffect(() => {
+    finishing.current = false;
+  }, [timerEnds, timerRunning]);
 
   const zone = data?.settings.timeZone || getTimezone();
   const today = data ? todayWithReset(data.settings.dayReset || "00:00", zone) : todayISO();
   const stack = data?.stacks.find((item) => item.id === stackId) || data?.stacks[0];
   const streak = data ? currentStreak(data, today) : 0;
   const best = data ? bestStreak(data, today) : 0;
-  const focus = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+  const week = data ? weeklyScore(data, today) : 0;
+  const focusTimer = data?.focusTimer ?? emptyFocusTimer((data?.settings.focusMinutes || 25) * 60);
+  const focusSeconds = shownSeconds(focusTimer, now);
+  const focus = clockLabel(focusSeconds);
 
   function openView(next: ViewId) {
     setView(next);
@@ -203,6 +244,54 @@ export default function HeytickDashboard() {
     setView("challenges");
     setChallengeId(id);
     window.history.pushState(null, "", id ? `/today#challenges/${encodeURIComponent(id)}` : "/today#challenges");
+  }
+
+  function toggleTimer() {
+    if (!data) return;
+    const timer = data.focusTimer ?? emptyFocusTimer(data.settings.focusMinutes * 60);
+    const stamp = Date.now();
+    if (timer.running) {
+      commit({ ...data, focusTimer: pauseTimer(timer, stamp) });
+      return;
+    }
+    if (typeof Notification !== "undefined" && Notification.permission === "default") void Notification.requestPermission();
+    commit({ ...data, focusTimer: startTimer(timer, stamp, data.settings.focusMinutes * 60, data.settings.breakMinutes * 60) });
+  }
+
+  function resetFocus() {
+    if (!data) return;
+    const timer = data.focusTimer ?? emptyFocusTimer(data.settings.focusMinutes * 60);
+    commit({ ...data, focusTimer: resetTimer(timer, data.settings.focusMinutes * 60, data.settings.breakMinutes * 60) });
+  }
+
+  function pickLength(minutes: FocusLength) {
+    if (!data) return;
+    const timer = data.focusTimer ?? emptyFocusTimer(data.settings.focusMinutes * 60);
+    const next = chooseLength(timer, minutes);
+    commit({
+      ...data,
+      settings: { ...data.settings, focusMinutes: minutes, breakMinutes: next.breakMinutes },
+      focusTimer: next.timer,
+    });
+  }
+
+  function markFocused() {
+    if (!data?.focusTimer?.targetId || !data.focusTimer.targetKind) return;
+    const timer = { ...data.focusTimer, offerDone: false };
+    if (data.focusTimer.targetKind === "habit") {
+      const habit = data.habits.find((item) => item.id === data.focusTimer?.targetId);
+      if (!habit || isChecked(data, today, habit.id)) {
+        commit({ ...data, focusTimer: timer });
+        return;
+      }
+      const measured = habit.track === "quantity" || habit.track === "duration";
+      const next = measured ? applyAmount(data, today, habit.id, habit.target || 1) : toggleCheck(data, today, habit.id);
+      commit({ ...next, focusTimer: timer });
+      return;
+    }
+    const result = toggleTask(data.tasks, data.focusTimer.targetId, today);
+    if (result.notice) pushToast(result.notice);
+    commit({ ...data, tasks: result.tasks, focusTimer: timer });
   }
 
   function commit(next: DashData) {
@@ -414,13 +503,17 @@ export default function HeytickDashboard() {
         timezone: patch.timeZone || nextSettings.timeZone || prefs.timezone,
       });
     }
-    if (patch.focusMinutes && !running) setSeconds(patch.focusMinutes * 60);
+    const timer = data.focusTimer ?? emptyFocusTimer(data.settings.focusMinutes * 60);
+    const nextMinutes = patch.focusMinutes || nextSettings.focusMinutes;
+    const nextTimer = !timer.running && timer.mode === "focus" && (patch.focusMinutes || patch.breakMinutes)
+      ? { ...timer, remaining: nextMinutes * 60, endsAt: null }
+      : timer;
     if (patch.timeZone || patch.dayReset) {
       const prevToday = todayWithReset(data.settings.dayReset || "00:00", data.settings.timeZone || prefs.timezone);
       const nextToday = todayWithReset(nextSettings.dayReset || "00:00", nextSettings.timeZone || prefs.timezone);
       if (date === prevToday && nextToday !== date) setDate(nextToday);
     }
-    commit({ ...data, settings: nextSettings });
+    commit({ ...data, settings: nextSettings, focusTimer: nextTimer });
   }
 
   if (!data || !stack) {
@@ -431,7 +524,7 @@ export default function HeytickDashboard() {
 
   return (
     <div
-      className={`heytick-root heytick-app md:flex${view === "habits" || view === "tasks" || view === "stats" || view === "settings" || view === "routines" || view === "overview" || view === "focus" || view === "goals" || view === "journal" || view === "review" || view === "integrations" || view === "pro" || (view === "challenges" && challengeId) ? " heytick-lock" : ""}`}
+      className={`heytick-root heytick-app md:flex${view === "habits" || view === "tasks" || view === "stats" || view === "settings" || view === "routines" || view === "overview" || view === "focus" || view === "journal" || view === "review" || view === "integrations" || view === "pro" || (view === "challenges" && challengeId) ? " heytick-lock" : ""}`}
       data-theme={dark ? "dark" : "light"}
       data-accent={data.settings.buddyTheme}
       data-dots={data.settings.dots ? "on" : "off"}
@@ -448,21 +541,22 @@ export default function HeytickDashboard() {
         {view === "overview" ? <OverviewView data={data} today={today} streak={streak} /> : null}
         {view === "focus" ? (
           <FocusView
-            focus={focus}
-            minutes={data.settings.focusMinutes}
-            breakMinutes={data.settings.breakMinutes}
-            running={running}
-            onToggle={() => {
-              if (seconds === 0) setSeconds(data.settings.focusMinutes * 60);
-              setRunning((value) => !value);
-            }}
-            onReset={() => {
-              setRunning(false);
-              setSeconds(data.settings.focusMinutes * 60);
-            }}
+            data={data}
+            today={today}
+            timer={focusTimer}
+            seconds={focusSeconds}
+            total={phaseSeconds(focusTimer, data.settings.focusMinutes * 60, data.settings.breakMinutes * 60)}
+            onToggle={toggleTimer}
+            onReset={resetFocus}
+            onSkipBreak={() => commit({ ...data, focusTimer: skipBreak(focusTimer, data.settings.focusMinutes * 60) })}
+            onLength={pickLength}
+            onLabel={(label) => commit({ ...data, focusTimer: { ...focusTimer, label: label.slice(0, 80), targetId: null, targetKind: null } })}
+            onTarget={(kind, id, label) => commit({ ...data, focusTimer: { ...focusTimer, targetKind: kind, targetId: id, label: label.slice(0, 80) } })}
+            onMarkDone={markFocused}
+            onDismissDone={() => commit({ ...data, focusTimer: { ...focusTimer, offerDone: false } })}
+            onPro={() => openView("pro")}
           />
         ) : null}
-        {view === "goals" ? <NoteView id="goals" /> : null}
         {view === "journal" ? (
           <JournalView
             data={data}
@@ -497,7 +591,7 @@ export default function HeytickDashboard() {
             naming={naming}
             stackName={stackName}
             focus={focus}
-            running={running}
+            running={focusTimer.running}
             streak={streak}
             best={best}
             week={week}
@@ -523,14 +617,8 @@ export default function HeytickDashboard() {
             onStackName={setStackName}
             onAddStack={addStack}
             onFreeze={freezeToday}
-            onToggleTimer={() => {
-              if (seconds === 0) setSeconds(data.settings.focusMinutes * 60);
-              setRunning((value) => !value);
-            }}
-            onResetTimer={() => {
-              setRunning(false);
-              setSeconds(data.settings.focusMinutes * 60);
-            }}
+            onToggleTimer={toggleTimer}
+            onResetTimer={resetFocus}
           />
         ) : null}
         {view === "tasks" ? (

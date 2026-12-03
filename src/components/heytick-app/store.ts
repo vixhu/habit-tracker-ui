@@ -7,7 +7,6 @@ export type ViewId =
   | "calendar"
   | "routines"
   | "focus"
-  | "goals"
   | "challenges"
   | "journal"
   | "stats"
@@ -74,6 +73,55 @@ export type ClockFormat = "12h" | "24h";
 export type DateFormat = "dmy" | "mdy" | "ymd";
 export type FocusLength = 15 | 25 | 50;
 export type BreakLength = 5 | 10 | 15;
+export type FocusMode = "focus" | "break";
+
+export type FocusLog = {
+  date: string;
+  minutes: number;
+  at: number;
+  label: string;
+  targetKind: "habit" | "task" | null;
+  targetId: string | null;
+};
+
+export type FocusTimer = {
+  mode: FocusMode;
+  running: boolean;
+  /** Epoch milliseconds when the current phase ends. Null while paused. */
+  endsAt: number | null;
+  /** Seconds left while paused. */
+  remaining: number;
+  label: string;
+  targetKind: "habit" | "task" | null;
+  targetId: string | null;
+  /** Finished focus blocks since the last longer break. */
+  cycle: number;
+  offerDone: boolean;
+  longBreak: boolean;
+  log: FocusLog[];
+};
+
+export function breakFor(minutes: FocusLength): BreakLength {
+  if (minutes === 15) return 5;
+  if (minutes === 50) return 15;
+  return 10;
+}
+
+export function emptyFocusTimer(remaining = 25 * 60): FocusTimer {
+  return {
+    mode: "focus",
+    running: false,
+    endsAt: null,
+    remaining,
+    label: "",
+    targetKind: null,
+    targetId: null,
+    cycle: 0,
+    offerDone: false,
+    longBreak: false,
+    log: [],
+  };
+}
 
 export type DashSettings = {
   morningPing: boolean;
@@ -173,6 +221,8 @@ export type DashData = {
   reviews: Record<string, WeekReview>;
   /** Journal entries, keyed by id. `date` is the day they belong to. */
   journal?: Record<string, JournalEntry>;
+  /** Focus timer. `endsAt` is the clock time the phase finishes, so it survives leaving the page. */
+  focusTimer?: FocusTimer;
 };
 
 const KEY = "heytick_dash_v1";
@@ -304,6 +354,7 @@ export function seed(): DashData {
     skips,
     reviews: {},
     journal: {},
+    focusTimer: emptyFocusTimer(),
     freezes: [],
     shields: 2,
     pixels: {},
@@ -868,6 +919,50 @@ function normalize(raw: Partial<DashData> | null): DashData {
     settings: normalizeSettings(base.settings, raw.settings),
     reviews: normalizeReviews(raw.reviews),
     journal: normalizeJournal(raw.journal),
+    focusTimer: normalizeFocusTimer(raw.focusTimer, (normalizeSettings(base.settings, raw.settings).focusMinutes || 25) * 60),
+  };
+}
+
+function normalizeFocusTimer(raw: unknown, focusSeconds: number): FocusTimer {
+  const empty = emptyFocusTimer(focusSeconds);
+  if (!raw || typeof raw !== "object") return empty;
+  const row = raw as Record<string, unknown>;
+  const mode = row.mode === "break" ? "break" : "focus";
+  const remaining = typeof row.remaining === "number" && Number.isFinite(row.remaining) ? Math.max(0, Math.round(row.remaining)) : focusSeconds;
+  const endsAt = typeof row.endsAt === "number" && Number.isFinite(row.endsAt) ? row.endsAt : null;
+  const kind = row.targetKind === "habit" || row.targetKind === "task" ? row.targetKind : null;
+  const targetId = kind && typeof row.targetId === "string" ? row.targetId.slice(0, 40) : null;
+  const log = Array.isArray(row.log)
+    ? row.log.flatMap((item) => {
+        if (!item || typeof item !== "object") return [];
+        const entry = item as Record<string, unknown>;
+        const date = typeof entry.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(entry.date) ? entry.date : "";
+        const minutes = typeof entry.minutes === "number" && Number.isFinite(entry.minutes) ? Math.max(1, Math.round(entry.minutes)) : 0;
+        const at = typeof entry.at === "number" && Number.isFinite(entry.at) ? entry.at : 0;
+        if (!date || !minutes) return [];
+        const targetKind = entry.targetKind === "habit" || entry.targetKind === "task" ? entry.targetKind : null;
+        return [{
+          date,
+          minutes,
+          at,
+          label: typeof entry.label === "string" ? entry.label.slice(0, 80) : "",
+          targetKind,
+          targetId: targetKind && typeof entry.targetId === "string" ? entry.targetId.slice(0, 40) : null,
+        }];
+      }).slice(-400)
+    : [];
+  return {
+    mode,
+    running: row.running === true && endsAt !== null,
+    endsAt: row.running === true ? endsAt : null,
+    remaining,
+    label: typeof row.label === "string" ? row.label.slice(0, 80) : "",
+    targetKind: kind,
+    targetId,
+    cycle: typeof row.cycle === "number" && Number.isFinite(row.cycle) ? Math.max(0, Math.round(row.cycle)) : 0,
+    offerDone: row.offerDone === true,
+    longBreak: row.longBreak === true,
+    log,
   };
 }
 
@@ -957,6 +1052,7 @@ export function clearProgress(data: DashData): DashData {
     skips: {},
     freezes: [],
     tasks: data.tasks.map((task) => ({ ...task, done: false })),
+    focusTimer: emptyFocusTimer(data.settings.focusMinutes * 60),
   };
 }
 
@@ -1252,7 +1348,6 @@ export function viewFromHash(hash: string): ViewId {
   if (raw === "weekly" || raw === "year" || raw === "pixels") return "stats";
   if (raw === "routines") return "routines";
   if (raw === "focus") return "focus";
-  if (raw === "goals") return "goals";
   if (raw === "challenges" || raw.startsWith("challenges/")) return "challenges";
   if (raw === "journal" || raw.startsWith("journal/")) return "journal";
   if (raw === "stats" || raw === "progress") return "stats";

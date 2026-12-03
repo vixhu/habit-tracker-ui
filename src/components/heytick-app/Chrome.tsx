@@ -9,7 +9,6 @@ const NAV: [ViewId, string][] = [
   ["calendar", "Calendar"],
   ["routines", "Routines"],
   ["focus", "Focus"],
-  ["goals", "Goals"],
   ["challenges", "Challenges"],
   ["journal", "Journal"],
   ["stats", "Progress"],
@@ -38,9 +37,6 @@ function NavIcon({ id }: { id: ViewId }) {
   }
   if (id === "focus") {
     return <svg {...common}><circle cx="12" cy="12" r="8" /><path d="M12 8v4l2.5 1.5" /></svg>;
-  }
-  if (id === "goals") {
-    return <svg {...common}><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="4" /><circle cx="12" cy="12" r="1" fill="currentColor" /></svg>;
   }
   if (id === "journal") {
     return <svg {...common}><path d="M6 4h11a2 2 0 0 1 2 2v14H8a2 2 0 0 0-2 2V4z" /><path d="M6 4a2 2 0 0 0-2 2v14" /></svg>;

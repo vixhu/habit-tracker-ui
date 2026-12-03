@@ -709,23 +709,33 @@ function JournalEntryPage({
   return (
     <Window className={shell} bodyClassName="flex min-h-0 flex-1 flex-col overflow-y-auto no-scrollbar">
       <style>{`.heytick-app .rail.os-window { overflow: visible; }`}</style>
-      <button type="button" onClick={() => leave({ screen: "entries" })} className="text-[13px] font-bold text-[#1c1917] underline">
-        Previous entries
-      </button>
-      <h1 className="mt-3 font-semibold tracking-tight text-5xl leading-[1.15] text-[#1c1917]">Journal</h1>
+      <h1 className="font-semibold tracking-tight text-5xl leading-[1.15] text-[#1c1917]">Journal</h1>
       <section className={entryCard}>
         <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-[#1c1917]/10 pb-3">
-          <div>
-            <h2 className="font-semibold tracking-tight text-2xl leading-[1.15] text-[#1c1917]">{formatLongDate(headingDate)}</h2>
-            <p className="mt-1 text-[13px] text-[#57534e]">
-              {mode === "view" ? `Viewing ${formatShortDate(headingDate)}` : `Editing ${formatShortDate(headingDate)}`}
-              {mode === "view" ? null : (
-                <>
-                  <span className="text-[#a8a29e]"> · </span>
-                  {savedLabel}
-                </>
-              )}
-            </p>
+          <div className="flex items-start gap-3">
+            <button
+              type="button"
+              onClick={() => leave({ screen: "entries" })}
+              aria-label="Back to previous entries"
+              title="Previous entries"
+              className="btn-retro mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white text-[#1c1917] hover:bg-[#f5f5f4]"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+            </button>
+            <div>
+              <h2 className="font-semibold tracking-tight text-2xl leading-[1.15] text-[#1c1917]">{formatLongDate(headingDate)}</h2>
+              <p className="mt-1 text-[13px] text-[#57534e]">
+                {mode === "view" ? `Viewing ${formatShortDate(headingDate)}` : `Editing ${formatShortDate(headingDate)}`}
+                {mode === "view" ? null : (
+                  <>
+                    <span className="text-[#a8a29e]"> · </span>
+                    {savedLabel}
+                  </>
+                )}
+              </p>
+            </div>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {mode === "view" ? (
