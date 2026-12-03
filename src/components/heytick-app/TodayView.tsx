@@ -160,53 +160,59 @@ export default function TodayView({
     return (
       <li
         key={habit.id}
-        className={`relative flex items-center gap-3 rounded-xl border-2 border-[#1c1917] px-3.5 py-2.5 shadow-[2px_2px_0_#1c1917] transition-colors ${
+        className={`relative flex flex-col gap-2 rounded-xl border-2 border-[#1c1917] px-3 py-2.5 shadow-[2px_2px_0_#1c1917] transition-colors sm:flex-row sm:items-center sm:gap-3 sm:px-3.5 ${
           on ? "bg-[#f0fdf4]" : skipped ? "bg-[#faf9f6]" : "bg-white"
         }`}
       >
-        {habit.icon ? (
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 border-[#1c1917]" style={{ background: habit.color || "#fde047" }} aria-hidden="true">
-            <HabitGlyph icon={habit.icon} />
-          </span>
-        ) : null}
-        <Check on={on} label={label} onToggle={() => onCheck(habit.id)} />
-        <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onCheck(habit.id)}>
-          <span
-            className={`block truncate text-[15px] ${
-              on ? "text-[#a8a29e] line-through" : skipped ? "text-[#6b6862]" : "font-semibold text-[#1c1917]"
-            }`}
+        <div className="flex min-w-0 items-center gap-2.5 sm:contents">
+          {habit.icon ? (
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 border-[#1c1917]" style={{ background: habit.color || "#fde047" }} aria-hidden="true">
+              <HabitGlyph icon={habit.icon} />
+            </span>
+          ) : null}
+          <Check on={on} label={label} onToggle={() => onCheck(habit.id)} />
+          <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onCheck(habit.id)}>
+            <span
+              className={`block truncate text-[15px] ${
+                on ? "text-[#a8a29e] line-through" : skipped ? "text-[#6b6862]" : "font-semibold text-[#1c1917]"
+              }`}
+            >
+              {label}
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-label={`Actions for ${label}`}
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[16px] tracking-widest text-[#6b6862] hover:bg-[#faf9f6] hover:text-[#1c1917] sm:order-last"
+            onClick={() => setMenuHabit(menuHabit === habit.id ? null : habit.id)}
           >
-            {label}
-          </span>
-        </button>
-        {measured ? (
-          <AmountField
-            label={label}
-            amount={amount}
-            target={target}
-            unit={habit.track === "duration" ? "min" : habit.unit || ""}
-            step={step}
-            onStep={(next) => onAmount(habit.id, next)}
-          />
+            ···
+          </button>
+        </div>
+        {measured || skipped || chip ? (
+          <div className={`flex flex-wrap items-center gap-2 ${habit.icon ? "pl-[4.5rem]" : "pl-10"} sm:contents`}>
+            {measured ? (
+              <AmountField
+                label={label}
+                amount={amount}
+                target={target}
+                unit={habit.track === "duration" ? "min" : habit.unit || ""}
+                step={step}
+                onStep={(next) => onAmount(habit.id, next)}
+              />
+            ) : null}
+            {skipped ? (
+              <span className="rounded-full border border-[#1c1917]/25 bg-white px-2 py-0.5 font-mono-retro text-[11px] font-bold text-[#6b6862]">
+                Skipped
+              </span>
+            ) : null}
+            {chip ? (
+              <span className="rounded-full border border-[#1c1917]/25 bg-[#faf9f6] px-2.5 py-0.5 font-mono-retro text-[11px] text-[#6b6862]">
+                {chip}
+              </span>
+            ) : null}
+          </div>
         ) : null}
-        {skipped ? (
-          <span className="rounded-full border border-[#1c1917]/25 bg-white px-2 py-0.5 font-mono-retro text-[11px] font-bold text-[#6b6862]">
-            Skipped
-          </span>
-        ) : null}
-        {chip ? (
-          <span className="rounded-full border border-[#1c1917]/25 bg-[#faf9f6] px-2.5 py-0.5 font-mono-retro text-[11px] text-[#6b6862]">
-            {chip}
-          </span>
-        ) : null}
-        <button
-          type="button"
-          aria-label={`Actions for ${label}`}
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[16px] tracking-widest text-[#6b6862] hover:bg-[#faf9f6] hover:text-[#1c1917]"
-          onClick={() => setMenuHabit(menuHabit === habit.id ? null : habit.id)}
-        >
-          ···
-        </button>
         {menuHabit === habit.id ? (
           <button
             type="button"
@@ -216,7 +222,7 @@ export default function TodayView({
           />
         ) : null}
         {menuHabit === habit.id ? (
-          <div className="absolute right-2 top-11 z-20 w-40 overflow-hidden rounded-xl border-2 border-[#1c1917] bg-white py-1 shadow-[4px_4px_0_#1c1917]">
+          <div className="absolute right-2 top-12 z-20 w-40 overflow-hidden rounded-xl border-2 border-[#1c1917] bg-white py-1 shadow-[4px_4px_0_#1c1917]">
             <button
               type="button"
               className="block w-full px-3 py-2 text-left text-[13px] font-medium hover:bg-[#fffbe6]"
@@ -257,15 +263,15 @@ export default function TodayView({
         bodyClassName="min-h-0 flex-1 overflow-y-auto"
       >
         <style>{`.heytick-app .today.os-window { overflow: visible; }`}</style>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">{longDate(date)}</h1>
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <h1 className="font-semibold tracking-tight text-3xl leading-[1.15] sm:text-5xl">{longDate(date)}</h1>
             <p className="font-mono-retro mt-2 text-[12px] text-[#6b6862]">
               {dayDone} of {dayTotal} done
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex h-10 items-stretch overflow-hidden rounded-xl border-2 border-[#1c1917] bg-white">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <div className="inline-flex h-10 min-w-0 flex-1 items-stretch overflow-hidden rounded-xl border-2 border-[#1c1917] bg-white sm:flex-none">
               <button type="button" aria-label="Previous day" className="px-3 text-[16px] font-bold" onClick={() => onDate(addDays(date, -1))}>
                 ‹
               </button>
@@ -281,7 +287,7 @@ export default function TodayView({
                 ›
               </button>
             </div>
-            <button type="button" className="btn-retro h-10 rounded-xl bg-[#fde047] px-3.5 text-[13px] font-bold" onClick={openCreate}>
+            <button type="button" className="btn-retro h-10 shrink-0 whitespace-nowrap rounded-xl bg-[#fde047] px-3.5 text-[13px] font-bold" onClick={openCreate}>
               + Add habit
             </button>
           </div>
