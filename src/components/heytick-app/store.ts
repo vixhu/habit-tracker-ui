@@ -133,6 +133,12 @@ export type ChallengeInvite = {
   people: string[];
 };
 
+export type WeekReview = {
+  well: string;
+  block: string;
+  focus: string;
+};
+
 export type DashData = {
   stacks: Stack[];
   habits: Habit[];
@@ -149,6 +155,8 @@ export type DashData = {
   invites: ChallengeInvite[];
   settings: DashSettings;
   taskSamples?: boolean;
+  /** Weekly review notes, keyed by the week-start date. */
+  reviews: Record<string, WeekReview>;
 };
 
 const KEY = "heytick_dash_v1";
@@ -278,6 +286,7 @@ export function seed(): DashData {
     checks,
     amounts: {},
     skips,
+    reviews: {},
     freezes: [],
     shields: 2,
     pixels: {},
@@ -840,7 +849,23 @@ function normalize(raw: Partial<DashData> | null): DashData {
     ),
     invites: Array.isArray(raw.invites) ? raw.invites.map((row) => normalizeInvite(row)).filter((row): row is ChallengeInvite => row !== null) : base.invites,
     settings: normalizeSettings(base.settings, raw.settings),
+    reviews: normalizeReviews(raw.reviews),
   };
+}
+
+function normalizeReviews(raw: unknown): Record<string, WeekReview> {
+  if (!raw || typeof raw !== "object") return {};
+  const reviews: Record<string, WeekReview> = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !value || typeof value !== "object") continue;
+    const row = value as Record<string, unknown>;
+    reviews[key] = {
+      well: typeof row.well === "string" ? row.well.slice(0, 2000) : "",
+      block: typeof row.block === "string" ? row.block.slice(0, 2000) : "",
+      focus: typeof row.focus === "string" ? row.focus.slice(0, 500) : "",
+    };
+  }
+  return reviews;
 }
 
 export function parseDash(raw: unknown): DashData | null {

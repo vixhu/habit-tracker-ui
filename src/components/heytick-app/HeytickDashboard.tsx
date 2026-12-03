@@ -12,8 +12,9 @@ import Chrome, { Dock } from "./Chrome";
 import { habitLabel, stackLabel } from "./labels";
 import SettingsView from "./SettingsView";
 import type { HabitFormValue } from "./CreateHabitDialog";
-import { FocusView, NoteView, OverviewView, ProView, ReviewView } from "./RailViews";
-import { type DashData, type DashSettings, type Habit, type ViewId, applyAmount, applyCsv, bestStreak, challengeFromHash, clearProgress, currentStreak, isChecked, loadDash, parseDash, pathForView, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, toggleTask, viewFromHash, weeklyScore } from "./store";
+import { FocusView, NoteView, OverviewView, ProView } from "./RailViews";
+import ReviewView from "./ReviewView";
+import { type DashData, type DashSettings, type Habit, type ViewId, applyAmount, applyCsv, bestStreak, challengeFromHash, clearProgress, currentStreak, isChecked, loadDash, parseDash, pathForView, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, toggleTask, viewFromHash } from "./store";
 import { CalendarView, ChallengesView, RoutinesView, StatsView, TasksView } from "./Sections";
 import TodayView, { suggestHabit } from "./TodayView";
 import { Check, Sheet } from "./ui";
@@ -69,6 +70,9 @@ function firstOpenStack(data: DashData, date: string) {
 export default function HeytickDashboard() {
   const router = useRouter();
   const [data, setData] = useState<DashData | null>(null);
+  const changeDash = useCallback((recipe: (current: DashData) => DashData) => {
+    setData((current) => (current ? recipe(current) : current));
+  }, []);
   const [view, setView] = useState<ViewId>("habits");
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const [date, setDate] = useState(todayISO());
@@ -175,7 +179,6 @@ export default function HeytickDashboard() {
   const stack = data?.stacks.find((item) => item.id === stackId) || data?.stacks[0];
   const streak = data ? currentStreak(data, today) : 0;
   const best = data ? bestStreak(data, today) : 0;
-  const week = data ? weeklyScore(data, today) : 0;
   const focus = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 
   function openView(next: ViewId) {
@@ -443,7 +446,15 @@ export default function HeytickDashboard() {
         ) : null}
         {view === "goals" ? <NoteView id="goals" /> : null}
         {view === "journal" ? <NoteView id="journal" /> : null}
-        {view === "review" ? <ReviewView week={week} /> : null}
+        {view === "review" ? (
+          <ReviewView
+            data={data}
+            today={today}
+            onChange={changeDash}
+            onNote={pushToast}
+            onPro={() => openView("pro")}
+          />
+        ) : null}
         {view === "integrations" ? <NoteView id="integrations" /> : null}
         {view === "pro" ? <ProView onNote={pushToast} /> : null}
         {view === "habits" ? (

@@ -77,17 +77,6 @@ export function FocusView({
   );
 }
 
-export function ReviewView({ week }: { week: number }) {
-  return (
-    <RailWindow title="Weekly review">
-      <p className="mt-3 max-w-md text-[15px] text-[#57534e]">Checks logged since Monday.</p>
-      <div className="mt-6 max-w-xs">
-        <Stat label="This week" value={String(week)} />
-      </div>
-    </RailWindow>
-  );
-}
-
 const NOTES: Record<string, { title: string; line: string }> = {
   goals: { title: "Goals", line: "The outcomes your habits are building will live here." },
   journal: { title: "Journal", line: "A note for the day will live here." },
