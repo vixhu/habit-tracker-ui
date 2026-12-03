@@ -12,7 +12,8 @@ import Chrome, { Dock } from "./Chrome";
 import { habitLabel, stackLabel } from "./labels";
 import SettingsView from "./SettingsView";
 import type { HabitFormValue } from "./CreateHabitDialog";
-import { NoteView, OverviewView, ProView } from "./RailViews";
+import { NoteView, ProView } from "./RailViews";
+import OverviewView from "./OverviewView";
 import FocusView from "./FocusView";
 import { chooseLength, clockLabel, finishPhase, pauseTimer, phaseSeconds, resetTimer, shownSeconds, skipBreak, startTimer } from "./focus";
 import ReviewView from "./ReviewView";
@@ -538,7 +539,29 @@ export default function HeytickDashboard() {
         onProfile={() => openView("settings")}
       />
       <main className="min-w-0 flex-1 px-3 pt-3 pb-28 md:flex md:min-h-screen md:flex-col md:py-3">
-        {view === "overview" ? <OverviewView data={data} today={today} streak={streak} /> : null}
+        {view === "overview" ? (
+          <OverviewView
+            data={data}
+            today={today}
+            streak={streak}
+            week={week}
+            timer={focusTimer}
+            seconds={focusSeconds}
+            onCheck={(habitId) => check(habitId, today)}
+            onSkip={(habitId) => skip(habitId, today)}
+            onAmount={(habitId, value) => commit(applyAmount(data, today, habitId, value))}
+            onToggleTask={(id) => {
+              const result = toggleTask(data.tasks, id, today);
+              if (result.notice) pushToast(result.notice);
+              commit({ ...data, tasks: result.tasks });
+            }}
+            onToggleTimer={toggleTimer}
+            onOpen={openView}
+            onJournal={(id) => openJournal(id ? { screen: "entry", id, mode: "view" } : { screen: "write" })}
+            onChallenge={openChallenge}
+            onChange={commit}
+          />
+        ) : null}
         {view === "focus" ? (
           <FocusView
             data={data}

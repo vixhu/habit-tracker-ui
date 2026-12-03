@@ -3,8 +3,6 @@
 import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { rememberPlanInterest } from "@/lib/plan-interest";
 import { paintPricing, pricingCardsHtml } from "../heytick/pricing-cards";
-import type { DashData } from "./store";
-import { isChecked, isScheduled } from "./store";
 import { Window } from "./ui";
 
 const shell = "rail -mb-[2.125rem] flex h-[calc(100dvh-6.375rem)] w-full min-h-0 flex-col md:mb-0 md:h-auto md:min-h-0 md:flex-1";
@@ -16,31 +14,6 @@ function RailWindow({ title, children }: { title: string; children: ReactNode })
       <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">{title}</h1>
       {children}
     </Window>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border-2 border-[#1c1917] bg-[#faf9f6] px-3 py-2.5">
-      <p className="font-mono-retro text-[10px] font-bold uppercase tracking-[0.12em] text-[#6b6862]">{label}</p>
-      <p className="mt-1 text-[24px] font-bold leading-none tracking-tight text-[#1c1917]">{value}</p>
-    </div>
-  );
-}
-
-export function OverviewView({ data, today, streak }: { data: DashData; today: string; streak: number }) {
-  const due = data.habits.filter((habit) => isScheduled(habit, today));
-  const done = due.filter((habit) => isChecked(data, today, habit.id)).length;
-  const open = data.tasks.filter((task) => !task.done).length;
-  return (
-    <RailWindow title="Overview">
-      <p className="mt-3 max-w-md text-[15px] text-[#57534e]">Today, in one glance.</p>
-      <div className="mt-6 grid max-w-xl grid-cols-3 gap-2.5">
-        <Stat label="Streak" value={`${streak}d`} />
-        <Stat label="Habits" value={due.length ? `${done}/${due.length}` : "0"} />
-        <Stat label="Open tasks" value={String(open)} />
-      </div>
-    </RailWindow>
   );
 }
 
