@@ -5,7 +5,7 @@ import { formatShortDate, weekdayIndex } from "@/lib/dates";
 import { type DashData, type MoodLog, type MoodScore } from "./store";
 import { Window } from "./ui";
 
-const shell = "rail flex w-full min-h-0 flex-col md:h-auto md:min-h-0 md:flex-1";
+const shell = "rail flex w-full min-w-0 max-w-full min-h-0 flex-col md:h-auto md:min-h-0 md:flex-1";
 const SHORT_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const SCORES: { score: MoodScore; label: string; fill: string }[] = [
@@ -96,19 +96,19 @@ export default function MoodView({
   }
 
   return (
-    <Window className={shell} bodyClassName="flex min-h-0 flex-1 flex-col overflow-y-auto no-scrollbar">
+    <Window className={shell} bodyClassName="flex min-h-0 w-full min-w-0 max-w-full flex-1 flex-col overflow-x-hidden overflow-y-auto no-scrollbar [&>*]:min-w-0">
       <style>{`.heytick-app .rail.os-window { overflow: visible; }`}</style>
-      <div>
-        <h1 className="font-semibold tracking-tight text-5xl leading-[1.15] text-[#1c1917]">Mood</h1>
+      <div className="min-w-0">
+        <h1 className="font-semibold tracking-tight text-3xl leading-[1.15] text-[#1c1917] sm:text-5xl">Mood</h1>
         <p className="mt-2 text-[13px] text-[#57534e]">0 is the lowest. 100 is the highest. The note is optional.</p>
       </div>
 
-      <section className="mt-5 shrink-0 rounded-2xl border-2 border-[#1c1917] bg-[#fffbeb] p-5 shadow-[3px_3px_0_#1c1917]">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-semibold tracking-tight text-2xl leading-[1.15] text-[#1c1917]">Log a mood</h2>
+      <section className="mt-5 shrink-0 rounded-2xl border-2 border-[#1c1917] bg-[#fffbeb] p-4 shadow-[3px_3px_0_#1c1917] sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="min-w-0 font-semibold tracking-tight text-xl leading-[1.15] text-[#1c1917] sm:text-2xl">Log a mood</h2>
           <span className="font-mono-retro text-[11px] font-bold text-[#78716c]">{dayChip(today)}</span>
         </div>
-        <div className="mt-4 grid grid-cols-5 gap-2" role="radiogroup" aria-label="Mood score">
+        <div className="mt-4 grid grid-cols-5 gap-1.5 sm:gap-2" role="radiogroup" aria-label="Mood score">
           {SCORES.map((item) => {
             const selected = score === item.score;
             return (
@@ -118,12 +118,12 @@ export default function MoodView({
                 role="radio"
                 aria-checked={selected}
                 onClick={() => setScore(item.score)}
-                className={`rounded-xl border-2 border-[#1c1917] px-1 py-2 text-[#1c1917] transition ${
+                className={`min-w-0 rounded-xl border-2 border-[#1c1917] px-0.5 py-2 text-[#1c1917] transition sm:px-1 ${
                   selected ? `${item.fill} shadow-[2px_2px_0_#1c1917]` : "bg-white hover:bg-[#fafaf9]"
                 }`}
               >
-                <span className="block text-[18px] font-bold leading-none">{item.score}</span>
-                <span className="mt-1 block text-[11px] font-bold">{item.label}</span>
+                <span className="block text-[16px] font-bold leading-none sm:text-[18px]">{item.score}</span>
+                <span className="mt-1 block truncate text-[10px] font-bold sm:text-[11px]">{item.label}</span>
               </button>
             );
           })}
@@ -151,9 +151,9 @@ export default function MoodView({
         </div>
       </section>
 
-      <section className="mt-4 rounded-2xl border-2 border-[#1c1917] bg-white p-5 shadow-[3px_3px_0_#1c1917]">
+      <section className="mt-4 min-w-0 rounded-2xl border-2 border-[#1c1917] bg-white p-4 shadow-[3px_3px_0_#1c1917] sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-2">
-          <h2 className="font-semibold tracking-tight text-2xl leading-[1.15] text-[#1c1917]">Mood track</h2>
+          <h2 className="min-w-0 font-semibold tracking-tight text-xl leading-[1.15] text-[#1c1917] sm:text-2xl">Mood track</h2>
           <p className="font-mono-retro text-[11px] font-bold text-[#78716c]">
             {logs.length} {logs.length === 1 ? "log" : "logs"}
           </p>
@@ -161,14 +161,14 @@ export default function MoodView({
 
         {logs.length ? (
           <>
-            <div className="mt-4 flex h-14 items-end gap-1" aria-hidden="true">
+            <div className="mt-4 flex h-14 w-full min-w-0 items-end gap-0.5 sm:gap-1" aria-hidden="true">
               {recent
                 .slice()
                 .reverse()
                 .map((log) => {
                   const meta = scoreMeta(log.score);
                   const height = 8 + (log.score / 100) * 40;
-                  return <span key={log.id} title={`${log.score}`} className={`w-2.5 rounded-sm border-2 border-[#1c1917] ${meta.fill}`} style={{ height }} />;
+                  return <span key={log.id} title={`${log.score}`} className={`min-w-1 max-w-2.5 flex-1 rounded-sm border-2 border-[#1c1917] ${meta.fill}`} style={{ height }} />;
                 })}
             </div>
             <p className="mt-1 font-mono-retro text-[10px] font-bold uppercase tracking-[0.12em] text-[#78716c]">Recent</p>
@@ -182,25 +182,27 @@ export default function MoodView({
                       const when = clock(log.at);
                       const day = log.date === today ? `Today · ${dayChip(log.date)}` : dayChip(log.date);
                       return (
-                        <li key={log.id} className="flex items-start gap-3 rounded-xl border-2 border-[#1c1917] bg-white px-3 py-2.5 shadow-[2px_2px_0_#1c1917]">
-                          <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl border-2 border-[#1c1917] text-[13px] font-bold text-[#1c1917] ${meta.fill}`}>
-                            {log.score}
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <p className="font-mono-retro text-[11px] font-bold text-[#1c1917]">
-                              {meta.label}
-                              <span className="text-[#a8a29e]"> · </span>
-                              {day}
-                              {when ? ` · ${when}` : ""}
-                            </p>
-                            <p className={`mt-1 text-[13px] leading-snug ${log.note.trim() ? "text-[#44403c]" : "text-[#a8a29e]"}`}>
-                              {log.note.trim() || "No note"}
-                            </p>
+                        <li key={log.id} className="flex w-full min-w-0 flex-col gap-2 rounded-xl border-2 border-[#1c1917] bg-white px-3 py-2.5 shadow-[2px_2px_0_#1c1917] sm:flex-row sm:items-start sm:gap-3">
+                          <div className="flex min-w-0 flex-1 items-start gap-3">
+                            <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl border-2 border-[#1c1917] text-[13px] font-bold text-[#1c1917] ${meta.fill}`}>
+                              {log.score}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p className="font-mono-retro text-[11px] font-bold break-words text-[#1c1917]">
+                                {meta.label}
+                                <span className="text-[#a8a29e]"> · </span>
+                                {day}
+                                {when ? ` · ${when}` : ""}
+                              </p>
+                              <p className={`mt-1 text-[13px] leading-snug break-words ${log.note.trim() ? "text-[#44403c]" : "text-[#a8a29e]"}`}>
+                                {log.note.trim() || "No note"}
+                              </p>
+                            </div>
                           </div>
                           <button
                             type="button"
                             onClick={() => removeLog(log.id)}
-                            className="btn-retro shrink-0 rounded-lg bg-white px-2.5 py-1 text-[12px] font-bold text-[#dc2626] hover:bg-[#fef2f2]"
+                            className="btn-retro shrink-0 self-end rounded-lg bg-white px-2.5 py-1 text-[12px] font-bold text-[#dc2626] hover:bg-[#fef2f2] sm:self-start"
                           >
                             Delete
                           </button>
