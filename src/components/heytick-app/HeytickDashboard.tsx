@@ -14,6 +14,7 @@ import SettingsView from "./SettingsView";
 import type { HabitFormValue } from "./CreateHabitDialog";
 import { FocusView, NoteView, OverviewView, ProView } from "./RailViews";
 import ReviewView from "./ReviewView";
+import JournalView from "./JournalView";
 import { type DashData, type DashSettings, type Habit, type ViewId, applyAmount, applyCsv, bestStreak, challengeFromHash, clearProgress, currentStreak, isChecked, loadDash, parseDash, pathForView, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, toggleTask, viewFromHash } from "./store";
 import { CalendarView, ChallengesView, RoutinesView, StatsView, TasksView } from "./Sections";
 import TodayView, { suggestHabit } from "./TodayView";
@@ -342,6 +343,12 @@ export default function HeytickDashboard() {
     pushToast("heytick.csv is downloading.");
   }
 
+  function exportJson() {
+    if (!data) return;
+    download("heytick.json", JSON.stringify(data, null, 2), "application/json");
+    pushToast("heytick.json is downloading.");
+  }
+
   function reset() {
     celebrated.current.clear();
     const next = resetDash();
@@ -445,7 +452,15 @@ export default function HeytickDashboard() {
           />
         ) : null}
         {view === "goals" ? <NoteView id="goals" /> : null}
-        {view === "journal" ? <NoteView id="journal" /> : null}
+        {view === "journal" ? (
+          <JournalView
+            data={data}
+            today={today}
+            onChange={changeDash}
+            onNote={pushToast}
+            onPro={() => openView("pro")}
+          />
+        ) : null}
         {view === "review" ? (
           <ReviewView
             data={data}
@@ -551,6 +566,7 @@ export default function HeytickDashboard() {
               setName(nextName);
             }}
             onExportCsv={exportCsv}
+            onExportJson={exportJson}
             onImportCsv={importCsvText}
             onImportJson={importBackup}
             onResetSample={() => setConfirmReset(true)}

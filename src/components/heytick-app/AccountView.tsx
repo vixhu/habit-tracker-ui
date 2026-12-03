@@ -531,7 +531,9 @@ const CSS = `
 .acct-row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;padding:12px 20px}
 .acct-id+.acct-row,.acct-row+.acct-row,.acct-rest>.acct-row{border-top:2px solid #efece6}
 .acct-rest.is-off{opacity:.4;pointer-events:none}
-.acct-text{display:inline-flex;align-items:center;height:38px;border:0;background:transparent;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.acct-text{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:2px solid #1c1917;border-radius:999px;background:#fff;box-shadow:2px 2px 0 #1c1917;font-size:13px;font-weight:700;cursor:pointer;transition:transform .14s ease,box-shadow .14s ease,background-color .14s ease}
+.acct-text:hover{transform:translate(-1px,-1px);background:#fffbeb;box-shadow:3px 3px 0 #1c1917}
+.acct-text:active{transform:translate(1px,1px);box-shadow:1px 1px 0 #1c1917}
 .acct-pill,.acct-save{display:inline-flex;align-items:center;height:38px;padding:0 14px;border:2px solid #1c1917;border-radius:999px;background:#fff;box-shadow:2px 2px 0 #1c1917;font-size:14px;font-weight:700}
 .acct-save{background:var(--tick-accent,#fde047);box-shadow:2px 3px 0 #1c1917}
 .acct-save:disabled{opacity:.45}

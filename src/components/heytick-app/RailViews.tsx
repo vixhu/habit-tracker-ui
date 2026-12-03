@@ -79,7 +79,6 @@ export function FocusView({
 
 const NOTES: Record<string, { title: string; line: string }> = {
   goals: { title: "Goals", line: "The outcomes your habits are building will live here." },
-  journal: { title: "Journal", line: "A note for the day will live here." },
   integrations: { title: "Integrations", line: "Connections to other apps will live here." },
 };
 

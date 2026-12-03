@@ -85,6 +85,7 @@ export const pricingCardsHtml = `<!-- 3 Pricing Cards -->
                   ${item(check, "private &amp; public challenges with invites")}
                   ${item(check, "all accent colors, themes &amp; csv/json import")}
                   ${item(check, "past weekly reviews &amp; the reflection archive")}
+                  ${item(check, "journal search &amp; on this day")}
                 </ul>
               </div>
             </div>

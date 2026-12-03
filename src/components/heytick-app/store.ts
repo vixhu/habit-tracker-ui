@@ -139,6 +139,20 @@ export type WeekReview = {
   focus: string;
 };
 
+export type JournalMood = "great" | "good" | "okay" | "low" | "rough";
+
+export type JournalEntry = {
+  id: string;
+  /** Day the entry belongs to. Several entries can share a day. */
+  date: string;
+  mood: JournalMood | null;
+  note: string;
+  gratitude: string;
+  tags: string[];
+  createdAt?: string;
+  updatedAt: string;
+};
+
 export type DashData = {
   stacks: Stack[];
   habits: Habit[];
@@ -157,6 +171,8 @@ export type DashData = {
   taskSamples?: boolean;
   /** Weekly review notes, keyed by the week-start date. */
   reviews: Record<string, WeekReview>;
+  /** Journal entries, keyed by id. `date` is the day they belong to. */
+  journal?: Record<string, JournalEntry>;
 };
 
 const KEY = "heytick_dash_v1";
@@ -287,6 +303,7 @@ export function seed(): DashData {
     amounts: {},
     skips,
     reviews: {},
+    journal: {},
     freezes: [],
     shields: 2,
     pixels: {},
@@ -850,7 +867,42 @@ function normalize(raw: Partial<DashData> | null): DashData {
     invites: Array.isArray(raw.invites) ? raw.invites.map((row) => normalizeInvite(row)).filter((row): row is ChallengeInvite => row !== null) : base.invites,
     settings: normalizeSettings(base.settings, raw.settings),
     reviews: normalizeReviews(raw.reviews),
+    journal: normalizeJournal(raw.journal),
   };
+}
+
+const JOURNAL_MOODS = new Set<JournalMood>(["great", "good", "okay", "low", "rough"]);
+
+function normalizeJournal(raw: unknown): Record<string, JournalEntry> {
+  if (!raw || typeof raw !== "object") return {};
+  const journal: Record<string, JournalEntry> = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!value || typeof value !== "object") continue;
+    const row = value as Record<string, unknown>;
+    const date = typeof row.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(row.date)
+      ? row.date
+      : /^\d{4}-\d{2}-\d{2}$/.test(key)
+        ? key
+        : "";
+    if (!date) continue;
+    const id = typeof row.id === "string" && row.id.trim() ? row.id.trim().slice(0, 40) : key.slice(0, 40);
+    const mood = typeof row.mood === "string" && JOURNAL_MOODS.has(row.mood as JournalMood) ? (row.mood as JournalMood) : null;
+    const tags = Array.isArray(row.tags)
+      ? row.tags.filter((tag): tag is string => typeof tag === "string").map((tag) => tag.slice(0, 24)).slice(0, 12)
+      : [];
+    const entry: JournalEntry = {
+      id,
+      date,
+      mood,
+      note: typeof row.note === "string" ? row.note.slice(0, 8000) : "",
+      gratitude: typeof row.gratitude === "string" ? row.gratitude.slice(0, 500) : "",
+      tags,
+      createdAt: typeof row.createdAt === "string" ? row.createdAt.slice(0, 40) : undefined,
+      updatedAt: typeof row.updatedAt === "string" ? row.updatedAt.slice(0, 40) : "",
+    };
+    if (entry.mood || entry.note.trim() || entry.gratitude.trim() || entry.tags.length) journal[id] = entry;
+  }
+  return journal;
 }
 
 function normalizeReviews(raw: unknown): Record<string, WeekReview> {
@@ -1080,12 +1132,40 @@ export function applyCsv(data: DashData, text: string) {
   const start = lines[0].toLowerCase().startsWith("date,") ? 1 : 0;
   const checks: DashData["checks"] = { ...data.checks };
   const skips: DashData["skips"] = { ...data.skips };
+  const journal: Record<string, JournalEntry> = { ...(data.journal || {}) };
   let applied = 0;
   for (const line of lines.slice(start)) {
     const parts = splitCsv(line);
     if (parts.length < 4) continue;
-    const [date, name, , done] = parts;
+    const [date, name, moodOrStack, done] = parts;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    if (name.trim().toLowerCase() === "journal") {
+      const moodRaw = moodOrStack.trim().toLowerCase();
+      const mood = JOURNAL_MOODS.has(moodRaw as JournalMood) ? (moodRaw as JournalMood) : null;
+      const bits = done.split(" || ");
+      const withId = bits.length >= 4;
+      const id = (withId ? bits[0] : `d-${date}`).trim().slice(0, 40) || `d-${date}`;
+      const note = withId ? bits[1] || "" : bits[0] || "";
+      const gratitude = withId ? bits[2] || "" : bits[1] || "";
+      const tagText = withId ? bits[3] || "" : bits[2] || "";
+      const tags = tagText.split(/\s+/).map((tag) => tag.replace(/^#/, "")).filter(Boolean).slice(0, 12);
+      const stamp = new Date().toISOString();
+      const entry: JournalEntry = {
+        id: journal[id] ? `${id}-${applied}` : id,
+        date,
+        mood,
+        note: note.replaceAll("\\n", "\n"),
+        gratitude: gratitude.replaceAll("\\n", "\n"),
+        tags,
+        createdAt: stamp,
+        updatedAt: stamp,
+      };
+      if (entry.mood || entry.note.trim() || entry.gratitude.trim() || entry.tags.length) {
+        journal[entry.id] = entry;
+        applied += 1;
+      }
+      continue;
+    }
     const habit = data.habits.find((item) => item.name === name);
     if (!habit) continue;
     const checkSet = new Set(checks[date] || []);
@@ -1106,7 +1186,11 @@ export function applyCsv(data: DashData, text: string) {
     applied += 1;
   }
   if (!applied) return null;
-  return { data: { ...data, checks, skips }, applied };
+  return { data: { ...data, checks, skips, journal }, applied };
+}
+
+function csvCell(value: string) {
+  return `"${value.replaceAll('"', '""')}"`;
 }
 
 export function toCsv(data: DashData) {
@@ -1116,8 +1200,13 @@ export function toCsv(data: DashData) {
     for (const habit of data.habits) {
       const stack = data.stacks.find((item) => item.id === habit.stackId)?.name || "";
       const done = (data.checks[date] || []).includes(habit.id) ? "yes" : (data.skips[date] || []).includes(habit.id) ? "skipped" : "no";
-      lines.push(`${date},"${habit.name.replaceAll('"', '""')}",${stack},${done}`);
+      lines.push(`${date},${csvCell(habit.name)},${csvCell(stack)},${done}`);
     }
+  }
+  const journalRows = Object.values(data.journal || {}).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+  for (const entry of journalRows) {
+    const body = [entry.id, entry.note.replaceAll("\n", "\\n"), entry.gratitude.replaceAll("\n", "\\n"), entry.tags.map((tag) => `#${tag}`).join(" ")].join(" || ");
+    lines.push(`${entry.date},"journal",${csvCell(entry.mood || "")},${csvCell(body)}`);
   }
   return lines.join("\n");
 }
