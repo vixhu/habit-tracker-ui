@@ -17,9 +17,9 @@ function priorityMeta(priority: TaskPriority | null) {
   if (priority === 1) return "🟡 Medium";
   if (priority === 0) {
     return (
-      <span className="inline-flex items-center gap-1">
-        <span className="inline-block h-3 w-3 shrink-0 rounded-full bg-[#a8a29e]" aria-hidden="true" />
-        Low
+      <span className="inline-flex items-center gap-1 leading-none">
+        <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-[#a8a29e]" aria-hidden="true" />
+        <span>Low</span>
       </span>
     );
   }
@@ -297,13 +297,13 @@ export function TasksView({
 
   return (
     <Window
-      className="tasks flex w-full min-h-0 flex-col md:h-auto md:min-h-0 md:flex-1"
-      bodyClassName="flex min-h-0 flex-1 flex-col overflow-y-auto"
+      className="tasks flex w-full min-w-0 max-w-full min-h-0 flex-col md:h-auto md:min-h-0 md:flex-1"
+      bodyClassName="flex min-h-0 w-full min-w-0 max-w-full flex-1 flex-col overflow-x-hidden overflow-y-auto [&>*]:min-w-0"
     >
       <style>{`.heytick-app .tasks.os-window { overflow: visible; }`}</style>
       <h1 className="font-semibold tracking-tight text-3xl leading-[1.15] sm:text-5xl">Tasks</h1>
       <div className="mt-3 flex items-center gap-2 sm:mt-4">
-        <p className="min-w-0 text-[14px] text-[#444]">
+        <p className="min-w-0 flex-1 truncate text-[14px] text-[#444]">
           {openAll.length} open
           <span className="px-2 text-[#a8a29e]">·</span>
           {overdueCount} overdue
@@ -368,7 +368,7 @@ export function TasksView({
                 type="button"
                 aria-expanded={showUpcoming}
                 onClick={() => setShowUpcoming((value) => !value)}
-                className="flex items-center gap-2 text-[22px] font-semibold tracking-tight leading-[1.15] text-[#1c1917]"
+                className="flex items-center gap-2 text-[19px] font-semibold tracking-tight leading-[1.15] text-[#1c1917] sm:text-[22px]"
               >
                 <svg viewBox="0 0 24 24" className={`h-5 w-5 transition-transform ${showUpcoming ? "rotate-90" : ""}`} aria-hidden="true">
                   <path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -379,7 +379,7 @@ export function TasksView({
                 </span>
               </button>
             ) : (
-              <h2 className={`flex items-center gap-2 text-[22px] font-semibold tracking-tight leading-[1.15] ${alert ? "text-[#dc2626]" : "text-[#1c1917]"}`}>
+              <h2 className={`flex items-center gap-2 text-[19px] font-semibold tracking-tight leading-[1.15] sm:text-[22px] ${alert ? "text-[#dc2626]" : "text-[#1c1917]"}`}>
                 {label}
                 <span className={`inline-flex min-w-6 items-center justify-center rounded-full border-2 px-2 text-[13px] leading-5 ${alert ? "border-[#dc2626]" : "border-[#1c1917]"}`} style={{ fontWeight: 700 }}>
                   {list.length}
@@ -387,7 +387,7 @@ export function TasksView({
               </h2>
             )}
             {label === "Upcoming" && !showUpcoming ? null : (
-            <ul className="mt-2 grid gap-2.5 pb-1 pr-1">
+            <ul className="mt-2 grid w-full min-w-0 grid-cols-1 gap-2.5 pb-1 pr-1">
               {list.map((task) => (
                 <TaskRow
                   key={task.id}
@@ -430,7 +430,7 @@ export function TasksView({
         type="button"
         aria-expanded={showDone}
         onClick={() => setShowDone((value) => !value)}
-        className="mt-5 flex items-center gap-2 text-[22px] font-semibold tracking-tight leading-[1.15] text-[#1c1917]"
+        className="mt-5 flex items-center gap-2 text-[19px] font-semibold tracking-tight leading-[1.15] text-[#1c1917] sm:text-[22px]"
       >
         <svg viewBox="0 0 24 24" className={`h-5 w-5 transition-transform ${showDone ? "rotate-90" : ""}`} aria-hidden="true">
           <path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -441,7 +441,7 @@ export function TasksView({
         </span>
       </button>
       {showDone ? (
-        <ul className="mt-2 grid gap-2.5 pb-1 pr-1">
+        <ul className="mt-2 grid w-full min-w-0 grid-cols-1 gap-2.5 pb-1 pr-1">
           {done.map((task) => (
             <TaskRow
               key={task.id}
@@ -757,9 +757,17 @@ function AddTaskDialog({
   };
 
   return (
-    <Sheet title="add-task.txt" onClose={requestClose} panelRef={panelRef} wide showClose={false}>
+    <Sheet
+      title="add-task.txt"
+      onClose={requestClose}
+      panelRef={panelRef}
+      wide
+      showClose={false}
+      panelClassName="max-h-[calc(100dvh-2rem)]"
+      bodyClassName="max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white px-4 py-7"
+    >
       <form
-        className="grid grid-cols-[84px_minmax(0,1fr)] items-center gap-x-3 gap-y-3.5"
+        className="grid grid-cols-1 items-center gap-x-3 gap-y-3.5 sm:grid-cols-[84px_minmax(0,1fr)]"
         onSubmit={(event) => {
           event.preventDefault();
           submit(false);
@@ -778,10 +786,10 @@ function AddTaskDialog({
           placeholder="What needs doing?"
           aria-label="Task name"
           style={{ fontSize: 16, fontWeight: 400, fontFamily: "inherit", outline: "none" }}
-          className={`${fieldClass} col-span-2 placeholder:text-[#c4c0b8]`}
+          className={`${fieldClass} sm:col-span-2 placeholder:text-[#c4c0b8]`}
         />
         <span className="self-start pt-2 text-[13px] leading-5 text-[#666]">Due</span>
-        <div className="flex flex-nowrap items-center gap-2 self-start">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 self-start">
           <button type="button" aria-pressed={preset === "today"} onClick={() => chooseDue(today)} style={{ fontSize: 13, fontWeight: 500 }} className={choiceClass(preset === "today")}>
             Today
           </button>
@@ -889,9 +897,9 @@ function AddTaskDialog({
         </div>
         <span className="self-start pt-2 text-[13px] leading-5 text-[#666]">Repeat</span>
         <RepeatPicker kind={repeatKind} days={customDays} onKind={setRepeatKind} onDays={setCustomDays} />
-        <div className="col-span-2 flex flex-wrap items-center justify-end gap-2 pt-1">
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-1 sm:col-span-2">
           <p className="mr-auto text-[13px] text-[#444]">{taskSummary(due, time, repeat, today)}</p>
-          <p className="flex items-center gap-2 text-[12px] text-[#666]">
+          <p className="hidden items-center gap-2 text-[12px] text-[#666] sm:flex">
             <span className="inline-flex items-center gap-1">
               <kbd className="rounded border border-[#1c1917] bg-white px-1 font-mono-retro text-[11px] text-[#1c1917]">Enter</kbd>
               add
@@ -992,7 +1000,7 @@ function TaskEditor({
       bodyClassName="max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white px-4 py-7"
     >
       <form
-        className="grid grid-cols-[84px_minmax(0,1fr)] items-center gap-x-3 gap-y-3.5"
+        className="grid grid-cols-1 items-center gap-x-3 gap-y-3.5 sm:grid-cols-[84px_minmax(0,1fr)]"
         onSubmit={(event) => {
           event.preventDefault();
           if (!cleaned) return;
@@ -1005,10 +1013,10 @@ function TaskEditor({
         onChange={(event) => setName(event.target.value)}
         aria-label="Task name"
         style={{ fontSize: 16, fontWeight: 400, fontFamily: "inherit", outline: "none" }}
-        className={`${fieldClass} col-span-2`}
+        className={`${fieldClass} sm:col-span-2`}
       />
       <span className="self-start pt-2 text-[13px] leading-5 text-[#666]">Due</span>
-      <div className="flex flex-wrap items-center gap-2 self-start">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 self-start">
         <button
           type="button"
           aria-pressed={preset === "today"}
@@ -1141,7 +1149,7 @@ function TaskEditor({
       </div>
       <span className="self-start pt-2 text-[13px] leading-5 text-[#666]">Repeat</span>
       <RepeatPicker kind={repeatKind} days={customDays} onKind={setRepeatKind} onDays={setCustomDays} />
-      <div className="col-span-2 flex flex-wrap items-center justify-end gap-2 pt-1">
+      <div className="flex flex-wrap items-center justify-end gap-2 pt-1 sm:col-span-2">
         <p className="mr-auto text-[13px] text-[#444]">{taskSummary(due, time, repeat, today)}</p>
         <button type="button" onClick={requestClose} style={{ fontSize: 14, fontWeight: 600 }} className="inline-flex h-10 items-center rounded-xl border-2 border-[#d6d3cd] bg-white px-3.5">
           Cancel
@@ -1194,16 +1202,17 @@ function TaskRow({
   const dueText = task.due ? `${dueLabel(task.due, today)}${task.time ? ` · ${formatClock(task.time)}` : ""}` : task.time ? formatClock(task.time) : "";
   const meta = [task.tag ? `#${task.tag}` : null, priorityMeta(task.priority), repeatMeta(task), routineMark(stacks, task.id)].filter((part) => part != null && part !== "");
   function dueChip() {
+    const chip = "inline-block max-w-full rounded-full border-2 px-2.5 py-1 text-left text-[12px] font-medium leading-tight break-words";
     if (overdue && task.due) {
       return (
-        <span className="inline-flex h-7 max-w-full items-center rounded-full border-2 border-[#dc2626] bg-[#ffe1e1] px-2.5 text-[12px] font-medium text-[#dc2626]">
+        <span className={`${chip} border-[#dc2626] bg-[#ffe1e1] text-[#dc2626]`}>
           Overdue {formatShortDate(task.due)}
         </span>
       );
     }
     if (!overdue && dueText) {
       return (
-        <span className={`inline-flex h-7 max-w-full items-center rounded-full border-2 px-2.5 text-[12px] font-medium ${task.due === today ? "border-[#1c1917] bg-[#fde047] text-[#1c1917]" : "border-[#d6d3cd] bg-transparent text-[#1c1917]"}`}>
+        <span className={`${chip} ${task.due === today ? "border-[#1c1917] bg-[#fde047] text-[#1c1917]" : "border-[#d6d3cd] bg-transparent text-[#1c1917]"}`}>
           {dueText}
         </span>
       );
@@ -1220,10 +1229,13 @@ function TaskRow({
     return () => document.removeEventListener("pointerdown", close);
   }, [menu]);
 
+  const chip = dueChip();
+  const checked = task.done || task.lastDone === today;
+
   return (
     <li
       draggable={draggable}
-      className={`group relative box-border rounded-xl border-2 border-[#1c1917] px-3 py-2.5 shadow-[3px_3px_0_#1c1917] outline-none transition-colors ${menu ? "z-20" : ""} ${overdue ? "bg-[#fff1f0]" : "bg-white"} ${active && !overdue ? "bg-[#fffbeb]" : ""} ${dragging ? "opacity-60" : ""}`}
+      className={`group relative box-border w-full min-w-0 max-w-full rounded-xl border-2 border-[#1c1917] px-3 py-2.5 shadow-[3px_3px_0_#1c1917] outline-none transition-colors ${menu ? "z-20" : ""} ${overdue ? "bg-[#fff1f0]" : "bg-white"} ${active && !overdue ? "bg-[#fffbeb]" : ""} ${dragging ? "opacity-60" : ""}`}
       onMouseDown={onActivate}
       onDragStart={(event) => {
         if (!draggable) {
@@ -1247,28 +1259,26 @@ function TaskRow({
         onDrop?.();
       }}
     >
-      <div className="flex items-start gap-2.5 outline-none sm:grid sm:grid-cols-[28px_minmax(0,1fr)_auto_auto] sm:items-center sm:gap-3" onClick={() => setMenu(false)}>
-        <span onClick={(event) => event.stopPropagation()}>
-          <Check on={task.done || task.lastDone === today} label={task.name} onToggle={onFinish} />
+      <div className="grid w-full min-w-0 grid-cols-[28px_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-1.5 outline-none sm:grid-cols-[28px_minmax(0,1fr)_auto_auto] sm:items-center sm:gap-3" onClick={() => setMenu(false)}>
+        <span className="col-start-1 row-start-1 pt-0.5 sm:pt-0" onClick={(event) => event.stopPropagation()}>
+          <Check on={checked} label={task.name} onToggle={onFinish} />
         </span>
-        <span className="min-w-0 flex-1">
-          <span style={{ fontSize: 16, fontWeight: 400 }} className={`block truncate outline-none ${task.done ? "text-[#a8a29e] line-through" : "text-[#1c1917]"}`}>
+        <span className="col-start-2 row-start-1 min-w-0">
+          <span style={{ fontSize: 16, fontWeight: 400 }} className={`block break-words leading-snug outline-none sm:truncate ${checked ? "text-[#a8a29e] line-through" : "text-[#1c1917]"}`}>
             {task.name}
           </span>
           {meta.length ? (
-            <span className="mt-0.5 block truncate text-[12px] text-[#6b6862]">
+            <span className="mt-1 hidden flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] leading-snug text-[#6b6862] sm:flex">
               {meta.map((part, index) => (
-                <span key={index}>
-                  {index > 0 ? " · " : null}
+                <span key={index} className="inline-flex items-center gap-1.5">
+                  {index > 0 ? <span aria-hidden="true">·</span> : null}
                   {part}
                 </span>
               ))}
             </span>
           ) : null}
-          {dueChip() ? <span className="mt-1.5 flex sm:hidden">{dueChip()}</span> : null}
         </span>
-        <span className="hidden shrink-0 sm:flex sm:items-center">{dueChip()}</span>
-        <span className="flex shrink-0 items-center">
+        <span className="col-start-3 row-start-1 flex shrink-0 items-center sm:col-start-4">
           <button
             type="button"
             aria-pressed={task.focus}
@@ -1325,6 +1335,17 @@ function TaskRow({
             ) : null}
           </div>
         </span>
+        {chip ? <span className="col-span-2 col-start-2 row-start-2 min-w-0 max-w-full sm:col-span-1 sm:col-start-3 sm:row-start-1">{chip}</span> : null}
+        {meta.length ? (
+          <span className={`col-span-2 col-start-2 flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] leading-snug break-words text-[#6b6862] sm:hidden ${chip ? "row-start-3" : "row-start-2"}`}>
+            {meta.map((part, index) => (
+              <span key={index} className="inline-flex items-center gap-1.5">
+                {index > 0 ? <span aria-hidden="true">·</span> : null}
+                {part}
+              </span>
+            ))}
+          </span>
+        ) : null}
       </div>
     </li>
   );
@@ -1376,7 +1397,7 @@ function RepeatPicker({
         </button>
       ))}
       {kind === "custom" ? (
-        <div className="flex items-center gap-1.5" role="group" aria-label="Repeat days">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Repeat days">
           {DAY_LETTERS.map((letter, index) => {
             const on = days.includes(index);
             return (
@@ -1402,18 +1423,18 @@ function RepeatPicker({
 function RecurringList({ tasks, today, onPatch }: { tasks: Task[]; today: string; onPatch: (id: string, next: Partial<Task>) => void }) {
   if (!tasks.length) return <p className="mt-4 text-[15px] text-[#6b6862]">No repeating tasks yet.</p>;
   return (
-    <ul className="mt-5 grid gap-2.5 pb-1 pr-1">
+    <ul className="mt-5 grid w-full min-w-0 grid-cols-1 gap-2.5 pb-1 pr-1">
       {tasks.map((task) => {
         const days = task.repeat ? repeatDays(task.repeat, task.due) : [];
         const monthly = task.repeat?.type === "monthly";
         return (
-          <li key={task.id} className={`rounded-xl border-2 border-[#1c1917] bg-white px-3 py-3 shadow-[3px_3px_0_#1c1917] ${task.paused ? "opacity-60" : ""}`}>
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <li key={task.id} className={`w-full min-w-0 max-w-full rounded-xl border-2 border-[#1c1917] bg-white px-3 py-3 shadow-[3px_3px_0_#1c1917] ${task.paused ? "opacity-60" : ""}`}>
+            <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <p className="truncate text-[16px] text-[#1c1917]">{task.name}</p>
                 <p className="mt-0.5 text-[13px] text-[#444]">{task.repeat ? `Repeats ${repeatPhrase(task.repeat, task.due)}` : ""}</p>
                 {monthly ? null : (
-                  <div className="mt-2 flex gap-1" aria-hidden="true">
+                  <div className="mt-2 flex flex-wrap gap-1" aria-hidden="true">
                     {DAY_LETTERS.map((letter, index) => (
                       <span
                         key={`${task.id}-${DAY_NAMES[index]}`}
@@ -1426,9 +1447,9 @@ function RecurringList({ tasks, today, onPatch }: { tasks: Task[]; today: string
                   </div>
                 )}
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 {task.due ? (
-                  <span className={`inline-flex h-7 items-center rounded-full border-2 px-2.5 text-[12px] font-medium ${task.due < today ? "border-[#dc2626] bg-[#ffe1e1] text-[#dc2626]" : task.due === today ? "border-[#1c1917] bg-[#fde047] text-[#1c1917]" : "border-[#d6d3cd] text-[#1c1917]"}`}>
+                  <span className={`inline-flex max-w-full items-center rounded-full border-2 px-2.5 py-1 text-[12px] font-medium leading-tight ${task.due < today ? "border-[#dc2626] bg-[#ffe1e1] text-[#dc2626]" : task.due === today ? "border-[#1c1917] bg-[#fde047] text-[#1c1917]" : "border-[#d6d3cd] text-[#1c1917]"}`}>
                     {task.due < today ? `Overdue  ${formatShortDate(task.due)}` : dueLabel(task.due, today)}
                   </span>
                 ) : null}
