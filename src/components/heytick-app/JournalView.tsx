@@ -97,17 +97,10 @@ function useEntries(data: DashData) {
 function Reading({ entry }: { entry: JournalEntry }) {
   return (
     <div className="grid gap-4">
-      {entry.mood || entry.tags.length ? (
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-          {entry.mood ? (
-            <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#1c1917]">
-              <span className={`h-2.5 w-2.5 rounded-full border border-[#1c1917] ${MOODS.find((item) => item.id === entry.mood)?.dot || "bg-white"}`} aria-hidden="true" />
-              {MOODS.find((item) => item.id === entry.mood)?.label}
-            </span>
-          ) : null}
-          {entry.tags.map((tag) => (
-            <span key={tag} className="font-mono-retro text-[11px] font-bold text-[#57534e]">#{tag}</span>
-          ))}
+      {entry.mood ? (
+        <p className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#1c1917]">
+          <span className={`h-2.5 w-2.5 rounded-full border border-[#1c1917] ${MOODS.find((item) => item.id === entry.mood)?.dot || "bg-white"}`} aria-hidden="true" />
+          {MOODS.find((item) => item.id === entry.mood)?.label}
         </p>
       ) : null}
       {entry.gratitude.trim() ? (
@@ -117,63 +110,65 @@ function Reading({ entry }: { entry: JournalEntry }) {
         </p>
       ) : null}
       {entry.note.trim() ? <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-[#1c1917]">{entry.note}</p> : null}
+      {entry.tags.length ? (
+        <p className="flex flex-wrap gap-1.5">
+          {entry.tags.map((tag) => (
+            <span key={tag} className="rounded-full border border-[#1a1a1a] bg-[#FFD93D] px-3 py-[5px] font-mono text-[13px] text-[#1a1a1a]">#{tag}</span>
+          ))}
+        </p>
+      ) : null}
     </div>
   );
 }
 
+function cleanTag(value: string) {
+  return value.trim().toLowerCase().replace(/^#/, "").replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "").slice(0, 24);
+}
+
 function EntryFields({ draft, onDraft, onDone }: { draft: JournalEntry; onDraft: (next: JournalEntry) => void; onDone: () => void }) {
+  const [addingTag, setAddingTag] = useState(false);
+  const [tagDraft, setTagDraft] = useState("");
+  const tagChoices = [...JOURNAL_TAGS, ...draft.tags.filter((tag) => !JOURNAL_TAGS.includes(tag))];
+
   function toggleTag(tag: string) {
     const exists = draft.tags.includes(tag);
+    if (!exists && draft.tags.length >= 12) return;
     onDraft({ ...draft, tags: exists ? draft.tags.filter((item) => item !== tag) : [...draft.tags, tag] });
+  }
+
+  function commitTag() {
+    const tag = cleanTag(tagDraft);
+    setTagDraft("");
+    setAddingTag(false);
+    if (!tag || draft.tags.includes(tag) || draft.tags.length >= 12) return;
+    onDraft({ ...draft, tags: [...draft.tags, tag] });
   }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="grid gap-1.5">
         <span className="text-[12px] font-bold text-[#1c1917]">How did today feel?</span>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Mood">
-            {MOODS.map((mood) => {
-              const active = draft.mood === mood.id;
-              return (
-                <button
-                  key={mood.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => onDraft({ ...draft, mood: active ? null : mood.id })}
-                  className={`inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1 text-[12px] font-bold transition ${
-                    active
-                      ? "border-[#1c1917] bg-[#fde047] text-[#1c1917] shadow-[2px_2px_0_#1c1917]"
-                      : "border-[#d6d3cd] bg-white text-[#57534e] hover:border-[#1c1917] hover:text-[#1c1917]"
-                  }`}
-                >
-                  <span className={`h-2 w-2 rounded-full ${mood.dot}`} aria-hidden="true" />
-                  <span>{mood.label}</span>
-                </button>
-              );
-            })}
-          </div>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Tags">
-            {JOURNAL_TAGS.map((tag) => {
-              const active = draft.tags.includes(tag);
-              return (
-                <button
-                  key={tag}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => toggleTag(tag)}
-                  className={`rounded-full border-2 px-3 py-1 font-mono-retro text-[11px] font-bold transition ${
-                    active
-                      ? "border-[#1c1917] bg-[#1c1917] text-[#fde047]"
-                      : "border-[#d6d3cd] bg-white text-[#57534e] hover:border-[#1c1917] hover:text-[#1c1917]"
-                  }`}
-                >
-                  #{tag}
-                </button>
-              );
-            })}
-          </div>
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Mood">
+          {MOODS.map((mood) => {
+            const active = draft.mood === mood.id;
+            return (
+              <button
+                key={mood.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => onDraft({ ...draft, mood: active ? null : mood.id })}
+                className={`inline-flex items-center gap-1.5 rounded-full border-2 px-3.5 py-1.5 text-[12px] font-bold transition ${
+                  active
+                    ? "border-[#1c1917] bg-[#fde047] text-[#1c1917] shadow-[2px_2px_0_#1c1917]"
+                    : "border-[#d6d3cd] bg-white text-[#57534e] hover:border-[#1c1917] hover:text-[#1c1917]"
+                }`}
+              >
+                <span className={`h-2 w-2 rounded-full border border-[#1c1917]/50 ${mood.dot}`} aria-hidden="true" />
+                <span>{mood.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -204,6 +199,56 @@ function EntryFields({ draft, onDraft, onDone }: { draft: JournalEntry; onDraft:
           style={{ outline: "none" }}
         />
       </label>
+
+      <div className="grid gap-1.5">
+        <span className="text-[12px] font-bold text-[#1c1917]">Tags</span>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Tags">
+          {tagChoices.map((tag) => {
+            const active = draft.tags.includes(tag);
+            return (
+              <button
+                key={tag}
+                type="button"
+                aria-pressed={active}
+                onClick={() => toggleTag(tag)}
+                className={`rounded-full px-3 py-[5px] font-mono text-[13px] text-[#1a1a1a] ${
+                  active ? "border border-[#1a1a1a] bg-[#FFD93D]" : "border border-[#1a1a1a55] bg-transparent"
+                }`}
+              >
+                #{tag}
+              </button>
+            );
+          })}
+          {addingTag ? (
+            <input
+              autoFocus
+              value={tagDraft}
+              onChange={(event) => setTagDraft(event.target.value)}
+              onBlur={commitTag}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  commitTag();
+                }
+                if (event.key === "Escape") {
+                  setTagDraft("");
+                  setAddingTag(false);
+                }
+              }}
+              placeholder="tag"
+              className="w-24 rounded-full border border-[#1a1a1a] bg-white px-3 py-[5px] font-mono text-[13px] text-[#1a1a1a] outline-none"
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setAddingTag(true)}
+              className="rounded-full border border-[#1a1a1a55] bg-transparent px-3 py-[5px] font-mono text-[13px] text-[#1a1a1a]"
+            >
+              + tag
+            </button>
+          )}
+        </div>
+      </div>
 
       <div className="flex flex-wrap items-center justify-end gap-2 border-t-2 border-[#1c1917]/10 pt-3">
         <button type="button" onClick={onDone} className="btn-retro rounded-xl bg-[#fde047] px-4 py-2 text-[13px] font-bold text-[#1c1917]">
@@ -433,7 +478,7 @@ function JournalEntries({
                   active ? "border-[#1c1917] bg-[#fde047] text-[#1c1917]" : "border-[#e7e5e4] bg-white text-[#57534e]"
                 }`}
               >
-                <span className={`h-1.5 w-1.5 rounded-full ${mood.dot}`} aria-hidden="true" />
+                <span className={`h-2 w-2 rounded-full border border-[#1c1917]/50 ${mood.dot}`} aria-hidden="true" />
                 {mood.label}
               </button>
             );
@@ -481,7 +526,7 @@ function JournalEntries({
                         <li key={entry.id} className="rounded-xl border-2 border-[#e7e5e4] bg-[#fafaf9]">
                           <button type="button" onClick={() => onRoute({ screen: "entry", id: entry.id, mode: "view" })} className="w-full px-3 py-2.5 text-left">
                             <span className="flex items-center gap-2">
-                              <span className={`h-2.5 w-2.5 shrink-0 rounded-full border border-[#1c1917] ${mood ? mood.dot : "bg-white"}`} aria-hidden="true" />
+                              {mood ? <span className={`h-2.5 w-2.5 shrink-0 rounded-full border border-[#1c1917] ${mood.dot}`} aria-hidden="true" /> : null}
                               <span className="font-mono-retro text-[11px] font-bold text-[#1c1917]">
                                 {entry.date === today ? `Today · ${formatShortDate(entry.date)}` : formatShortDate(entry.date)}
                                 {when ? ` · ${when}` : ""}
