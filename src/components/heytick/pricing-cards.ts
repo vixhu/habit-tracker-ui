@@ -32,7 +32,7 @@ export const pricingCardsHtml = `<!-- 3 Pricing Cards -->
               <div class="mt-6 flex items-baseline gap-1.5">
                 <span class="text-4xl font-extrabold text-stone-900">$0</span>
               </div>
-              <p class="text-xs font-mono-retro text-stone-500 mt-1">free forever, no card needed · ready right now.</p>
+              <p class="min-h-[2.25rem] text-xs font-mono-retro text-stone-500 mt-1">free forever, no card needed · ready right now.</p>
 
               <a href="/register?plan=free" data-plan="free" class="btn-retro block text-center w-full mt-5 bg-white hover:bg-stone-100 text-stone-900 font-semibold text-sm py-2.5 rounded-xl">
                 start free
@@ -69,7 +69,7 @@ export const pricingCardsHtml = `<!-- 3 Pricing Cards -->
                 <span id="proPrice" class="text-4xl font-extrabold text-stone-900">$4</span>
                 <span id="proSavings" class="text-xs font-mono-retro font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300">save $1/mo</span>
               </div>
-              <p id="proBillingCaption" class="text-xs font-mono-retro text-stone-500 mt-1">per month, billed yearly</p>
+              <p id="proBillingCaption" class="min-h-[2.25rem] text-xs font-mono-retro text-stone-500 mt-1">per month, billed yearly</p>
 
               <a href="/register?plan=pro" data-plan="pro" class="btn-retro block text-center w-full mt-5 bg-stone-900 hover:bg-blue-600 text-white font-semibold text-sm py-2.5 rounded-xl">
                 get pro
@@ -103,7 +103,7 @@ export const pricingCardsHtml = `<!-- 3 Pricing Cards -->
                 <span id="squadPrice" class="text-4xl font-extrabold text-stone-900">$12</span>
                 <span id="squadSavings" class="text-xs font-mono-retro font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300">save $3/mo</span>
               </div>
-              <p id="squadBillingNote" class="text-xs font-mono-retro text-stone-500 mt-1">per month, billed yearly</p>
+              <p id="squadBillingNote" class="min-h-[2.25rem] text-xs font-mono-retro text-stone-500 mt-1">per month, billed yearly</p>
 
               <a href="/register?plan=squad" data-plan="squad" class="btn-retro block text-center w-full mt-5 bg-white hover:bg-yellow-200 text-stone-900 font-semibold text-sm py-2.5 rounded-xl">
                 join waitlist
