@@ -1,11 +1,91 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { addDays } from "@/lib/dates";
 import CreateHabitDialog, { HabitGlyph, blankHabitForm, habitToForm, type HabitFormValue } from "./CreateHabitDialog";
 import { habitLabel, longDate } from "./labels";
 import { type DashData, type Habit, MICRO_HABITS, habitAmount, isChecked, isSkipped, taskSettled } from "./store";
 import { Check, Window } from "./ui";
+
+function AmountField({
+  label,
+  amount,
+  target,
+  unit,
+  step,
+  onStep,
+}: {
+  label: string;
+  amount: number;
+  target: number;
+  unit: string;
+  step: number;
+  onStep: (value: number) => void;
+}) {
+  const [text, setText] = useState<string | null>(null);
+  const shown = text ?? String(amount);
+
+  function commit(raw: string) {
+    const parsed = Number(raw);
+    setText(null);
+    if (!Number.isFinite(parsed)) return;
+    onStep(Math.max(0, Math.round(parsed)));
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Enter") event.currentTarget.blur();
+    if (event.key === "Escape") setText(null);
+  }
+
+  function current() {
+    const parsed = Number(text ?? amount);
+    return Number.isFinite(parsed) ? parsed : amount;
+  }
+
+  return (
+    <span className="inline-flex items-center gap-1 font-mono-retro text-[12px] font-bold text-[#1c1917]">
+      <button
+        type="button"
+        aria-label={`Decrease ${label}`}
+        className="grid h-6 w-6 place-items-center rounded-md border-2 border-[#1c1917] bg-white"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => {
+          setText(null);
+          onStep(current() - step);
+        }}
+      >
+        −
+      </button>
+      <input
+        inputMode="numeric"
+        aria-label={`${label} amount`}
+        value={shown}
+        onFocus={() => setText(String(amount))}
+        onChange={(event) => setText(event.target.value.replace(/[^\d]/g, ""))}
+        onBlur={() => commit(shown)}
+        onKeyDown={onKeyDown}
+        className="h-6 w-12 rounded-md border-2 border-[#1c1917] bg-white text-center text-[12px] font-bold text-[#1c1917] focus:outline-none focus-visible:outline-none"
+        style={{ outline: "none" }}
+      />
+      <span className="whitespace-nowrap text-[11px] text-[#57534e]">
+        / {target}
+        {unit ? ` ${unit}` : ""}
+      </span>
+      <button
+        type="button"
+        aria-label={`Increase ${label}`}
+        className="grid h-6 w-6 place-items-center rounded-md border-2 border-[#1c1917] bg-white"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => {
+          setText(null);
+          onStep(current() + step);
+        }}
+      >
+        +
+      </button>
+    </span>
+  );
+}
 
 export default function TodayView({
   data,
@@ -74,7 +154,6 @@ export default function TodayView({
     const measured = habit.track === "quantity" || habit.track === "duration";
     const amount = habitAmount(data, date, habit.id);
     const target = habit.target || 0;
-    const progress = habit.track === "duration" ? `${amount}/${target} min` : habit.track === "quantity" ? `${amount}/${target} ${habit.unit || ""}`.trim() : "";
     const chip = habit.category || habit.tag;
     const step = habit.track === "duration" ? 5 : 1;
 
@@ -85,9 +164,9 @@ export default function TodayView({
           on ? "bg-[#f0fdf4]" : skipped ? "bg-[#faf9f6]" : "bg-white"
         }`}
       >
-        {habit.color || habit.icon ? (
+        {habit.icon ? (
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 border-[#1c1917]" style={{ background: habit.color || "#fde047" }} aria-hidden="true">
-            <HabitGlyph icon={habit.icon || "check"} />
+            <HabitGlyph icon={habit.icon} />
           </span>
         ) : null}
         <Check on={on} label={label} onToggle={() => onCheck(habit.id)} />
@@ -101,15 +180,14 @@ export default function TodayView({
           </span>
         </button>
         {measured ? (
-          <span className="inline-flex items-center gap-1 font-mono-retro text-[12px] font-bold text-[#1c1917]">
-            <button type="button" aria-label={`Decrease ${label}`} className="grid h-6 w-6 place-items-center rounded-md border-2 border-[#1c1917] bg-white" onClick={() => onAmount(habit.id, amount - step)}>
-              −
-            </button>
-            <span className="min-w-[4.5rem] text-center">{progress}</span>
-            <button type="button" aria-label={`Increase ${label}`} className="grid h-6 w-6 place-items-center rounded-md border-2 border-[#1c1917] bg-white" onClick={() => onAmount(habit.id, amount + step)}>
-              +
-            </button>
-          </span>
+          <AmountField
+            label={label}
+            amount={amount}
+            target={target}
+            unit={habit.track === "duration" ? "min" : habit.unit || ""}
+            step={step}
+            onStep={(next) => onAmount(habit.id, next)}
+          />
         ) : null}
         {skipped ? (
           <span className="rounded-full border border-[#1c1917]/25 bg-white px-2 py-0.5 font-mono-retro text-[11px] font-bold text-[#6b6862]">

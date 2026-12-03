@@ -442,12 +442,6 @@ export default function HeytickDashboard() {
     pushToast("heytick.csv is downloading.");
   }
 
-  function exportJson() {
-    if (!data) return;
-    download("heytick.json", JSON.stringify(data, null, 2), "application/json");
-    pushToast("heytick.json is downloading.");
-  }
-
   function reset() {
     celebrated.current.clear();
     const next = resetDash();
@@ -548,7 +542,6 @@ export default function HeytickDashboard() {
             onToggleTimer={toggleTimer}
             onOpen={openView}
             onJournal={(id) => openJournal(id ? { screen: "entry", id, mode: "view" } : { screen: "write" })}
-            onChallenge={openChallenge}
             onChange={commit}
           />
         ) : null}
@@ -662,7 +655,6 @@ export default function HeytickDashboard() {
               setName(nextName);
             }}
             onExportCsv={exportCsv}
-            onExportJson={exportJson}
             onImportCsv={importCsvText}
             onImportJson={importBackup}
             onResetSample={() => setConfirmReset(true)}

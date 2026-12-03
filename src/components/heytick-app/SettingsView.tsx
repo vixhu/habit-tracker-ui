@@ -67,7 +67,6 @@ export default function SettingsView({
   onPlus,
   onName,
   onExportCsv,
-  onExportJson,
   onImportCsv,
   onImportJson,
   onResetSample,
@@ -88,7 +87,6 @@ export default function SettingsView({
   onPlus: () => void;
   onName: (nextName: string) => void;
   onExportCsv: () => void;
-  onExportJson: () => void;
   onImportCsv: (text: string) => void;
   onImportJson: (raw: unknown) => void;
   onResetSample: () => void;
@@ -605,7 +603,6 @@ export default function SettingsView({
 
         <Group title="Data management" span grid2>
           <Row label="Export CSV" hint="Checks, plus each journal entry." extra={<button type="button" className="set-text" onClick={onExportCsv}>Export</button>} />
-          <Row label="Export JSON" hint="This device’s lists, including the journal." extra={<button type="button" className="set-text" onClick={onExportJson}>Export</button>} />
           <Row label="Import CSV" hint="A file with date, habit, stack, and done." extra={<button type="button" className="set-text" onClick={() => fileRef.current?.click()}>Import</button>} />
           <Row label="Import backup" hint="Replace the lists on this device." extra={<button type="button" className="set-text" onClick={() => jsonRef.current?.click()}>Import</button>} />
           <Row label="Reset sample data" hint="Bring back the starter day." extra={<button type="button" className="set-text" onClick={onResetSample}>Reset</button>} />

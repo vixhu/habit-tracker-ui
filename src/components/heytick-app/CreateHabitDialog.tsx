@@ -82,7 +82,7 @@ export function habitToForm(habit: Habit, today: string): HabitFormValue {
     start: habit.start || today,
     reminders: habit.reminders?.length ? [...habit.reminders] : [],
     notes: habit.notes || "",
-    icon: habit.icon || "check",
+    icon: habit.icon ?? "check",
     color: habit.color || COLORS[0],
   };
 }
@@ -245,7 +245,7 @@ export default function CreateHabitDialog({
               style={{ background: form.color }}
               aria-hidden="true"
             >
-              <HabitGlyph icon={form.icon} stroke={form.color === "#1c1917" ? "#ffffff" : "#1c1917"} />
+              {form.icon ? <HabitGlyph icon={form.icon} stroke={form.color === "#1c1917" ? "#ffffff" : "#1c1917"} /> : null}
             </span>
             <div>
               <h2 className="font-heading text-[19px] font-bold leading-tight tracking-tight text-[#1c1917]">
@@ -487,6 +487,19 @@ export default function CreateHabitDialog({
             <span className={rowLabelClass}>Icon & colour</span>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  aria-label="No icon"
+                  aria-pressed={form.icon === ""}
+                  className={`grid h-8 w-8 place-items-center rounded-xl border-2 text-[11px] font-bold transition ${
+                    form.icon === ""
+                      ? "border-[#1c1917] bg-[#fde047] text-[#1c1917]"
+                      : "border-[#d6d3cd] bg-white text-[#78716c] hover:border-[#1c1917]"
+                  }`}
+                  onClick={() => patch({ icon: "" })}
+                >
+                  —
+                </button>
                 {ICONS.map((icon) => {
                   const on = form.icon === icon;
                   return (
