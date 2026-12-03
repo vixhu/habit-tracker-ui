@@ -1352,7 +1352,7 @@ export function viewFromHash(hash: string): ViewId {
   if (raw === "journal" || raw.startsWith("journal/")) return "journal";
   if (raw === "stats" || raw === "progress") return "stats";
   if (raw === "review") return "review";
-  if (raw === "integrations") return "integrations";
+  if (raw === "integrations") return "settings";
   if (raw === "account") return "settings";
   if (raw === "settings") return "settings";
   if (raw === "pro" || raw === "plus") return "pro";

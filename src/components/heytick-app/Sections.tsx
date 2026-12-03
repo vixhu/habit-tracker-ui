@@ -7,13 +7,8 @@ import ProgressView from "./ProgressView";
 
 export { TasksView };
 
-export function CalendarView(props: {
-  data: DashData;
-  today: string;
-  onCheck: (habitId: string, date: string) => void;
-  onToggleTask: (id: string) => void;
-}) {
-  return <MonthCalendar data={props.data} today={props.today} onCheck={props.onCheck} onToggleTask={props.onToggleTask} />;
+export function CalendarView(props: { data: DashData; today: string }) {
+  return <MonthCalendar data={props.data} today={props.today} />;
 }
 
 export { RoutinesView } from "./RoutinesView";

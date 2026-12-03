@@ -5,7 +5,7 @@ import { formatDisplayDate, monthGrid } from "@/lib/dates";
 import { getTimezone } from "@/lib/preferences";
 import { habitLabel, stackLabel } from "./labels";
 import { type DashData, isChecked, taskSettled } from "./store";
-import { Check, Window } from "./ui";
+import { Window } from "./ui";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const WEEKDAYS_SUN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -47,17 +47,7 @@ function habitTime(data: DashData, stackId: string) {
   return STACK_TIME[stackId] || "12:00";
 }
 
-export default function MonthCalendar({
-  data,
-  today,
-  onCheck,
-  onToggleTask,
-}: {
-  data: DashData;
-  today: string;
-  onCheck: (habitId: string, date: string) => void;
-  onToggleTask: (id: string) => void;
-}) {
+export default function MonthCalendar({ data, today }: { data: DashData; today: string }) {
   const [anchor, setAnchor] = useState(today);
   const [selected, setSelected] = useState(today);
   const [clock, setClock] = useState(() => zonedClock(new Date()));
@@ -189,11 +179,6 @@ export default function MonthCalendar({
                         key={`${event.kind}-${event.id}`}
                         className={`flex items-center gap-2 rounded-lg border bg-white px-2 py-1.5 ${event.kind === "task" ? "border-2 border-[#1c1917] shadow-[2px_2px_0_#1c1917]" : "border-stone-200"}`}
                       >
-                        <Check
-                          on={event.done}
-                          label={event.name}
-                          onToggle={() => (event.kind === "task" ? onToggleTask(event.id) : onCheck(event.id, selected))}
-                        />
                         <span className="min-w-0 flex-1">
                           <span className={`block truncate text-[13px] font-bold ${event.done ? "text-stone-400 line-through" : "text-stone-900"}`}>
                             {event.name}

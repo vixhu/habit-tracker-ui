@@ -13,7 +13,6 @@ const NAV: [ViewId, string][] = [
   ["journal", "Journal"],
   ["stats", "Progress"],
   ["review", "Weekly review"],
-  ["integrations", "Integrations"],
   ["settings", "Settings"],
 ];
 
@@ -43,9 +42,6 @@ function NavIcon({ id }: { id: ViewId }) {
   }
   if (id === "review") {
     return <svg {...common}><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 10h16M8 15l2 2 4-4" /></svg>;
-  }
-  if (id === "integrations") {
-    return <svg {...common}><path d="M9 7v4a3 3 0 0 0 6 0V7" /><path d="M12 14v3M9 20h6" /></svg>;
   }
   if (id === "tasks") {
     return <svg {...common}><rect x="4" y="4" width="16" height="16" rx="2" /><path d="m8 12 2.5 2.5L16 9" /></svg>;

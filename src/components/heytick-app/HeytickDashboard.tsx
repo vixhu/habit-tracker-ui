@@ -12,13 +12,13 @@ import Chrome, { Dock } from "./Chrome";
 import { habitLabel, stackLabel } from "./labels";
 import SettingsView from "./SettingsView";
 import type { HabitFormValue } from "./CreateHabitDialog";
-import { NoteView, ProView } from "./RailViews";
+import { ProView } from "./RailViews";
 import OverviewView from "./OverviewView";
 import FocusView from "./FocusView";
 import { chooseLength, clockLabel, finishPhase, pauseTimer, phaseSeconds, resetTimer, shownSeconds, skipBreak, startTimer } from "./focus";
 import ReviewView from "./ReviewView";
 import JournalView from "./JournalView";
-import { type DashData, type DashSettings, type FocusLength, type Habit, type JournalRoute, type ViewId, applyAmount, applyCsv, bestStreak, challengeFromHash, clearProgress, currentStreak, emptyFocusTimer, isChecked, journalFromHash, journalPath, loadDash, parseDash, pathForView, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, toggleTask, viewFromHash, weeklyScore } from "./store";
+import { type DashData, type DashSettings, type FocusLength, type Habit, type JournalRoute, type ViewId, applyAmount, applyCsv, challengeFromHash, clearProgress, currentStreak, emptyFocusTimer, isChecked, journalFromHash, journalPath, loadDash, parseDash, pathForView, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, toggleTask, viewFromHash, weeklyScore } from "./store";
 import { CalendarView, ChallengesView, RoutinesView, StatsView, TasksView } from "./Sections";
 import TodayView, { suggestHabit } from "./TodayView";
 import { Check, Sheet } from "./ui";
@@ -221,11 +221,9 @@ export default function HeytickDashboard() {
   const today = data ? todayWithReset(data.settings.dayReset || "00:00", zone) : todayISO();
   const stack = data?.stacks.find((item) => item.id === stackId) || data?.stacks[0];
   const streak = data ? currentStreak(data, today) : 0;
-  const best = data ? bestStreak(data, today) : 0;
   const week = data ? weeklyScore(data, today) : 0;
   const focusTimer = data?.focusTimer ?? emptyFocusTimer((data?.settings.focusMinutes || 25) * 60);
   const focusSeconds = shownSeconds(focusTimer, now);
-  const focus = clockLabel(focusSeconds);
 
   function openView(next: ViewId) {
     setView(next);
@@ -525,7 +523,7 @@ export default function HeytickDashboard() {
 
   return (
     <div
-      className={`heytick-root heytick-app md:flex${view === "habits" || view === "tasks" || view === "stats" || view === "settings" || view === "routines" || view === "overview" || view === "focus" || view === "journal" || view === "review" || view === "integrations" || view === "pro" || (view === "challenges" && challengeId) ? " heytick-lock" : ""}`}
+      className={`heytick-root heytick-app md:flex${view === "habits" || view === "tasks" || view === "stats" || view === "settings" || view === "routines" || view === "overview" || view === "focus" || view === "journal" || view === "review" || view === "pro" || (view === "challenges" && challengeId) ? " heytick-lock" : ""}`}
       data-theme={dark ? "dark" : "light"}
       data-accent={data.settings.buddyTheme}
       data-dots={data.settings.dots ? "on" : "off"}
@@ -547,14 +545,6 @@ export default function HeytickDashboard() {
             week={week}
             timer={focusTimer}
             seconds={focusSeconds}
-            onCheck={(habitId) => check(habitId, today)}
-            onSkip={(habitId) => skip(habitId, today)}
-            onAmount={(habitId, value) => commit(applyAmount(data, today, habitId, value))}
-            onToggleTask={(id) => {
-              const result = toggleTask(data.tasks, id, today);
-              if (result.notice) pushToast(result.notice);
-              commit({ ...data, tasks: result.tasks });
-            }}
             onToggleTimer={toggleTimer}
             onOpen={openView}
             onJournal={(id) => openJournal(id ? { screen: "entry", id, mode: "view" } : { screen: "write" })}
@@ -600,7 +590,6 @@ export default function HeytickDashboard() {
             onPro={() => openView("pro")}
           />
         ) : null}
-        {view === "integrations" ? <NoteView id="integrations" /> : null}
         {view === "pro" ? <ProView onNote={pushToast} /> : null}
         {view === "habits" ? (
           <TodayView
@@ -613,11 +602,6 @@ export default function HeytickDashboard() {
             editDraft={editDraft}
             naming={naming}
             stackName={stackName}
-            focus={focus}
-            running={focusTimer.running}
-            streak={streak}
-            best={best}
-            week={week}
             onDate={setDate}
             onSelect={setStackId}
             onDraft={setDraft}
@@ -639,9 +623,6 @@ export default function HeytickDashboard() {
             onNaming={setNaming}
             onStackName={setStackName}
             onAddStack={addStack}
-            onFreeze={freezeToday}
-            onToggleTimer={toggleTimer}
-            onResetTimer={resetFocus}
           />
         ) : null}
         {view === "tasks" ? (
@@ -656,16 +637,7 @@ export default function HeytickDashboard() {
           />
         ) : null}
         {view === "calendar" ? (
-          <CalendarView
-            data={data}
-            today={today}
-            onCheck={check}
-            onToggleTask={(id) => {
-              const result = toggleTask(data.tasks, id, today);
-              if (result.notice) pushToast(result.notice);
-              commit({ ...data, tasks: result.tasks });
-            }}
-          />
+          <CalendarView data={data} today={today} />
         ) : null}
         {view === "routines" ? <RoutinesView data={data} today={today} onChange={commit} /> : null}
         {view === "challenges" ? <ChallengesView data={data} today={today} challengeId={challengeId} onChange={commit} onOpenChallenge={openChallenge} /> : null}

@@ -1,23 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import TodayWindow from "@/components/dashboard/TodayWindow";
-import type { WeekCell } from "@/components/ui/WeekGrid";
-import { addDays, weekdayIndex } from "@/lib/dates";
+import { addDays } from "@/lib/dates";
 import CreateHabitDialog, { HabitGlyph, blankHabitForm, habitToForm, type HabitFormValue } from "./CreateHabitDialog";
 import { habitLabel, longDate } from "./labels";
-import { type DashData, type Habit, MICRO_HABITS, habitAmount, isChecked, isScheduled, isSkipped, taskSettled } from "./store";
+import { type DashData, type Habit, MICRO_HABITS, habitAmount, isChecked, isSkipped, taskSettled } from "./store";
 import { Check, Window } from "./ui";
 
 export default function TodayView({
   data,
   date,
   today,
-  focus,
-  running,
-  streak,
-  best,
-  week,
   onDate,
   onRemove,
   onCreateHabit,
@@ -25,9 +18,6 @@ export default function TodayView({
   onAmount,
   onCheck,
   onSkip,
-  onFreeze,
-  onToggleTimer,
-  onResetTimer,
 }: {
   data: DashData;
   date: string;
@@ -38,11 +28,6 @@ export default function TodayView({
   editDraft?: string;
   naming?: boolean;
   stackName?: string;
-  focus: string;
-  running: boolean;
-  streak: number;
-  best: number;
-  week: number;
   onDate: (iso: string) => void;
   onSelect?: (id: string) => void;
   onDraft?: (value: string) => void;
@@ -61,9 +46,6 @@ export default function TodayView({
   onNaming?: (open: boolean) => void;
   onStackName?: (value: string) => void;
   onAddStack?: () => void;
-  onFreeze: () => void;
-  onToggleTimer: () => void;
-  onResetTimer: () => void;
 }) {
   const [menuHabit, setMenuHabit] = useState<string | null>(null);
   const [modal, setModal] = useState<{ mode: "create" } | { mode: "edit"; habit: Habit } | null>(null);
@@ -72,23 +54,6 @@ export default function TodayView({
   const dueTasks = data.tasks.filter((task) => task.due === date && !(task.repeat && task.paused));
   const dayDone = habitDone + dueTasks.filter((task) => taskSettled(task, date)).length;
   const dayTotal = data.habits.length + dueTasks.length;
-  const ratio = dayTotal ? dayDone / dayTotal : 0;
-  const percent = Math.round(ratio * 100);
-  const nextHabit = data.habits.find((habit) => !isChecked(data, date, habit.id) && !isSkipped(data, date, habit.id));
-  const nextName = nextHabit ? habitLabel(nextHabit.name) : null;
-  const monday = addDays(date, weekdayIndex(date) === 0 ? -6 : 1 - weekdayIndex(date));
-  const weekDays = Array.from({ length: 7 }, (_, index) => addDays(monday, index));
-  const weekRows = data.habits.map((habit, index) => ({
-    id: index + 1,
-    name: habitLabel(habit.name),
-    cells: weekDays.map((iso): WeekCell => {
-      if (iso > date) return "upcoming";
-      if (isChecked(data, iso, habit.id)) return "done";
-      if (isSkipped(data, iso, habit.id) || !isScheduled(habit, iso)) return "off";
-      return iso === date ? "open" : "missed";
-    }),
-  }));
-  const asideLabel = date === today ? "Today" : longDate(date);
 
   const openHabits = data.habits.filter((habit) => !isChecked(data, date, habit.id) && !isSkipped(data, date, habit.id));
   const settledHabits = data.habits.filter((habit) => isChecked(data, date, habit.id) || isSkipped(data, date, habit.id));
@@ -208,7 +173,7 @@ export default function TodayView({
   }
 
   return (
-    <div className="grid items-start gap-4 md:min-h-0 md:flex-1 md:overflow-y-auto lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.8fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-visible">
+    <div className="md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto">
       <Window
         className="today flex w-full min-h-0 flex-col lg:h-full"
         bodyClassName="min-h-0 flex-1 overflow-y-auto"
@@ -273,24 +238,6 @@ export default function TodayView({
           </div>
         )}
       </Window>
-
-      <aside className="lg:flex lg:h-full lg:min-h-0 lg:flex-col">
-        <TodayWindow
-          label={asideLabel}
-          percent={percent}
-          nextName={nextName}
-          rows={weekRows}
-          streak={streak}
-          best={best}
-          week={week}
-          shields={data.shields}
-          focus={focus}
-          running={running}
-          onFreeze={onFreeze}
-          onToggleTimer={onToggleTimer}
-          onResetTimer={onResetTimer}
-        />
-      </aside>
 
       {modal ? (
         <CreateHabitDialog

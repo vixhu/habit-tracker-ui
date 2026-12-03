@@ -1,34 +1,11 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { rememberPlanInterest } from "@/lib/plan-interest";
 import { paintPricing, pricingCardsHtml } from "../heytick/pricing-cards";
 import { Window } from "./ui";
 
 const shell = "rail -mb-[2.125rem] flex h-[calc(100dvh-6.375rem)] w-full min-h-0 flex-col md:mb-0 md:h-auto md:min-h-0 md:flex-1";
-
-function RailWindow({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <Window className={shell} bodyClassName="min-h-0 flex-1 overflow-y-auto">
-      <style>{`.heytick-app .rail.os-window { overflow: visible; }`}</style>
-      <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">{title}</h1>
-      {children}
-    </Window>
-  );
-}
-
-const NOTES: Record<string, { title: string; line: string }> = {
-  integrations: { title: "Integrations", line: "Connections to other apps will live here." },
-};
-
-export function NoteView({ id }: { id: keyof typeof NOTES }) {
-  const page = NOTES[id];
-  return (
-    <RailWindow title={page.title}>
-      <p className="mt-3 max-w-md text-[15px] text-[#57534e]">{page.line}</p>
-    </RailWindow>
-  );
-}
 
 const yearlyToggleClass =
   "flex items-center gap-1.5 rounded-xl bg-stone-900 px-4 py-1.5 text-xs font-semibold text-white transition-colors sm:text-sm";
