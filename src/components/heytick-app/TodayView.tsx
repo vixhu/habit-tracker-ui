@@ -272,18 +272,18 @@ export default function TodayView({
           </div>
           <div className="flex w-full items-center gap-2 sm:w-auto">
             <div className="inline-flex h-10 min-w-0 flex-1 items-stretch overflow-hidden rounded-xl border-2 border-[#1c1917] bg-white sm:flex-none">
-              <button type="button" aria-label="Previous day" className="px-3 text-[16px] font-bold" onClick={() => onDate(addDays(date, -1))}>
+              <button type="button" aria-label="Previous day" className="grid w-10 shrink-0 place-items-center text-[16px] font-bold sm:w-auto sm:px-3" onClick={() => onDate(addDays(date, -1))}>
                 ‹
               </button>
               <button
                 type="button"
-                className={`border-x-2 border-[#1c1917] px-3 text-[13px] font-bold ${date === today ? "bg-[#fde047]" : "bg-white"}`}
+                className={`flex flex-1 items-center justify-center border-x-2 border-[#1c1917] px-3 text-[13px] font-bold sm:flex-none ${date === today ? "bg-[#fde047]" : "bg-white"}`}
                 onClick={() => onDate(today)}
                 aria-current={date === today ? "date" : undefined}
               >
                 Today
               </button>
-              <button type="button" aria-label="Next day" className="px-3 text-[16px] font-bold" onClick={() => onDate(addDays(date, 1))}>
+              <button type="button" aria-label="Next day" className="grid w-10 shrink-0 place-items-center text-[16px] font-bold sm:w-auto sm:px-3" onClick={() => onDate(addDays(date, 1))}>
                 ›
               </button>
             </div>

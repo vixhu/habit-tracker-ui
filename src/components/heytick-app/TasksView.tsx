@@ -301,9 +301,9 @@ export function TasksView({
       bodyClassName="flex min-h-0 flex-1 flex-col overflow-y-auto"
     >
       <style>{`.heytick-app .tasks.os-window { overflow: visible; }`}</style>
-      <h1 className="font-semibold tracking-tight text-5xl leading-[1.15]">Tasks</h1>
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <p className="text-[14px] text-[#444]">
+      <h1 className="font-semibold tracking-tight text-3xl leading-[1.15] sm:text-5xl">Tasks</h1>
+      <div className="mt-3 flex items-center gap-2 sm:mt-4">
+        <p className="min-w-0 text-[14px] text-[#444]">
           {openAll.length} open
           <span className="px-2 text-[#a8a29e]">·</span>
           {overdueCount} overdue
@@ -312,7 +312,7 @@ export function TasksView({
           type="button"
           aria-label="How tasks are sorted"
           onClick={() => setHelp(true)}
-          className="grid h-6 w-6 place-items-center rounded-full border-2 border-[#d6d3cd] text-[12px] text-[#6b6862]"
+          className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 border-[#d6d3cd] text-[12px] text-[#6b6862]"
         >
           ?
         </button>
@@ -321,7 +321,7 @@ export function TasksView({
           type="button"
           onClick={() => setAdding(true)}
           style={{ fontSize: 14, fontWeight: 700 }}
-          className="btn-retro ml-auto inline-flex h-10 items-center gap-2 rounded-xl bg-[#fde047] px-3.5"
+          className="btn-retro ml-auto inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-[#fde047] px-3.5"
         >
           <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
             <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
@@ -1192,8 +1192,24 @@ function TaskRow({
   const [dragging, setDragging] = useState(false);
   const overdue = Boolean(task.due && task.due < today && !task.done);
   const dueText = task.due ? `${dueLabel(task.due, today)}${task.time ? ` · ${formatClock(task.time)}` : ""}` : task.time ? formatClock(task.time) : "";
-  const reveal = active ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100";
   const meta = [task.tag ? `#${task.tag}` : null, priorityMeta(task.priority), repeatMeta(task), routineMark(stacks, task.id)].filter((part) => part != null && part !== "");
+  function dueChip() {
+    if (overdue && task.due) {
+      return (
+        <span className="inline-flex h-7 max-w-full items-center rounded-full border-2 border-[#dc2626] bg-[#ffe1e1] px-2.5 text-[12px] font-medium text-[#dc2626]">
+          Overdue {formatShortDate(task.due)}
+        </span>
+      );
+    }
+    if (!overdue && dueText) {
+      return (
+        <span className={`inline-flex h-7 max-w-full items-center rounded-full border-2 px-2.5 text-[12px] font-medium ${task.due === today ? "border-[#1c1917] bg-[#fde047] text-[#1c1917]" : "border-[#d6d3cd] bg-transparent text-[#1c1917]"}`}>
+          {dueText}
+        </span>
+      );
+    }
+    return null;
+  }
 
   useEffect(() => {
     if (!menu) return;
@@ -1231,11 +1247,11 @@ function TaskRow({
         onDrop?.();
       }}
     >
-      <div className="grid grid-cols-[28px_minmax(0,1fr)_auto_auto] items-center gap-3 outline-none" onClick={() => setMenu(false)}>
+      <div className="flex items-start gap-2.5 outline-none sm:grid sm:grid-cols-[28px_minmax(0,1fr)_auto_auto] sm:items-center sm:gap-3" onClick={() => setMenu(false)}>
         <span onClick={(event) => event.stopPropagation()}>
           <Check on={task.done || task.lastDone === today} label={task.name} onToggle={onFinish} />
         </span>
-        <span className="min-w-0">
+        <span className="min-w-0 flex-1">
           <span style={{ fontSize: 16, fontWeight: 400 }} className={`block truncate outline-none ${task.done ? "text-[#a8a29e] line-through" : "text-[#1c1917]"}`}>
             {task.name}
           </span>
@@ -1249,20 +1265,10 @@ function TaskRow({
               ))}
             </span>
           ) : null}
+          {dueChip() ? <span className="mt-1.5 flex sm:hidden">{dueChip()}</span> : null}
         </span>
+        <span className="hidden shrink-0 sm:flex sm:items-center">{dueChip()}</span>
         <span className="flex shrink-0 items-center">
-          {overdue && task.due ? (
-            <span className="inline-flex h-7 items-center rounded-full border-2 border-[#dc2626] bg-[#ffe1e1] px-2.5 text-[12px] font-medium text-[#dc2626]">
-              Overdue&nbsp;&nbsp;{formatShortDate(task.due)}
-            </span>
-          ) : null}
-          {!overdue && dueText ? (
-            <span className={`inline-flex h-7 items-center rounded-full border-2 px-2.5 text-[12px] font-medium ${task.due === today ? "border-[#1c1917] bg-[#fde047] text-[#1c1917]" : "border-[#d6d3cd] bg-transparent text-[#1c1917]"}`}>
-              {dueText}
-            </span>
-          ) : null}
-        </span>
-        <span className="flex items-center">
           <button
             type="button"
             aria-pressed={task.focus}
@@ -1285,7 +1291,7 @@ function TaskRow({
                 event.stopPropagation();
                 setMenu((open) => !open);
               }}
-              className={`grid h-7 w-7 place-items-center rounded-lg text-[16px] text-[#6b6862] ${menu ? "opacity-100" : reveal}`}
+              className={`grid h-7 w-7 place-items-center rounded-lg text-[16px] text-[#6b6862] ${menu ? "opacity-100" : "opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"}`}
             >
               ···
             </button>

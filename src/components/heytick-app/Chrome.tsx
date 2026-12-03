@@ -181,7 +181,7 @@ export function MobileChrome({
 
   return (
     <div className="md:hidden">
-      <header className="fixed inset-x-0 top-0 z-40 flex items-center border-b-2 border-[#1c1917] bg-[#fffdf8] px-3 py-2.5">
+      <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-center border-b-2 border-[#1c1917] bg-[#fffdf8] px-3">
         <button
           type="button"
           aria-label={menu ? "Close menu" : `${name}, open menu`}
@@ -208,7 +208,7 @@ export function MobileChrome({
 
       {menu ? (
         <nav
-          className="fixed inset-x-0 bottom-0 top-[3.75rem] z-30 flex flex-col overflow-y-auto bg-[#fffdf8] px-3 py-2"
+          className="fixed inset-x-0 bottom-0 top-[3.375rem] z-30 flex flex-col overflow-y-auto bg-[#fffdf8] px-3 pt-2.5 pb-2"
           aria-label="Dashboard"
         >
           {MENU.map(([id, label]) => {
