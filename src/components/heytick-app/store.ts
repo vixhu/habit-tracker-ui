@@ -1218,6 +1218,32 @@ export function challengeFromHash(hash: string) {
   return id || null;
 }
 
+export type JournalRoute =
+  | { screen: "write" }
+  | { screen: "entries" }
+  | { screen: "entry"; id: string; mode: "view" | "edit" };
+
+export function journalFromHash(hash: string): JournalRoute {
+  const raw = decodeURIComponent(hash.replace(/^#/, "").split("?")[0] || "");
+  if (raw === "journal/entries") return { screen: "entries" };
+  if (raw.startsWith("journal/entries/")) {
+    const rest = raw.slice("journal/entries/".length);
+    const editing = rest.endsWith("/edit");
+    const id = editing ? rest.slice(0, -"/edit".length) : rest;
+    if (id && !id.includes("/")) return { screen: "entry", id, mode: editing ? "edit" : "view" };
+  }
+  return { screen: "write" };
+}
+
+export function journalPath(route: JournalRoute) {
+  if (route.screen === "entries") return "/today#journal/entries";
+  if (route.screen === "entry") {
+    const id = encodeURIComponent(route.id);
+    return route.mode === "edit" ? `/today#journal/entries/${id}/edit` : `/today#journal/entries/${id}`;
+  }
+  return "/today#journal";
+}
+
 export function viewFromHash(hash: string): ViewId {
   const raw = hash.replace(/^#/, "");
   if (raw === "overview") return "overview";
@@ -1228,7 +1254,7 @@ export function viewFromHash(hash: string): ViewId {
   if (raw === "focus") return "focus";
   if (raw === "goals") return "goals";
   if (raw === "challenges" || raw.startsWith("challenges/")) return "challenges";
-  if (raw === "journal") return "journal";
+  if (raw === "journal" || raw.startsWith("journal/")) return "journal";
   if (raw === "stats" || raw === "progress") return "stats";
   if (raw === "review") return "review";
   if (raw === "integrations") return "integrations";

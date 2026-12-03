@@ -15,7 +15,7 @@ import type { HabitFormValue } from "./CreateHabitDialog";
 import { FocusView, NoteView, OverviewView, ProView } from "./RailViews";
 import ReviewView from "./ReviewView";
 import JournalView from "./JournalView";
-import { type DashData, type DashSettings, type Habit, type ViewId, applyAmount, applyCsv, bestStreak, challengeFromHash, clearProgress, currentStreak, isChecked, loadDash, parseDash, pathForView, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, toggleTask, viewFromHash } from "./store";
+import { type DashData, type DashSettings, type Habit, type JournalRoute, type ViewId, applyAmount, applyCsv, bestStreak, challengeFromHash, clearProgress, currentStreak, isChecked, journalFromHash, journalPath, loadDash, parseDash, pathForView, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, toggleTask, viewFromHash } from "./store";
 import { CalendarView, ChallengesView, RoutinesView, StatsView, TasksView } from "./Sections";
 import TodayView, { suggestHabit } from "./TodayView";
 import { Check, Sheet } from "./ui";
@@ -75,6 +75,7 @@ export default function HeytickDashboard() {
     setData((current) => (current ? recipe(current) : current));
   }, []);
   const [view, setView] = useState<ViewId>("habits");
+  const [journalRoute, setJournalRoute] = useState<JournalRoute>({ screen: "write" });
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const [date, setDate] = useState(todayISO());
   const [stackId, setStackId] = useState("morning");
@@ -113,6 +114,7 @@ export default function HeytickDashboard() {
       const landing = loaded.settings.landing;
       setView(hash ? viewFromHash(window.location.hash) : landing === "tasks" || landing === "calendar" || landing === "stats" ? landing : "habits");
       setChallengeId(challengeFromHash(window.location.hash));
+      setJournalRoute(journalFromHash(window.location.hash));
       setDate(today);
       setName(getDisplayName() || "vichu");
       setSeconds((loaded.settings.focusMinutes || 25) * 60);
@@ -136,6 +138,7 @@ export default function HeytickDashboard() {
     function onHash() {
       setView(viewFromHash(window.location.hash));
       setChallengeId(challengeFromHash(window.location.hash));
+      setJournalRoute(journalFromHash(window.location.hash));
     }
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
@@ -185,7 +188,15 @@ export default function HeytickDashboard() {
   function openView(next: ViewId) {
     setView(next);
     setChallengeId(null);
+    if (next === "journal") setJournalRoute({ screen: "write" });
     window.history.pushState(null, "", pathForView(next));
+  }
+
+  function openJournal(route: JournalRoute) {
+    setView("journal");
+    setJournalRoute(route);
+    const path = journalPath(route);
+    if (`${window.location.pathname}${window.location.hash}` !== path) window.history.pushState(null, "", path);
   }
 
   function openChallenge(id: string | null) {
@@ -456,6 +467,8 @@ export default function HeytickDashboard() {
           <JournalView
             data={data}
             today={today}
+            route={journalRoute}
+            onRoute={openJournal}
             onChange={changeDash}
             onNote={pushToast}
             onPro={() => openView("pro")}
