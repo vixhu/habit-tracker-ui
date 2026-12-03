@@ -448,8 +448,8 @@ export default function ChallengeDetail({
                 );
               })}
               {challenge.invited.map((name) => (
-                <li key={`invited-${name}`} className="cd-member flex items-center gap-3 rounded-xl border-2 border-dashed border-[#1c1917] bg-[#faf9f6] px-3 py-2.5">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-dashed border-[#1c1917] bg-white text-[12px]" style={{ fontWeight: 700 }}>{initials(name)}</span>
+                <li key={`invited-${name}`} className="cd-member flex items-center gap-3 rounded-xl border-2 border-[#1c1917] bg-[#faf9f6] px-3 py-2.5 shadow-[2px_2px_0_#1c1917]">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-[#1c1917] bg-white text-[12px]" style={{ fontWeight: 700 }}>{initials(name)}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px]" style={{ fontWeight: 700 }}>@{name}</span>
                     <span className="font-mono-retro text-[11px] text-[#6b6862]">Invited</span>
@@ -497,7 +497,7 @@ export default function ChallengeDetail({
                 </li>
               ))}
               {!board.some((row) => here(row.name)) && !nudged.length ? (
-                <li className="rounded-xl border-2 border-dashed border-[#1c1917]/30 bg-[#faf9f6] px-3 py-4 text-center text-[13px] text-[#6b6862]">
+                <li className="rounded-xl border-2 border-[#1c1917] bg-[#faf9f6] px-3 py-4 text-center text-[13px] text-[#6b6862] shadow-[2px_2px_0_#1c1917]">
                   Quiet so far today. A check-in gets the crew moving.
                 </li>
               ) : null}

@@ -249,7 +249,7 @@ export default function OverviewView({
                           </span>
                         </div>
                         {habit.category || habit.tag ? (
-                          <span className="shrink-0 rounded-full border border-[#d6d3cd] bg-white px-2 py-0.5 font-mono-retro text-[10px] font-bold text-[#57534e]">
+                          <span className="shrink-0 rounded-full border-2 border-[#1c1917] bg-white px-2 py-0.5 font-mono-retro text-[10px] font-bold text-[#57534e]">
                             {habit.category || habit.tag}
                           </span>
                         ) : null}
@@ -279,7 +279,7 @@ export default function OverviewView({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <h2 className="font-semibold tracking-tight text-2xl leading-[1.15] text-[#1c1917]">Up next</h2>
-                <span className="rounded-full border border-[#d6d3cd] bg-[#fafaf9] px-2.5 py-0.5 font-mono-retro text-[11px] font-bold text-[#57534e]">
+                <span className="rounded-full border-2 border-[#1c1917] bg-[#fafaf9] px-2.5 py-0.5 font-mono-retro text-[11px] font-bold text-[#57534e]">
                   {openTasks.length} open
                 </span>
               </div>
@@ -310,12 +310,12 @@ export default function OverviewView({
                         </div>
                         {task.due ? (
                           <span
-                            className={`shrink-0 rounded-full border px-2 py-0.5 font-mono-retro text-[10px] font-bold ${
+                            className={`shrink-0 rounded-full border-2 border-[#1c1917] px-2 py-0.5 font-mono-retro text-[10px] font-bold ${
                               isOverdue
-                                ? "border-[#fca5a5] bg-[#fef2f2] text-[#b91c1c]"
+                                ? "bg-[#fef2f2] text-[#b91c1c]"
                                 : isDueToday
-                                  ? "border-[#1c1917] bg-[#fde047] text-[#1c1917]"
-                                  : "border-[#d6d3cd] bg-white text-[#57534e]"
+                                  ? "bg-[#fde047] text-[#1c1917]"
+                                  : "bg-white text-[#57534e]"
                             }`}
                           >
                             {isOverdue ? "Overdue" : isDueToday ? "Today" : formatShortDate(task.due)}
@@ -347,7 +347,7 @@ export default function OverviewView({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <h2 className="font-semibold tracking-tight text-2xl leading-[1.15] text-[#1c1917]">This week</h2>
-                <span className="rounded-full border border-[#1c1917] bg-[#bbf7d0] px-2.5 py-0.5 font-mono-retro text-[11px] font-bold text-[#1c1917]">
+                <span className="rounded-full border-2 border-[#1c1917] bg-[#bbf7d0] px-2.5 py-0.5 font-mono-retro text-[11px] font-bold text-[#1c1917]">
                   {week}%
                 </span>
               </div>
@@ -368,9 +368,7 @@ export default function OverviewView({
                       {day.future ? "—" : `${pct}%`}
                     </span>
                     <div
-                      className={`flex h-14 w-full items-end overflow-hidden rounded-lg border-2 p-0.5 ${
-                        day.future ? "border-dashed border-[#d6d3cd] bg-[#fafaf9]" : "border-[#1c1917] bg-[#fafaf9]"
-                      }`}
+                      className="flex h-14 w-full items-end overflow-hidden rounded-lg border-2 border-[#1c1917] bg-[#fafaf9] p-0.5"
                     >
                       <div
                         className={`w-full rounded-[4px] ${

@@ -523,7 +523,7 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
                           on ? "bg-[#f0fdf4]" : dueNow ? "bg-[#fffbeb]" : "bg-white"
                         } ${pulseId === stack.id && row.key === firstUndone ? "rt-pulse" : ""}`}
                       >
-                        <div className="flex w-24 shrink-0 flex-col rounded-lg border border-[#1c1917]/25 bg-white px-2 py-1">
+                        <div className="flex w-24 shrink-0 flex-col rounded-lg border-2 border-[#1c1917] bg-white px-2 py-1 shadow-[2px_2px_0_#1c1917]">
                           <span className="font-mono-retro text-[12px] font-bold text-[#1c1917]">
                             {clockLabel(row.time, data.settings.clock)}
                           </span>
@@ -562,7 +562,7 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
                   })}
                 </ul>
               ) : (
-                <p className="mt-5 rounded-xl border-2 border-dashed border-[#1c1917]/30 bg-[#faf9f6] px-4 py-6 text-center text-[14px] text-[#6b6862]">
+                <p className="mt-5 rounded-xl border-2 border-[#1c1917] bg-[#faf9f6] px-4 py-6 text-center text-[14px] text-[#6b6862] shadow-[2px_2px_0_#1c1917]">
                   Nothing in this routine yet. Add a habit or task to get started.
                 </p>
               )}
@@ -633,7 +633,7 @@ export function RoutinesView({ data, today, onChange }: { data: DashData; today:
                           })}
                         </div>
                       ) : (
-                        <p className="rounded-xl border border-[#1c1917]/20 bg-[#faf9f6] px-3 py-3 text-[13px] text-[#6b6862]">
+                        <p className="rounded-xl border-2 border-[#1c1917] bg-[#faf9f6] px-3 py-3 text-[13px] text-[#6b6862] shadow-[2px_2px_0_#1c1917]">
                           {itemKind === "habit"
                             ? "All existing habits are already in this routine."
                             : "No recurring tasks available to add."}

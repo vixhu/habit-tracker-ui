@@ -150,7 +150,7 @@ function formatDayHeading(iso: string, today: string) {
 function SessionRow({ entry }: { entry: FocusLog }) {
   const finishedAt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(entry.at));
   return (
-    <li className="flex h-[3.25rem] items-center justify-between gap-3 rounded-xl border-2 border-[#e7e5e4] bg-[#fafaf9] px-3">
+    <li className="flex h-[3.25rem] items-center justify-between gap-3 rounded-xl border-2 border-[#1c1917] bg-white px-3 shadow-[2px_2px_0_#1c1917]">
       <div className="flex min-w-0 items-center gap-2.5">
         <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md border border-[#1c1917] bg-[#bbf7d0] text-[#15803d]" aria-hidden="true">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
@@ -236,7 +236,7 @@ function FocusHistoryPage({ today, log, onBack }: { today: string; log: FocusLog
           })}
         </div>
       ) : (
-        <div className="mt-6 flex flex-1 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#d6d3cd] bg-[#fafaf9] px-6 py-12 text-center">
+        <div className="mt-6 flex flex-1 flex-col items-center justify-center rounded-2xl border-2 border-[#1c1917] bg-[#fafaf9] px-6 py-12 text-center shadow-[3px_3px_0_#1c1917]">
           <p className="text-[15px] font-semibold text-[#1c1917]">No focus sessions logged yet.</p>
           <p className="mt-1 text-[13px] text-[#78716c]">Finish a focus block and it will appear here by date.</p>
           <button
@@ -475,7 +475,7 @@ export default function FocusView({
                 ))}
               </ul>
             ) : (
-              <div className="mt-3.5 rounded-xl border-2 border-dashed border-[#d6d3cd] bg-[#fafaf9] px-4 py-4 text-center">
+              <div className="mt-3.5 rounded-xl border-2 border-[#1c1917] bg-[#fafaf9] px-4 py-4 text-center shadow-[2px_2px_0_#1c1917]">
                 <p className="text-[13px] font-medium text-[#78716c]">No blocks yet today. Start one to log your first session.</p>
               </div>
             )}

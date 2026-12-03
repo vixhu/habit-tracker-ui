@@ -288,7 +288,7 @@ export default function TodayView({
         </div>
 
         {data.habits.length === 0 ? (
-          <div className="mt-6 rounded-xl border-2 border-dashed border-[#1c1917]/30 bg-[#faf9f6] px-4 py-8 text-center">
+          <div className="mt-6 rounded-xl border-2 border-[#1c1917] bg-[#faf9f6] px-4 py-8 text-center shadow-[3px_3px_0_#1c1917]">
             <p className="text-[15px] font-semibold text-[#1c1917]">No habits yet.</p>
             <p className="mt-1 text-[13px] text-[#6b6862]">Start with one small habit you can keep today.</p>
             <button type="button" className="btn-retro mt-4 rounded-xl bg-[#fde047] px-4 py-2 text-[13px] font-bold" onClick={openCreate}>
@@ -300,7 +300,7 @@ export default function TodayView({
             {openHabits.length > 0 ? (
               <ul className="grid gap-2.5">{openHabits.map(renderHabit)}</ul>
             ) : (
-              <div className="rounded-xl border-2 border-[#1c1917] bg-[#f0fdf4] px-4 py-3 text-[14px] font-semibold text-[#1c1917]">
+              <div className="rounded-xl border-2 border-[#1c1917] bg-[#f0fdf4] px-4 py-3 text-[14px] font-semibold text-[#1c1917] shadow-[2px_2px_0_#1c1917]">
                 All habits settled for {date === today ? "today" : longDate(date)}.
               </div>
             )}

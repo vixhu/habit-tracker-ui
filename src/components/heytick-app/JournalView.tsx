@@ -523,7 +523,7 @@ function JournalEntries({
                       const preview = entry.note.trim() || entry.gratitude.trim() || "Tagged entry";
                       const when = clock(entry.createdAt || entry.updatedAt);
                       return (
-                        <li key={entry.id} className="rounded-xl border-2 border-[#e7e5e4] bg-[#fafaf9]">
+                        <li key={entry.id} className="rounded-xl border-2 border-[#1c1917] bg-white shadow-[2px_2px_0_#1c1917]">
                           <button type="button" onClick={() => onRoute({ screen: "entry", id: entry.id, mode: "view" })} className="w-full px-3 py-2.5 text-left">
                             <span className="flex items-center gap-2">
                               {mood ? <span className={`h-2.5 w-2.5 shrink-0 rounded-full border border-[#1c1917] ${mood.dot}`} aria-hidden="true" /> : null}
@@ -564,7 +564,7 @@ function JournalEntries({
             <p className="mt-4 text-[13px] text-[#78716c]">No entries match these filters.</p>
           )
         ) : (
-          <div className="mt-4 rounded-xl border-2 border-dashed border-[#d6d3cd] bg-[#fafaf9] px-4 py-6 text-center">
+          <div className="mt-4 rounded-xl border-2 border-[#1c1917] bg-[#fafaf9] px-4 py-6 text-center shadow-[2px_2px_0_#1c1917]">
             <p className="text-[13px] font-semibold text-[#57534e]">No journal entries yet.</p>
             <p className="mt-1 text-[12px] text-[#78716c]">Write a line in the journal and it will show up here.</p>
           </div>
