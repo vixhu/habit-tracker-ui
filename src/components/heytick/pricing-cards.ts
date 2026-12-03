@@ -24,7 +24,7 @@ export const pricingCardsHtml = `<!-- 3 Pricing Cards -->
               <div class="flex items-center justify-between gap-2">
                 <div class="text-xl font-extrabold text-stone-900">free</div>
                 <span class="starter-plan rounded-full border border-stone-300 bg-stone-100 px-2.5 py-0.5 font-mono-retro text-[10px] font-bold uppercase text-stone-700">starter</span>
-                <span class="current-plan hidden rounded-full border-2 border-stone-900 bg-emerald-200 px-2.5 py-0.5 font-mono-retro text-[10px] font-bold uppercase text-stone-900">current plan</span>
+                <span class="current-plan hidden rounded-full border-2 border-stone-900 bg-white px-2.5 py-0.5 font-mono-retro text-[10px] font-bold uppercase text-stone-900">current plan</span>
               </div>
               <p class="text-sm text-stone-600 mt-1">see what the fuss is about.</p>
               <p class="text-xs font-mono-retro text-stone-400 mt-0.5">best for trying it out</p>
@@ -131,6 +131,34 @@ export function pricingIsYearly() {
   return yearly;
 }
 
+export function paintPricing(root: ParentNode, isYearly: boolean) {
+  yearly = isYearly;
+  const proPrice = root.querySelector<HTMLElement>("#proPrice");
+  const proBillingCaption = root.querySelector<HTMLElement>("#proBillingCaption");
+  const proSavings = root.querySelector<HTMLElement>("#proSavings");
+  const squadPrice = root.querySelector<HTMLElement>("#squadPrice");
+  const squadSavings = root.querySelector<HTMLElement>("#squadSavings");
+  const squadNote = root.querySelector<HTMLElement>("#squadBillingNote");
+  if (!proPrice || !proBillingCaption || !proSavings || !squadPrice || !squadSavings || !squadNote) return;
+  const nextPro = isYearly ? "$4" : "$5";
+  const nextSquad = isYearly ? "$12" : "$15";
+  const changed = proPrice.textContent !== nextPro || squadPrice.textContent !== nextSquad;
+  proPrice.textContent = nextPro;
+  squadPrice.textContent = nextSquad;
+  proBillingCaption.textContent = isYearly ? "per month, billed yearly" : "per month, billed monthly";
+  squadNote.textContent = isYearly ? "per month, billed yearly" : "per month, billed monthly";
+  proSavings.classList.toggle("hidden", !isYearly);
+  squadSavings.classList.toggle("hidden", !isYearly);
+  proSavings.style.display = isYearly ? "" : "none";
+  squadSavings.style.display = isYearly ? "" : "none";
+  if (!changed) return;
+  [proPrice, squadPrice].forEach((el) => {
+    el.classList.remove("price-flip");
+    void el.offsetWidth;
+    el.classList.add("price-flip");
+  });
+}
+
 export function bindPricingToggle(root: ParentNode) {
   const yearlyBtn = root.querySelector<HTMLElement>("#billingYearlyBtn");
   const monthlyBtn = root.querySelector<HTMLElement>("#billingMonthlyBtn");
@@ -145,24 +173,7 @@ export function bindPricingToggle(root: ParentNode) {
     monthButton.className = yearly
       ? "px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-stone-600 hover:text-stone-900 transition-colors"
       : "px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-stone-900 text-white transition-colors";
-    const proPrice = root.querySelector<HTMLElement>("#proPrice");
-    const proBillingCaption = root.querySelector<HTMLElement>("#proBillingCaption");
-    const proSavings = root.querySelector<HTMLElement>("#proSavings");
-    const squadPrice = root.querySelector<HTMLElement>("#squadPrice");
-    const squadSavings = root.querySelector<HTMLElement>("#squadSavings");
-    const squadNote = root.querySelector<HTMLElement>("#squadBillingNote");
-    if (!proPrice || !proBillingCaption || !proSavings || !squadPrice || !squadSavings || !squadNote) return;
-    proPrice.textContent = yearly ? "$4" : "$5";
-    squadPrice.textContent = yearly ? "$12" : "$15";
-    proBillingCaption.textContent = yearly ? "per month, billed yearly" : "per month, billed monthly";
-    squadNote.textContent = yearly ? "per month, billed yearly" : "per month, billed monthly";
-    proSavings.classList.toggle("hidden", !yearly);
-    squadSavings.classList.toggle("hidden", !yearly);
-    [proPrice, squadPrice].forEach((el) => {
-      el.classList.remove("price-flip");
-      void el.offsetWidth;
-      el.classList.add("price-flip");
-    });
+    paintPricing(root, yearly);
   }
 
   const onYear = () => {

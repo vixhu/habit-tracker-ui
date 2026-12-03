@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { rememberPlanInterest } from "@/lib/plan-interest";
-import { bindPricingToggle, pricingCardsHtml, pricingIsYearly, pricingToggleHtml } from "../heytick/pricing-cards";
+import { paintPricing, pricingCardsHtml } from "../heytick/pricing-cards";
 import type { DashData } from "./store";
 import { isChecked, isScheduled } from "./store";
 import { Window } from "./ui";
@@ -103,14 +103,20 @@ export function NoteView({ id }: { id: keyof typeof NOTES }) {
   );
 }
 
+const yearlyToggleClass =
+  "flex items-center gap-1.5 rounded-xl bg-stone-900 px-4 py-1.5 text-xs font-semibold text-white transition-colors sm:text-sm";
+const idleToggleClass =
+  "rounded-xl px-4 py-1.5 text-xs font-semibold text-stone-600 transition-colors hover:text-stone-900 sm:text-sm";
+
 export function ProView({ onNote }: { onNote: (message: string) => void }) {
   const plansRef = useRef<HTMLDivElement>(null);
+  const [yearlyPlan, setYearlyPlan] = useState(true);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = plansRef.current;
     if (!root) return;
-    return bindPricingToggle(root);
-  }, []);
+    paintPricing(root, yearlyPlan);
+  });
 
   function onPlanClick(event: MouseEvent<HTMLDivElement>) {
     const link = (event.target as HTMLElement).closest("a");
@@ -124,7 +130,7 @@ export function ProView({ onNote }: { onNote: (message: string) => void }) {
         ? "squad is a waitlist. shared boards aren't ready yet, so this isn't a charge."
         : plan === "free"
           ? "you're already on the free plan."
-          : pricingIsYearly()
+          : yearlyPlan
             ? "pro is $48 a year, or $5 a month. cancel anytime."
             : "pro is $5 a month. cancel anytime.",
     );
@@ -134,8 +140,6 @@ export function ProView({ onNote }: { onNote: (message: string) => void }) {
     <Window className={shell} bodyClassName="min-h-0 flex-1 overflow-y-auto no-scrollbar sm:px-4 sm:pt-3 sm:pb-4">
       <style>{`
         .heytick-app .rail.os-window { overflow: visible; }
-        .heytick-app .pro-pricing .mt-6 { margin-top: 0; }
-        .heytick-app .pricing-cards .mt-10 { margin-top: 0; }
         .heytick-app .pricing-cards .reveal-item { opacity: 1; transform: none; }
         .heytick-app .current-plan { display: inline-flex; }
         .heytick-app .starter-plan { display: none; }
@@ -148,10 +152,19 @@ export function ProView({ onNote }: { onNote: (message: string) => void }) {
             </h1>
             <p className="mt-2 max-w-md text-[15px] text-[#44403c]">free is enough to start. pro is for when it sticks.</p>
           </div>
-          <div dangerouslySetInnerHTML={{ __html: pricingToggleHtml }} />
+          <div className="inline-flex items-center rounded-2xl border-2 border-stone-900 bg-white p-1 shadow-[3px_3px_0px_#1c1917]">
+            <button type="button" className={yearlyPlan ? yearlyToggleClass : idleToggleClass} onClick={() => setYearlyPlan(true)}>
+              <span>yearly</span>
+              <span className="rounded bg-emerald-400 px-1.5 py-0.5 font-mono-retro text-[10px] font-bold text-stone-900">-20%</span>
+            </button>
+            <button type="button" className={yearlyPlan ? idleToggleClass : yearlyToggleClass} onClick={() => setYearlyPlan(false)}>
+              monthly
+            </button>
+          </div>
         </div>
         <div
-          className="pricing-cards mx-auto mt-3 w-full max-w-5xl pt-4"
+          id="pricing"
+          className="pricing-cards mx-auto w-full max-w-5xl"
           onClick={onPlanClick}
           dangerouslySetInnerHTML={{ __html: pricingCardsHtml }}
         />
