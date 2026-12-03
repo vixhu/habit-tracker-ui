@@ -165,19 +165,19 @@ export default function MonthCalendar({ data, today }: { data: DashData; today: 
         {hours.length === 0 ? (
           <p className="order-4 mt-4 text-[14px] text-[#6b6862] lg:col-start-2 lg:row-start-2 lg:mt-0">Nothing scheduled.</p>
         ) : (
-          <ol ref={scheduleRef} className="no-scrollbar order-4 mt-4 flex flex-col lg:col-start-2 lg:row-start-2 lg:mt-0 lg:h-full lg:min-h-0 lg:overflow-y-auto">
+          <ol ref={scheduleRef} className="no-scrollbar order-4 mt-4 flex flex-col pb-1 pr-1 lg:col-start-2 lg:row-start-2 lg:mt-0 lg:h-full lg:min-h-0 lg:overflow-y-auto">
             {hours.map((hour) => {
               const label = `${String(hour).padStart(2, "0")}:00`;
               const rows = events.filter((event) => event.hour === hour);
               const current = selected === today && clock.hour === hour;
               return (
-                <li key={hour} data-hour={hour} className={`grid grid-cols-[64px_minmax(0,1fr)] gap-2 border-t border-stone-200 py-2 ${current ? "bg-[#fffbeb]" : ""}`}>
+                <li key={hour} data-hour={hour} className={`grid grid-cols-[64px_minmax(0,1fr)] gap-2 border-t border-stone-200 py-2 pr-1 ${current ? "bg-[#fffbeb]" : ""}`}>
                   <span className="font-mono-retro pt-1 text-[11px] text-[#6b6862]">{label}</span>
-                  <div className="grid gap-1.5">
+                  <div className="grid gap-2 pb-0.5">
                     {rows.map((event) => (
                       <div
                         key={`${event.kind}-${event.id}`}
-                        className={`flex items-center gap-2 rounded-lg border bg-white px-2 py-1.5 ${event.kind === "task" ? "border-2 border-[#1c1917] shadow-[2px_2px_0_#1c1917]" : "border-stone-200"}`}
+                        className="flex items-center gap-2 rounded-xl border-2 border-[#1c1917] bg-white px-3 py-2 shadow-[3px_3px_0_#1c1917]"
                       >
                         <span className="min-w-0 flex-1">
                           <span className={`block truncate text-[13px] font-bold ${event.done ? "text-stone-400 line-through" : "text-stone-900"}`}>

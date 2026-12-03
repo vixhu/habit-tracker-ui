@@ -469,7 +469,7 @@ export default function FocusView({
             </div>
 
             {todayLog.length ? (
-              <ul className="mt-3.5 grid max-h-[calc(3*3.25rem+1rem)] gap-2 overflow-y-auto no-scrollbar">
+              <ul className="mt-3.5 grid max-h-[calc(3*3.25rem+1.25rem)] gap-2 overflow-y-auto no-scrollbar pb-1 pr-1">
                 {[...todayLog].reverse().map((entry) => (
                   <SessionRow key={`${entry.at}`} entry={entry} />
                 ))}

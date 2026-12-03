@@ -219,6 +219,8 @@ export type DashData = {
   taskSamples?: boolean;
   /** Weekly review notes, keyed by the week-start date. */
   reviews: Record<string, WeekReview>;
+  /** Daily review notes, keyed by the ISO date. */
+  dailyReviews?: Record<string, WeekReview>;
   /** Journal entries, keyed by id. `date` is the day they belong to. */
   journal?: Record<string, JournalEntry>;
   /** Focus timer. `endsAt` is the clock time the phase finishes, so it survives leaving the page. */
@@ -918,6 +920,7 @@ function normalize(raw: Partial<DashData> | null): DashData {
     invites: Array.isArray(raw.invites) ? raw.invites.map((row) => normalizeInvite(row)).filter((row): row is ChallengeInvite => row !== null) : base.invites,
     settings: normalizeSettings(base.settings, raw.settings),
     reviews: normalizeReviews(raw.reviews),
+    dailyReviews: normalizeReviews(raw.dailyReviews),
     journal: normalizeJournal(raw.journal),
     focusTimer: normalizeFocusTimer(raw.focusTimer, (normalizeSettings(base.settings, raw.settings).focusMinutes || 25) * 60),
   };

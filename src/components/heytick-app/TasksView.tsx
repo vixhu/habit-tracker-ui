@@ -387,7 +387,7 @@ export function TasksView({
               </h2>
             )}
             {label === "Upcoming" && !showUpcoming ? null : (
-            <ul className="mt-2 grid gap-2">
+            <ul className="mt-2 grid gap-2.5 pb-1 pr-1">
               {list.map((task) => (
                 <TaskRow
                   key={task.id}
@@ -441,7 +441,7 @@ export function TasksView({
         </span>
       </button>
       {showDone ? (
-        <ul className="mt-2 grid gap-2">
+        <ul className="mt-2 grid gap-2.5 pb-1 pr-1">
           {done.map((task) => (
             <TaskRow
               key={task.id}
@@ -1207,7 +1207,7 @@ function TaskRow({
   return (
     <li
       draggable={draggable}
-      className={`group relative box-border rounded-[14px] border-2 border-[#1c1917] px-3 py-2.5 outline-none ${menu ? "z-20" : ""} ${overdue ? "bg-[#fff1f0]" : "bg-white"} ${active && !overdue ? "bg-[#fffbeb]" : ""} ${dragging ? "opacity-60" : ""}`}
+      className={`group relative box-border rounded-xl border-2 border-[#1c1917] px-3 py-2.5 shadow-[3px_3px_0_#1c1917] outline-none transition-colors ${menu ? "z-20" : ""} ${overdue ? "bg-[#fff1f0]" : "bg-white"} ${active && !overdue ? "bg-[#fffbeb]" : ""} ${dragging ? "opacity-60" : ""}`}
       onMouseDown={onActivate}
       onDragStart={(event) => {
         if (!draggable) {
@@ -1396,12 +1396,12 @@ function RepeatPicker({
 function RecurringList({ tasks, today, onPatch }: { tasks: Task[]; today: string; onPatch: (id: string, next: Partial<Task>) => void }) {
   if (!tasks.length) return <p className="mt-4 text-[15px] text-[#6b6862]">No repeating tasks yet.</p>;
   return (
-    <ul className="mt-5 grid gap-2">
+    <ul className="mt-5 grid gap-2.5 pb-1 pr-1">
       {tasks.map((task) => {
         const days = task.repeat ? repeatDays(task.repeat, task.due) : [];
         const monthly = task.repeat?.type === "monthly";
         return (
-          <li key={task.id} className={`rounded-[14px] border-2 border-[#1c1917] bg-white px-3 py-3 ${task.paused ? "opacity-60" : ""}`}>
+          <li key={task.id} className={`rounded-xl border-2 border-[#1c1917] bg-white px-3 py-3 shadow-[3px_3px_0_#1c1917] ${task.paused ? "opacity-60" : ""}`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="truncate text-[16px] text-[#1c1917]">{task.name}</p>

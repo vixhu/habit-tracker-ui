@@ -5,7 +5,7 @@ import { clockLabel } from "./focus";
 import { bestStreak, isChecked, isScheduled, mondayOf, toggleCheck, toggleTask, type DashData, type FocusTimer, type ViewId } from "./store";
 import { Window } from "./ui";
 
-const shell = "rail flex h-[calc(100dvh-6.375rem)] w-full min-h-0 flex-col overflow-hidden md:mb-0 md:h-auto md:max-h-full md:min-h-0 md:flex-1";
+const shell = "rail -mb-[2.125rem] flex h-[calc(100dvh-6.375rem)] w-full min-h-0 flex-col md:mb-0 md:h-auto md:min-h-0 md:flex-1";
 const DAY_LABELS = ["M", "T", "W", "T", "F", "S", "S"];
 const navPillClass =
   "inline-flex items-center gap-1 rounded-full border-2 border-[#1c1917] bg-white px-3 py-1 text-[12px] font-bold text-[#1c1917] shadow-[2px_2px_0_#1c1917] transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#fde047] hover:shadow-[3px_3px_0_#1c1917]";
@@ -73,7 +73,7 @@ export default function OverviewView({
   const latestTodayJournal = journalEntries.sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""))[0];
 
   return (
-    <Window className={shell} bodyClassName="flex min-h-0 flex-1 flex-col overflow-hidden sm:p-6">
+    <Window className={shell} bodyClassName="flex min-h-0 flex-1 flex-col overflow-y-auto no-scrollbar sm:p-6">
 
       <div className="flex shrink-0 flex-wrap items-end justify-between gap-3">
         <div>
@@ -199,8 +199,8 @@ export default function OverviewView({
         </div>
       </div>
 
-      <div className="mt-4 grid min-h-0 flex-1 items-stretch gap-4 pb-1 pr-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <section className="flex min-h-0 flex-col rounded-2xl border-2 border-[#1c1917] bg-white p-5 shadow-[3px_3px_0_#1c1917]">
+      <div className="mt-4 grid min-h-0 flex-1 items-stretch gap-4 pb-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <section className="flex h-full min-h-0 flex-col justify-between rounded-2xl border-2 border-[#1c1917] bg-white p-5 shadow-[3px_3px_0_#1c1917]">
           <div>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -219,7 +219,7 @@ export default function OverviewView({
             </div>
 
             {due.length ? (
-              <ul className="mt-3 grid min-h-0 gap-2 overflow-hidden">
+              <ul className="mt-3 grid gap-2 pb-1 pr-1">
                 {due.slice(0, 5).map((habit) => {
                   const checked = isChecked(data, today, habit.id);
                   return (
@@ -274,7 +274,7 @@ export default function OverviewView({
           </div>
         </section>
 
-        <div className="flex min-h-0 flex-col gap-4">
+        <div className="flex h-full min-h-0 flex-col gap-4">
           <section className="flex shrink-0 flex-col justify-between rounded-2xl border-2 border-[#1c1917] bg-white p-5 shadow-[3px_3px_0_#1c1917]">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -293,7 +293,7 @@ export default function OverviewView({
             </div>
 
             {sortedTasks.length ? (
-              <ul className="mt-3 grid gap-2 overflow-hidden">
+              <ul className="mt-3 grid gap-2 pb-1 pr-1">
                 {sortedTasks.slice(0, 3).map((task) => {
                   const isOverdue = Boolean(task.due && task.due < today);
                   const isDueToday = task.due === today;

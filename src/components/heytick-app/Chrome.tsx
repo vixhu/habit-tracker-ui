@@ -12,7 +12,7 @@ const NAV: [ViewId, string][] = [
   ["challenges", "Challenges"],
   ["journal", "Journal"],
   ["stats", "Progress"],
-  ["review", "Weekly review"],
+  ["review", "Review"],
   ["settings", "Settings"],
 ];
 
