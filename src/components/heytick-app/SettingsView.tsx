@@ -384,11 +384,14 @@ export default function SettingsView({
                 label="Focus duration"
                 value={String(settings.focusMinutes)}
                 options={[
+                  ["10", "10"],
                   ["15", "15"],
                   ["25", "25"],
+                  ["45", "45"],
                   ["50", "50"],
+                  ["90", "90"],
                 ]}
-                onChange={(value) => onChange({ focusMinutes: Number(value) as 15 | 25 | 50 })}
+                onChange={(value) => onChange({ focusMinutes: Number(value) as 10 | 15 | 25 | 45 | 50 | 90 })}
               />
             }
           />

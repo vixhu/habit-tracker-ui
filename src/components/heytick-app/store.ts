@@ -71,7 +71,7 @@ export type ThemeChoice = "light" | "dark" | "system";
 export type LandingPage = "habits" | "tasks" | "calendar" | "stats";
 export type ClockFormat = "12h" | "24h";
 export type DateFormat = "dmy" | "mdy" | "ymd";
-export type FocusLength = 15 | 25 | 50;
+export type FocusLength = 10 | 15 | 25 | 45 | 50 | 90;
 export type BreakLength = 5 | 10 | 15;
 export type FocusMode = "focus" | "break";
 
@@ -102,8 +102,8 @@ export type FocusTimer = {
 };
 
 export function breakFor(minutes: FocusLength): BreakLength {
-  if (minutes === 15) return 5;
-  if (minutes === 50) return 15;
+  if (minutes <= 15) return 5;
+  if (minutes >= 50) return 15;
   return 10;
 }
 
@@ -859,7 +859,7 @@ function normalizeSettings(base: DashSettings, raw: Partial<DashSettings> | unde
     language: "en",
     dateFormat: dates === "mdy" || dates === "ymd" || dates === "dmy" ? dates : "dmy",
     defaultFrequency: frequency === "days" || frequency === "weekly" || frequency === "daily" ? frequency : "daily",
-    focusMinutes: focus === 15 || focus === 25 || focus === 50 ? focus : 25,
+    focusMinutes: focus === 10 || focus === 15 || focus === 25 || focus === 45 || focus === 50 || focus === 90 ? focus : 25,
     breakMinutes: rest === 5 || rest === 10 || rest === 15 ? rest : 5,
     emailNotes: next.emailNotes === true,
     pushNotes: next.pushNotes === true,
