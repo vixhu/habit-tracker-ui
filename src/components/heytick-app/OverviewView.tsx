@@ -124,16 +124,16 @@ export default function OverviewView({
         <button
           type="button"
           onClick={() => onOpen("habits")}
-          className="flex min-h-[112px] min-w-0 flex-col justify-between rounded-2xl border-2 border-[#1c1917] bg-[#fffbeb] px-3 py-3 text-left shadow-[3px_3px_0_#1c1917] transition hover:-translate-y-0.5 sm:min-h-0 sm:px-4 sm:py-3.5"
+          className="flex min-h-[112px] min-w-0 flex-col rounded-2xl border-2 border-[#1c1917] bg-[#fffbeb] px-3 py-3 text-left shadow-[3px_3px_0_#1c1917] transition hover:-translate-y-0.5 sm:min-h-0 sm:px-4 sm:py-3.5"
         >
-          <div className="flex w-full min-w-0 items-center justify-between gap-2">
+          <div className="flex h-5 w-full min-w-0 items-center justify-between gap-2">
             <p className="font-mono-retro text-[10px] font-bold uppercase tracking-[0.12em] text-[#6b6862]">Today</p>
             <span className="shrink-0 font-mono-retro text-[10px] font-bold text-[#57534e]">
               {doneHabits.length}/{due.length}
             </span>
           </div>
           <p className="mt-2 font-heading text-[26px] font-bold leading-none tracking-tight text-[#1c1917] sm:text-[30px]">{due.length ? `${todayPct}%` : "—"}</p>
-          <div className="mt-2.5 grid gap-1.5">
+          <div className="mt-auto grid gap-1.5 pt-2.5">
             <div className="h-2 w-full overflow-hidden rounded-full border border-[#1c1917] bg-white">
               <div className="h-full bg-[#fde047]" style={{ width: `${due.length ? todayPct : 0}%` }} />
             </div>
@@ -146,24 +146,24 @@ export default function OverviewView({
         <button
           type="button"
           onClick={() => onOpen("stats")}
-          className="flex min-h-[112px] min-w-0 flex-col justify-between rounded-2xl border-2 border-[#1c1917] bg-white px-3 py-3 text-left shadow-[3px_3px_0_#1c1917] transition hover:-translate-y-0.5 sm:min-h-0 sm:px-4 sm:py-3.5"
+          className="flex min-h-[112px] min-w-0 flex-col rounded-2xl border-2 border-[#1c1917] bg-white px-3 py-3 text-left shadow-[3px_3px_0_#1c1917] transition hover:-translate-y-0.5 sm:min-h-0 sm:px-4 sm:py-3.5"
         >
-          <div className="flex w-full min-w-0 items-center justify-between gap-2">
+          <div className="flex h-5 w-full min-w-0 items-center justify-between gap-2">
             <p className="font-mono-retro text-[10px] font-bold uppercase tracking-[0.12em] text-[#6b6862]">Streak</p>
             <span className="min-w-0 truncate font-mono-retro text-[10px] font-bold text-[#57534e]">
               {data.shields} {data.shields === 1 ? "shield" : "shields"}
             </span>
           </div>
           <p className="mt-2 font-heading text-[26px] font-bold leading-none tracking-tight text-[#1c1917] sm:text-[30px]">{streak}d</p>
-          <p className="mt-2.5 truncate text-[11px] font-medium text-[#57534e] sm:text-[12px]">Best streak {best}d</p>
+          <p className="mt-auto truncate pt-2.5 text-[11px] font-medium text-[#57534e] sm:text-[12px]">Best streak {best}d</p>
         </button>
 
         <button
           type="button"
           onClick={() => onOpen("tasks")}
-          className="flex min-h-[112px] min-w-0 flex-col justify-between rounded-2xl border-2 border-[#1c1917] bg-white px-3 py-3 text-left shadow-[3px_3px_0_#1c1917] transition hover:-translate-y-0.5 sm:min-h-0 sm:px-4 sm:py-3.5"
+          className="flex min-h-[112px] min-w-0 flex-col rounded-2xl border-2 border-[#1c1917] bg-white px-3 py-3 text-left shadow-[3px_3px_0_#1c1917] transition hover:-translate-y-0.5 sm:min-h-0 sm:px-4 sm:py-3.5"
         >
-          <div className="flex w-full min-w-0 items-center justify-between gap-1">
+          <div className="flex h-5 w-full min-w-0 items-center justify-between gap-1">
             <p className="truncate font-mono-retro text-[10px] font-bold uppercase tracking-[0.12em] text-[#6b6862]">Open tasks</p>
             {overdueTasks.length ? (
               <span className="shrink-0 rounded-full bg-[#fef2f2] px-1.5 py-0.5 font-mono-retro text-[9px] font-bold text-[#dc2626] sm:px-2 sm:text-[10px]">
@@ -172,13 +172,13 @@ export default function OverviewView({
             ) : null}
           </div>
           <p className="mt-2 font-heading text-[26px] font-bold leading-none tracking-tight text-[#1c1917] sm:text-[30px]">{openTasks.length}</p>
-          <p className={`mt-2.5 truncate text-[11px] font-medium sm:text-[12px] ${overdueTasks.length ? "text-[#dc2626]" : "text-[#57534e]"}`}>
-            {overdueTasks.length ? `${overdueTasks.length} need attention` : "All on track"}
+          <p className="mt-auto truncate pt-2.5 text-[11px] font-medium text-[#57534e] sm:text-[12px]">
+            {overdueTasks.length ? "\u00a0" : "All on track"}
           </p>
         </button>
 
-        <div className="flex min-h-[112px] min-w-0 flex-col justify-between rounded-2xl border-2 border-[#1c1917] bg-white px-3 py-3 shadow-[3px_3px_0_#1c1917] sm:min-h-0 sm:px-4 sm:py-3.5">
-          <div className="flex items-center justify-between gap-1.5">
+        <div className="flex min-h-[112px] min-w-0 flex-col rounded-2xl border-2 border-[#1c1917] bg-white px-3 py-3 shadow-[3px_3px_0_#1c1917] sm:min-h-0 sm:px-4 sm:py-3.5">
+          <div className="flex h-5 items-center justify-between gap-1.5">
             <p className="font-mono-retro text-[10px] font-bold uppercase tracking-[0.12em] text-[#6b6862]">
               {timer.mode === "break" ? "Break" : "Focus"}
             </p>
@@ -200,7 +200,7 @@ export default function OverviewView({
               {timer.running ? "Pause" : "Start"}
             </button>
           </div>
-          <p className="mt-2.5 truncate text-[11px] font-medium text-[#57534e] sm:text-[12px]">
+          <p className="mt-auto truncate pt-2.5 text-[11px] font-medium text-[#57534e] sm:text-[12px]">
             {timer.label.trim() || `${todayFocus.length} ${todayFocus.length === 1 ? "session" : "sessions"} logged`}
           </p>
         </div>
