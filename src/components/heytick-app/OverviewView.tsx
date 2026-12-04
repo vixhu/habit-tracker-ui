@@ -132,13 +132,13 @@ export default function OverviewView({
               {doneHabits.length}/{due.length}
             </span>
           </div>
-          <p className="mt-2 font-heading text-[26px] font-bold leading-none tracking-tight text-[#1c1917] sm:text-[30px]">{todayPct}%</p>
+          <p className="mt-2 font-heading text-[26px] font-bold leading-none tracking-tight text-[#1c1917] sm:text-[30px]">{due.length ? `${todayPct}%` : "—"}</p>
           <div className="mt-2.5 grid gap-1.5">
             <div className="h-2 w-full overflow-hidden rounded-full border border-[#1c1917] bg-white">
-              <div className="h-full bg-[#fde047]" style={{ width: `${todayPct}%` }} />
+              <div className="h-full bg-[#fde047]" style={{ width: `${due.length ? todayPct : 0}%` }} />
             </div>
             <p className="truncate text-[11px] font-medium text-[#57534e] sm:text-[12px]">
-              {doneHabits.length} of {due.length} habits done
+              {due.length ? `${doneHabits.length} of ${due.length} habits done` : "Nothing scheduled"}
             </p>
           </div>
         </button>
@@ -273,11 +273,13 @@ export default function OverviewView({
             <span className="min-w-0">
               {due.length > 5
                 ? `+${due.length - 5} more scheduled today`
-                : doneHabits.length === due.length && due.length > 0
-                  ? "All habits completed today"
-                  : `${due.length - doneHabits.length} remaining today`}
+                : due.length === 0
+                  ? "Nothing scheduled"
+                  : doneHabits.length === due.length
+                    ? "All habits completed today"
+                    : `${due.length - doneHabits.length} remaining today`}
             </span>
-            <span className="shrink-0 font-mono-retro text-[11px] font-bold text-[#1c1917]">{todayPct}% done</span>
+            <span className="shrink-0 font-mono-retro text-[11px] font-bold text-[#1c1917]">{due.length ? `${todayPct}% done` : "Nothing scheduled"}</span>
           </div>
         </section>
 

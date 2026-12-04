@@ -5,7 +5,7 @@ import { addDays } from "@/lib/dates";
 import CreateHabitDialog, { HabitGlyph, blankHabitForm, habitToForm, type HabitFormValue } from "./CreateHabitDialog";
 import { habitLabel, longDate } from "./labels";
 import { type DashData, type Habit, MICRO_HABITS, habitAmount, isChecked, isSkipped, taskSettled } from "./store";
-import { Check, Window } from "./ui";
+import { Check, useCoyote, Window } from "./ui";
 
 function AmountField({
   label,
@@ -24,6 +24,18 @@ function AmountField({
 }) {
   const [text, setText] = useState<string | null>(null);
   const shown = text ?? String(amount);
+  const decrease = useCoyote(() => {
+    setText(null);
+    const parsed = Number(text ?? amount);
+    const current = Number.isFinite(parsed) ? parsed : amount;
+    onStep(current - step);
+  }, true);
+  const increase = useCoyote(() => {
+    setText(null);
+    const parsed = Number(text ?? amount);
+    const current = Number.isFinite(parsed) ? parsed : amount;
+    onStep(current + step);
+  }, true);
 
   function commit(raw: string) {
     const parsed = Number(raw);
@@ -37,22 +49,13 @@ function AmountField({
     if (event.key === "Escape") setText(null);
   }
 
-  function current() {
-    const parsed = Number(text ?? amount);
-    return Number.isFinite(parsed) ? parsed : amount;
-  }
-
   return (
     <span className="inline-flex items-center gap-1 font-mono-retro text-[12px] font-bold text-[#1c1917]">
       <button
         type="button"
         aria-label={`Decrease ${label}`}
         className="grid h-6 w-6 place-items-center rounded-md border-2 border-[#1c1917] bg-white"
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => {
-          setText(null);
-          onStep(current() - step);
-        }}
+        {...decrease}
       >
         −
       </button>
@@ -75,11 +78,7 @@ function AmountField({
         type="button"
         aria-label={`Increase ${label}`}
         className="grid h-6 w-6 place-items-center rounded-md border-2 border-[#1c1917] bg-white"
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => {
-          setText(null);
-          onStep(current() + step);
-        }}
+        {...increase}
       >
         +
       </button>
@@ -98,6 +97,7 @@ export default function TodayView({
   onAmount,
   onCheck,
   onSkip,
+  impactId = null,
 }: {
   data: DashData;
   date: string;
@@ -122,6 +122,7 @@ export default function TodayView({
   onAmount: (habitId: string, value: number) => void;
   onCheck: (habitId: string) => void;
   onSkip: (habitId: string) => void;
+  impactId?: string | null;
   onSuggest?: (stackId: string) => void;
   onNaming?: (open: boolean) => void;
   onStackName?: (value: string) => void;
@@ -170,7 +171,7 @@ export default function TodayView({
               <HabitGlyph icon={habit.icon} />
             </span>
           ) : null}
-          <Check on={on} label={label} onToggle={() => onCheck(habit.id)} />
+          <Check on={on} label={label} impact={impactId === habit.id} onToggle={() => onCheck(habit.id)} />
           <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onCheck(habit.id)}>
             <span
               className={`block truncate text-[15px] ${

@@ -1,6 +1,51 @@
 "use client";
 
-import type { ReactNode, Ref } from "react";
+import { useEffect, useRef, type MouseEvent, type PointerEvent, type ReactNode, type Ref } from "react";
+
+const COYOTE_MS = 120;
+
+function pointerInside(event: PointerEvent<HTMLButtonElement>) {
+  const rect = event.currentTarget.getBoundingClientRect();
+  return (
+    event.clientX >= rect.left &&
+    event.clientX <= rect.right &&
+    event.clientY >= rect.top &&
+    event.clientY <= rect.bottom
+  );
+}
+
+export function useCoyote(onFire: () => void, holdFocus = false) {
+  const insideAt = useRef(0);
+  const handled = useRef(false);
+
+  function onPointerDown(event: PointerEvent<HTMLButtonElement>) {
+    handled.current = false;
+    insideAt.current = performance.now();
+    if (holdFocus) event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function onPointerMove(event: PointerEvent<HTMLButtonElement>) {
+    if (pointerInside(event)) insideAt.current = performance.now();
+  }
+
+  function onPointerUp(event: PointerEvent<HTMLButtonElement>) {
+    handled.current = true;
+    const inside = pointerInside(event);
+    const slipped = performance.now() - insideAt.current <= COYOTE_MS;
+    if (inside || slipped) onFire();
+  }
+
+  function onClick(event: MouseEvent<HTMLButtonElement>) {
+    if (handled.current) {
+      event.preventDefault();
+      return;
+    }
+    onFire();
+  }
+
+  return { onPointerDown, onPointerMove, onPointerUp, onClick };
+}
 
 export function Window({
   title,
@@ -30,15 +75,26 @@ export function Window({
   );
 }
 
-export function Check({ on, label, onToggle }: { on: boolean; label: string; onToggle: () => void }) {
+export function Check({
+  on,
+  label,
+  onToggle,
+  impact = false,
+}: {
+  on: boolean;
+  label: string;
+  onToggle: () => void;
+  impact?: boolean;
+}) {
+  const coyote = useCoyote(onToggle);
   return (
     <button
       type="button"
       role="checkbox"
       aria-checked={on}
       aria-label={on ? `Uncheck ${label}` : `Check ${label}`}
-      onClick={onToggle}
-      className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 border-[#1c1917] ${on ? "bg-[#fde047]" : "bg-white"}`}
+      className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 border-[#1c1917] ${impact || on ? "bg-[#fde047]" : "bg-white"} ${impact ? "check-impact" : ""}`}
+      {...coyote}
     >
       {on ? (
         <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
@@ -92,6 +148,17 @@ export function Sheet({
   panelClassName?: string;
   bodyClassName?: string;
 }) {
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   const closeButton = iconClose ? (
     <button type="button" aria-label="Close" className="grid h-6 w-6 shrink-0 place-items-center rounded-md border-2 border-[#1c1917] bg-white" onClick={onClose}>
       <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true">

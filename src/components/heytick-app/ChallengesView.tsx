@@ -921,7 +921,7 @@ function ChallengeCard({
           ) : onCheckIn ? (
             <span className="inline-flex items-center gap-1.5 text-[13px] text-[#1c1917]">
               <span className={`h-2 w-2 rounded-full ${logged ? "bg-[#16a34a]" : "bg-[#1c1917]"}`} />
-              {logged ? "Checked in today" : "Not yet today"}
+              {logged ? "Checked in today" : habit !== "Any habit" ? `Not yet today · also marks ${habit}` : "Not yet today"}
             </span>
           ) : (
             <span />

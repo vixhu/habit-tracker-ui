@@ -325,6 +325,17 @@
       100% { opacity: 1; transform: translateY(0); }
     }
 
+    @keyframes check-hitstop {
+      0% { transform: scale(1); }
+      35%, 75% { transform: scale(0.92); }
+      100% { transform: scale(1); }
+    }
+
+    .heytick-app[data-motion="full"] .check-impact {
+      animation: check-hitstop 50ms linear;
+      background: #fde047;
+    }
+
     @keyframes checkPop {
       0% { transform: scale(0.4) rotate(-18deg); }
       60% { transform: scale(1.15) rotate(6deg); }
@@ -479,7 +490,7 @@
       .hero-sticker-anim, .spin-beachball, .marquee-track,
       .hero-enter, .window-enter, .heytick-root header a[href="#top"] > span,
       .heytick-root header a[href="#top"] polyline, .marquee-track > span:nth-child(even),
-      .count-pop, .price-flip, .check-pop, .heart-pop, #sceneProgressBar.bar-sheen::after {
+      .count-pop, .price-flip, .check-pop, .heart-pop, .check-impact, #sceneProgressBar.bar-sheen::after {
         animation: none !important;
       }
       .heytick-root header a[href="#top"] polyline { stroke-dashoffset: 0; }

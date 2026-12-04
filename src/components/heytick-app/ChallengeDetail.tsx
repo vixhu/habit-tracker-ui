@@ -284,7 +284,7 @@ export default function ChallengeDetail({
         <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat hot value={`${streak} ${streak === 1 ? "day" : "days"}`} label="Current streak" hint={streak > 0 ? "In a row" : "Check in to start"} />
           <Stat value={you ? `#${you.rank}` : "—"} label="Rank" hint={you?.tied ? "Shared" : you ? `of ${challenge.people.length}` : undefined} />
-          <Stat value={`${checkedCount} / ${challenge.people.length}`} label="Checked in today" hint={allIn ? "Whole crew" : "Still open"} />
+          <Stat value={`${checkedCount} / ${challenge.people.length}`} label="Checked in today" hint={challenge.people.length === 0 ? "No one here yet" : allIn ? "Whole crew" : "Still open"} />
           <Stat value={toGo === 0 ? `${challenge.days}/${challenge.days}` : `${toGo} more`} label="To finish" hint={toGo === 0 ? "Perfect" : `for a perfect ${challenge.days}/${challenge.days}`} />
         </div>
         <div className="mt-4 h-3 overflow-hidden rounded-full border-2 border-[#1c1917] bg-white">

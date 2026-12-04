@@ -66,6 +66,18 @@ export function blankHabitForm(today: string, frequency: HabitFormValue["frequen
   };
 }
 
+function optionalFilled(value: HabitFormValue) {
+  const blank = blankHabitForm(value.start || "");
+  return (
+    value.category !== "" ||
+    value.slot !== "anytime" ||
+    value.reminders.length > 0 ||
+    value.notes !== "" ||
+    value.icon !== blank.icon ||
+    value.color !== blank.color
+  );
+}
+
 export function habitToForm(habit: Habit, today: string): HabitFormValue {
   const blank = blankHabitForm(today);
   return {
@@ -157,6 +169,7 @@ export default function CreateHabitDialog({
 }) {
   const [form, setForm] = useState(initial);
   const [error, setError] = useState("");
+  const [more, setMore] = useState(() => optionalFilled(initial));
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   const categoryOptions = [...new Set([...CATEGORIES, ...categories.filter(Boolean)])];
 
@@ -376,7 +389,18 @@ export default function CreateHabitDialog({
           </div>
         </div>
 
-        <div className="grid gap-3 border-t border-[#e7e5e4] pt-3">
+        <div className="border-t border-[#e7e5e4] pt-3">
+          <button
+            type="button"
+            className="text-[13px] font-semibold text-[#1c1917] underline decoration-[#1c1917]/40 underline-offset-2"
+            aria-expanded={more}
+            onClick={() => setMore((open) => !open)}
+          >
+            Optional settings
+          </button>
+        </div>
+        {more ? (
+        <div className="grid gap-3">
           <div className="grid gap-1.5 sm:grid-cols-[6.75rem_1fr] sm:items-center">
             <span className={rowLabelClass}>Time of day</span>
             <div className="flex flex-wrap gap-1.5">
@@ -538,6 +562,7 @@ export default function CreateHabitDialog({
             </div>
           </div>
         </div>
+        ) : null}
 
         {error ? <p className="text-[13px] font-semibold text-[#dc2626]">{error}</p> : null}
 

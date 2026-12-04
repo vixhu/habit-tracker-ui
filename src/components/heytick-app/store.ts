@@ -1075,15 +1075,36 @@ export function loadDash(): DashData {
   }
 }
 
-export function saveDash(data: DashData) {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(KEY, JSON.stringify(data));
+export type SaveStatus = "ok" | "stale" | "full";
+
+export function readDashRev(): number | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { rev?: unknown };
+    if (typeof parsed.rev === "number" && Number.isFinite(parsed.rev)) return parsed.rev;
+    return 0;
+  } catch {
+    return null;
+  }
+}
+
+export function saveDash(data: DashData, expectedRev: number | null): SaveStatus {
+  if (typeof window === "undefined") return "ok";
+  try {
+    const current = readDashRev();
+    if (expectedRev !== null && current !== null && current !== expectedRev) return "stale";
+    const rev = (current ?? 0) + 1;
+    window.localStorage.setItem(KEY, JSON.stringify({ ...data, rev }));
+    return "ok";
+  } catch {
+    return "full";
+  }
 }
 
 export function resetDash() {
-  const next = seed();
-  saveDash(next);
-  return next;
+  return seed();
 }
 
 export function clearProgress(data: DashData): DashData {

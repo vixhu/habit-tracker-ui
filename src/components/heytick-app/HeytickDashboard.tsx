@@ -19,7 +19,7 @@ import FocusView from "./FocusView";
 import { chooseLength, clockLabel, finishPhase, pauseTimer, phaseSeconds, resetTimer, shownSeconds, skipBreak, startTimer } from "./focus";
 import ReviewView from "./ReviewView";
 import JournalView from "./JournalView";
-import { type DashData, type DashSettings, type FocusLength, type Habit, type JournalRoute, type ViewId, applyAmount, applyCsv, challengeFromHash, clearProgress, currentStreak, emptyFocusTimer, isChecked, journalFromHash, journalPath, loadDash, reviewFromHash, reviewPath, type ReviewRoute, parseDash, pathForView, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, toggleTask, viewFromHash, weeklyScore } from "./store";
+import { type DashData, type DashSettings, type FocusLength, type Habit, type JournalRoute, type ViewId, applyAmount, applyCsv, challengeFromHash, clearProgress, currentStreak, emptyFocusTimer, isChecked, journalFromHash, journalPath, loadDash, readDashRev, reviewFromHash, reviewPath, type ReviewRoute, parseDash, pathForView, resetDash, saveDash, stackProgress, toCsv, toggleCheck, toggleSkip, toggleTask, viewFromHash, weeklyScore } from "./store";
 import { CalendarView, ChallengesView, RoutinesView, StatsView, TasksView } from "./Sections";
 import TodayView, { suggestHabit } from "./TodayView";
 import { Check, Sheet } from "./ui";
@@ -97,6 +97,11 @@ export default function HeytickDashboard() {
   const [now, setNow] = useState(0);
   const baseTitle = useRef<string | null>(null);
   const finishing = useRef(false);
+  const writtenRev = useRef<number | null>(null);
+  const skipSave = useRef(false);
+  const reverting = useRef(false);
+  const lastGood = useRef<DashData | null>(null);
+  const [impactId, setImpactId] = useState<string | null>(null);
   const [schemeDark, setSchemeDark] = useState(false);
   const toastId = useRef(1);
   const celebrated = useRef(new Set<string>());
@@ -112,8 +117,12 @@ export default function HeytickDashboard() {
 
   useEffect(() => {
     const id = window.setTimeout(() => {
-      const loaded = withTimeZone(loadDash());
+      const base = loadDash();
+      const loaded = withTimeZone(base);
       const today = todayWithReset(loaded.settings.dayReset || "00:00", loaded.settings.timeZone || getTimezone());
+      writtenRev.current = readDashRev();
+      skipSave.current = loaded === base;
+      lastGood.current = loaded;
       setData(loaded);
       setStackId(firstOpenStack(loaded, today) || loaded.stacks[0]?.id || "morning");
       const hash = window.location.hash.replace(/^#/, "");
@@ -129,8 +138,38 @@ export default function HeytickDashboard() {
   }, []);
 
   useEffect(() => {
-    if (data) saveDash(data);
-  }, [data]);
+    if (!data) return;
+    if (skipSave.current) {
+      skipSave.current = false;
+      lastGood.current = data;
+      return;
+    }
+    if (reverting.current) {
+      reverting.current = false;
+      return;
+    }
+    const result = saveDash(data, writtenRev.current);
+    if (result === "ok") {
+      writtenRev.current = readDashRev();
+      lastGood.current = data;
+      return;
+    }
+    if (result === "stale") {
+      const fresh = loadDash();
+      writtenRev.current = readDashRev();
+      skipSave.current = true;
+      lastGood.current = fresh;
+      setData(fresh);
+      pushToast("This dashboard was updated in another tab.");
+      return;
+    }
+    pushToast("This device is out of space. The latest change was not saved.");
+    const previous = lastGood.current;
+    if (previous && previous !== data) {
+      reverting.current = true;
+      setData(previous);
+    }
+  }, [data, pushToast]);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -158,10 +197,13 @@ export default function HeytickDashboard() {
         setQuick(true);
       }
       if (event.key === "Escape") {
-        setQuick(false);
-        setPostcard(false);
-        setConfirmReset(false);
-        setEditing(null);
+        window.queueMicrotask(() => {
+          if (event.defaultPrevented) return;
+          setQuick(false);
+          setPostcard(false);
+          setConfirmReset(false);
+          setEditing(null);
+        });
       }
     }
     window.addEventListener("keydown", onKey);
@@ -323,7 +365,16 @@ export default function HeytickDashboard() {
     const stackDone = before.total > 0 && after.done === after.total && before.done < before.total && !celebrated.current.has(key);
     const nextStreak = currentStreak(next, onDate);
     const milestone = marking && data.settings.milestones && (nextStreak === 7 || nextStreak === 30 || nextStreak === 100);
-    if (marking && data.settings.sound && !data.settings.reduceMotion) playTick();
+    const reduce =
+      data.settings.reduceMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    commit(next);
+    if (marking && !reduce) {
+      setImpactId(habitId);
+      window.setTimeout(() => {
+        setImpactId((current) => (current === habitId ? null : current));
+      }, 50);
+    }
+    if (marking && data.settings.sound && !reduce) playTick();
     if (stackDone) {
       celebrated.current.add(key);
       const cleared = data.stacks.find((item) => item.id === active);
@@ -333,8 +384,7 @@ export default function HeytickDashboard() {
     } else if (marking && habit) {
       pushToast(habitLabel(habit.name));
     }
-    if ((stackDone || milestone) && data.settings.celebrate && !data.settings.reduceMotion) burstConfetti();
-    commit(next);
+    if ((stackDone || milestone) && data.settings.celebrate && !reduce) window.setTimeout(() => burstConfetti(), 50);
   }
 
   function skip(habitId: string, onDate = date) {
@@ -617,6 +667,7 @@ export default function HeytickDashboard() {
             onCreateHabit={createHabit}
             onUpdateHabit={updateHabit}
             onAmount={changeAmount}
+            impactId={impactId}
             onCheck={(habitId) => check(habitId)}
             onSkip={(habitId) => skip(habitId)}
             onSuggest={suggest}
@@ -699,7 +750,7 @@ export default function HeytickDashboard() {
               const label = habitLabel(habit.name);
               return (
                 <li key={habit.id} className="flex h-11 items-center gap-3">
-                  <Check on={on} label={label} onToggle={() => check(habit.id, today)} />
+                  <Check on={on} label={label} impact={impactId === habit.id} onToggle={() => check(habit.id, today)} />
                   <span className={`text-[15px] ${on ? "text-[#a8a29e] line-through" : ""}`}>{label}</span>
                 </li>
               );
