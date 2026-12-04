@@ -3,16 +3,16 @@ import type {
   AtRiskHabitsResponse,
   DailyHabitsStreakResponse,
   RecentActivityResponse,
-  TodaysDashboardResponse,
+  TodayDashboardResponse,
   WeeklyDashboardResponse,
 } from "@/lib/api/types";
 
 export async function getTodayDashboard(date?: string) {
   const query = date ? `?date=${date}` : "";
-  return api<TodaysDashboardResponse>(`/dashboard/today${query}`);
+  return api<TodayDashboardResponse>(`/dashboard/today${query}`);
 }
 
-export async function getDailyStreaks(date?: string) {
+export async function getDailyHabitStreaks(date?: string) {
   const query = date ? `?date=${date}` : "";
   return api<DailyHabitsStreakResponse>(`/dashboard/daily-streaks${query}`);
 }

@@ -3,7 +3,7 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import TickAuth, { TickAlert, TickField, TickSubmit, tick } from "@/components/TickAuth";
-import { forgetPassword } from "@/lib/api-client/auth";
+import { requestPasswordReset } from "@/lib/api-client/auth";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -25,7 +25,7 @@ export default function ForgotPage() {
 
     setPending(true);
     try {
-      await forgetPassword(trimmed);
+      await requestPasswordReset(trimmed);
       setSent(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send the reset email");

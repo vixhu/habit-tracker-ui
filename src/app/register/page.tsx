@@ -146,7 +146,7 @@ export default function RegisterPage() {
   if (isSuccess) {
     return (
       <TickAuth
-        windowTitle="verify-email.txt"
+        windowTitle="email-verification.txt"
         title="check your email"
         description="type the 6-digit code we just sent."
         mood="(・_・) waiting"

@@ -8,11 +8,11 @@ import type {
 
 export async function getCurrentStreak(habitId: number, asOfDate?: string) {
   const query = asOfDate ? `?as_of_date=${asOfDate}` : "";
-  return api<StreakCountResponse>(`/streaks/habit/${habitId}/current${query}`);
+  return api<StreakCountResponse>(`/habits/${habitId}/streaks/current${query}`);
 }
 
 export async function getLongestStreak(habitId: number) {
-  return api<LongestStreakResponse>(`/streaks/habit/${habitId}/longest`);
+  return api<LongestStreakResponse>(`/habits/${habitId}/streaks/longest`);
 }
 
 export async function getStreakHistory(habitId: number, fromDate?: string, toDate?: string) {
@@ -20,7 +20,7 @@ export async function getStreakHistory(habitId: number, fromDate?: string, toDat
   if (fromDate) params.set("from_date", fromDate);
   if (toDate) params.set("to_date", toDate);
   const query = params.toString() ? `?${params}` : "";
-  return api<StreakHistoryResponse>(`/streaks/habit/${habitId}/history${query}`);
+  return api<StreakHistoryResponse>(`/habits/${habitId}/streaks/history${query}`);
 }
 
 export async function getCompletionRate(habitId: number, fromDate?: string, toDate?: string) {
@@ -28,5 +28,5 @@ export async function getCompletionRate(habitId: number, fromDate?: string, toDa
   if (fromDate) params.set("from_date", fromDate);
   if (toDate) params.set("to_date", toDate);
   const query = params.toString() ? `?${params}` : "";
-  return api<CompletionRateResponse>(`/streaks/habit/${habitId}/completion-rate${query}`);
+  return api<CompletionRateResponse>(`/habits/${habitId}/streaks/completion-rate${query}`);
 }

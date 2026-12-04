@@ -62,7 +62,7 @@ export type HabitCompletionResponse = {
   source: string;
 };
 
-export type TodaysCompletionsSummary = {
+export type TodayCompletionsSummary = {
   scheduled: number;
   completed: number;
   skipped: number;
@@ -88,9 +88,9 @@ export type DashboardHighlights = {
   unread_insights_count: number;
 };
 
-export type TodaysDashboardResponse = {
+export type TodayDashboardResponse = {
   date: string;
-  summary: TodaysCompletionsSummary;
+  summary: TodayCompletionsSummary;
   habits: DashboardHabitItem[];
   highlights: DashboardHighlights;
 };

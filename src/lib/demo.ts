@@ -382,12 +382,15 @@ export function demoRequest(path: string, init: DemoInit = {}): unknown {
   }
 
   if (pathname === "/auth/logout") return { status: "ok" };
-  if (pathname === "/auth/forget-password") return { status: "ok" };
-  if (pathname === "/auth/reset-password") {
+  if (pathname === "/auth/password-reset/request") return { status: "ok" };
+  if (pathname === "/auth/password-reset/confirm") {
     fail(400, "Password reset is off in the preview. Sign in as vichu.");
   }
-  if (pathname === "/auth/verify-email/confirm") return { status: "ok" };
-  if (pathname === "/auth/verify-email/send" || pathname === "/auth/verify-email/resend") {
+  if (pathname === "/auth/email-verification/confirm") return { status: "ok" };
+  if (
+    pathname === "/auth/email-verification/send" ||
+    pathname === "/auth/email-verification/resend"
+  ) {
     return { status: "ok" };
   }
   if (pathname === "/auth/me") {
@@ -405,9 +408,9 @@ export function demoRequest(path: string, init: DemoInit = {}): unknown {
     return { access_token: "demo-access", refresh_token: "demo-refresh" };
   }
 
-  if (pathname === "/habits/get-all") return activeHabits(db);
-  if (pathname === "/habits/get-archive") return db.habits.filter((row) => row.is_archived);
-  if (pathname === "/habits/create" && method === "POST") {
+  if (pathname === "/habits" && method === "GET") return activeHabits(db);
+  if (pathname === "/habits/archived") return db.habits.filter((row) => row.is_archived);
+  if (pathname === "/habits" && method === "POST") {
     const payload = body as unknown as HabitCreate;
     const created: HabitResponse = {
       id: db.nextHabitId,
@@ -430,7 +433,8 @@ export function demoRequest(path: string, init: DemoInit = {}): unknown {
     save(db);
     return { status: "ok" };
   }
-  if (pathname === "/habits/update" && method === "PUT") {
+  const updateHabit = pathname.match(/^\/habits\/(\d+)$/);
+  if (updateHabit && method === "PUT") {
     const payload = body as unknown as HabitUpdate;
     const row = requireHabit(db, Number(payload.id));
     Object.assign(row, payload, { id: row.id, user_id: row.user_id });
@@ -438,23 +442,23 @@ export function demoRequest(path: string, init: DemoInit = {}): unknown {
     return { status: "ok" };
   }
 
-  const archive = pathname.match(/^\/habits\/archive\/(\d+)$/);
-  if (archive && method === "POST") {
+  const archive = pathname.match(/^\/habits\/(\d+)\/archive$/);
+  if (archive && method === "PATCH") {
     const row = requireHabit(db, Number(archive[1]));
     row.is_archived = true;
     row.is_active = false;
     save(db);
     return { status: "ok" };
   }
-  const restore = pathname.match(/^\/habits\/restore\/(\d+)$/);
-  if (restore && method === "PUT") {
+  const restore = pathname.match(/^\/habits\/(\d+)\/restore$/);
+  if (restore && method === "PATCH") {
     const row = requireHabit(db, Number(restore[1]));
     row.is_archived = false;
     row.is_active = true;
     save(db);
     return { status: "ok" };
   }
-  const remove = pathname.match(/^\/habits\/delete\/(\d+)$/);
+  const remove = pathname.match(/^\/habits\/(\d+)$/);
   if (remove && method === "DELETE") {
     const id = Number(remove[1]);
     requireHabit(db, id);
@@ -468,8 +472,8 @@ export function demoRequest(path: string, init: DemoInit = {}): unknown {
   const oneHabit = pathname.match(/^\/habits\/(\d+)$/);
   if (oneHabit) return requireHabit(db, Number(oneHabit[1]));
 
-  if (pathname === "/habit-schedule/get-all") return db.schedules;
-  if (pathname === "/habit-schedule/replace" && method === "PUT") {
+  if (pathname === "/habit-schedules") return db.schedules;
+  if (/^\/habits\/\d+\/schedules$/.test(pathname) && method === "PUT") {
     const habitId = Number(body.habit_id);
     requireHabit(db, habitId);
     const entries = Array.isArray(body.schedules) ? (body.schedules as ScheduleEntry[]) : [];
@@ -488,7 +492,7 @@ export function demoRequest(path: string, init: DemoInit = {}): unknown {
     return { status: "ok" };
   }
 
-  if (pathname === "/habit-completion/complete" && method === "POST") {
+  if (pathname === "/habit-completions" && method === "POST") {
     const habitId = Number(body.habit_id);
     requireHabit(db, habitId);
     const date = localDateFromStamp(String(body.completed_at || todayISO()));
@@ -509,24 +513,24 @@ export function demoRequest(path: string, init: DemoInit = {}): unknown {
     save(db);
     return created;
   }
-  const undo = pathname.match(/^\/habit-completion\/undo\/(\d+)$/);
-  if (undo && method === "POST") {
+  const undo = pathname.match(/^\/habit-completions\/(\d+)$/);
+  if (undo && method === "DELETE") {
     const id = Number(undo[1]);
     db.completions = db.completions.filter((row) => row.id !== id);
     save(db);
     return { status: "ok" };
   }
-  if (pathname === "/habit-completion/by-date-range") {
+  if (pathname === "/habit-completions") {
     const from = url.searchParams.get("from_date") || "0000-01-01";
     const to = url.searchParams.get("to_date") || "9999-12-31";
     return db.completions.filter((row) => row.completion_date >= from && row.completion_date <= to);
   }
-  const byHabit = pathname.match(/^\/habit-completion\/by-habit\/(\d+)$/);
+  const byHabit = pathname.match(/^\/habits\/(\d+)\/completions$/);
   if (byHabit) return db.completions.filter((row) => row.habit_id === Number(byHabit[1]));
-  const daily = pathname.match(/^\/habit-completion\/daily\/(\d{4}-\d{2}-\d{2})$/);
+  const daily = pathname.match(/^\/habit-completions\/date\/(\d{4}-\d{2}-\d{2})$/);
   if (daily) return db.completions.filter((row) => row.completion_date === daily[1]);
 
-  const skip = pathname.match(/^\/habit-tracking\/skip-habit\/(\d+)$/);
+  const skip = pathname.match(/^\/habits\/(\d+)\/events\/skip$/);
   if (skip && method === "POST") {
     const habitId = Number(skip[1]);
     requireHabit(db, habitId);
@@ -536,8 +540,8 @@ export function demoRequest(path: string, init: DemoInit = {}): unknown {
     save(db);
     return { status: "ok" };
   }
-  const undoSkip = pathname.match(/^\/habit-tracking\/undo-skip\/(\d+)$/);
-  if (undoSkip && method === "POST") {
+  const undoSkip = pathname.match(/^\/habits\/(\d+)\/events\/skip$/);
+  if (undoSkip && method === "DELETE") {
     const habitId = Number(undoSkip[1]);
     const date = todayISO();
     db.skips = db.skips.filter((row) => !(row.habit_id === habitId && row.date === date));
@@ -635,7 +639,9 @@ export function demoRequest(path: string, init: DemoInit = {}): unknown {
     return { items };
   }
 
-  const streak = pathname.match(/^\/streaks\/habit\/(\d+)\/(current|longest|history|completion-rate)$/);
+  const streak = pathname.match(
+    /^\/habits\/(\d+)\/streaks\/(current|longest|history|completion-rate)$/,
+  );
   if (streak) {
     const row = requireHabit(db, Number(streak[1]));
     const asOf = url.searchParams.get("as_of_date") || url.searchParams.get("to_date") || todayISO();
@@ -675,7 +681,7 @@ export function demoRequest(path: string, init: DemoInit = {}): unknown {
     };
   }
 
-  if (pathname === "/user-settings/default-settings" && method === "POST") {
+  if (pathname === "/user-settings/defaults" && method === "POST") {
     db.settings = seed(todayISO()).settings;
     save(db);
     return db.settings;

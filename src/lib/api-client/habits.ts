@@ -2,11 +2,11 @@ import { api } from "@/lib/api";
 import type { HabitCreate, HabitResponse, HabitUpdate } from "@/lib/api/types";
 
 export async function listActiveHabits() {
-  return api<HabitResponse[]>("/habits/get-all");
+  return api<HabitResponse[]>("/habits");
 }
 
 export async function listArchivedHabits() {
-  return api<HabitResponse[]>("/habits/get-archive");
+  return api<HabitResponse[]>("/habits/archived");
 }
 
 export async function listAllHabits() {
@@ -19,7 +19,7 @@ export async function getHabit(id: number) {
 }
 
 export async function createHabit(body: HabitCreate) {
-  return api("/habits/create", { method: "POST", body: JSON.stringify(body) });
+  return api("/habits", { method: "POST", body: JSON.stringify(body) });
 }
 
 /** API create response has no id — resolve the row from get-all. */
@@ -37,17 +37,17 @@ export async function createHabitAndResolve(body: HabitCreate): Promise<HabitRes
 }
 
 export async function updateHabit(body: HabitUpdate) {
-  return api("/habits/update", { method: "PUT", body: JSON.stringify(body) });
+  return api(`/habits/${body.id}`, { method: "PUT", body: JSON.stringify(body) });
 }
 
 export async function archiveHabit(id: number) {
-  return api(`/habits/archive/${id}`, { method: "POST" });
+  return api(`/habits/${id}/archive`, { method: "PATCH" });
 }
 
 export async function restoreHabit(id: number) {
-  return api(`/habits/restore/${id}`, { method: "PUT" });
+  return api(`/habits/${id}/restore`, { method: "PATCH" });
 }
 
 export async function deleteHabit(id: number) {
-  return api(`/habits/delete/${id}`, { method: "DELETE" });
+  return api(`/habits/${id}`, { method: "DELETE" });
 }

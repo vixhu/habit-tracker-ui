@@ -1,5 +1,5 @@
 import type { WeekCell } from "@/components/ui/WeekGrid";
-import type { DashboardHabitItem, DayStatus, HabitResponse, TodaysDashboardResponse } from "@/lib/api/types";
+import type { DashboardHabitItem, DayStatus, HabitResponse, TodayDashboardResponse } from "@/lib/api/types";
 import { habitFromApi } from "@/lib/view-models/habit";
 import type { TodayHabit, TodayResponse } from "@/lib/types";
 
@@ -62,7 +62,7 @@ function mapItem(item: DashboardHabitItem, habitsById: Map<number, HabitResponse
 }
 
 export function todayFromDashboard(
-  payload: TodaysDashboardResponse,
+  payload: TodayDashboardResponse,
   habitsById: Map<number, HabitResponse> = new Map(),
 ): TodayResponse {
   const habits = payload.habits.map((item) => mapItem(item, habitsById));

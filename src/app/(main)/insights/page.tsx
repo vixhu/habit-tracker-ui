@@ -25,7 +25,7 @@ export default function InsightsPage() {
       try {
         const [weekly, streaks, activity] = await Promise.all([
           dashboard.getWeeklyDashboard(),
-          dashboard.getDailyStreaks(),
+          dashboard.getDailyHabitStreaks(),
           dashboard.getRecentActivity(10),
         ]);
         if (cancelled) return;

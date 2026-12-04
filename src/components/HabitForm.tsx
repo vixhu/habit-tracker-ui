@@ -156,7 +156,7 @@ export default function HabitForm({ habitId }: { habitId?: number }) {
           setInitial(next);
           setMode(habit.quantity_target ? "quantity" : "count");
           try {
-            const allSchedules = await schedules.listAllSchedules();
+            const allSchedules = await schedules.listSchedules();
             const mine = allSchedules.filter((s) => s.habit_id === habitId);
             if (mine.length) {
               setDays(mine.map((s) => s.day_of_week + 1).sort());

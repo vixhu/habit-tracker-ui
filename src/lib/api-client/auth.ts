@@ -28,8 +28,8 @@ export async function logout() {
   return api("/auth/logout", { method: "POST" });
 }
 
-export async function forgetPassword(email: string) {
-  return api<{ status: string; reset_token?: string }>("/auth/forget-password", {
+export async function requestPasswordReset(email: string) {
+  return api<{ status: string; reset_token?: string }>("/auth/password-reset/request", {
     method: "POST",
     auth: false,
     body: JSON.stringify({ email }),
@@ -37,7 +37,7 @@ export async function forgetPassword(email: string) {
 }
 
 export async function resetPassword(resetToken: string, newPassword: string) {
-  return api("/auth/reset-password", {
+  return api("/auth/password-reset/confirm", {
     method: "POST",
     auth: false,
     headers: { Authorization: `Bearer ${resetToken}` },
@@ -46,18 +46,18 @@ export async function resetPassword(resetToken: string, newPassword: string) {
 }
 
 export async function verifyEmailConfirm(verificationCode: string) {
-  return api("/auth/verify-email/confirm", {
+  return api("/auth/email-verification/confirm", {
     method: "POST",
     body: JSON.stringify({ verification_code: verificationCode }),
   });
 }
 
 export async function verifyEmailSend() {
-  return api("/auth/verify-email/send", { method: "POST" });
+  return api("/auth/email-verification/send", { method: "POST" });
 }
 
 export async function verifyEmailResend() {
-  return api("/auth/verify-email/resend", { method: "POST" });
+  return api("/auth/email-verification/resend", { method: "POST" });
 }
 
 export type UserMe = {

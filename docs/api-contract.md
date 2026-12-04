@@ -13,19 +13,19 @@ Swagger: `https://habit-tracker-api-iota.vercel.app/docs` (local: `http://127.0.
 | POST | `/auth/login` | `{ username, password }` | Returns `access_token`, `refresh_token`, `token_type` |
 | POST | `/auth/refresh` | `{ refresh_token }` | New token pair |
 | POST | `/auth/logout` | — | Bearer access token |
-| POST | `/auth/forget-password` | `{ email }` | May return `reset_token` in dev |
-| POST | `/auth/reset-password` | `{ new_password }` | Bearer **reset** token |
-| POST | `/auth/verify-email/send` | — | Bearer access |
-| POST | `/auth/verify-email/confirm` | `{ verification_code }` | Bearer access |
-| POST | `/auth/verify-email/resend` | — | Bearer access |
+| POST | `/auth/password-reset/request` | `{ email }` | May return `reset_token` in dev |
+| POST | `/auth/password-reset/confirm` | `{ new_password }` | Bearer **reset** token |
+| POST | `/auth/email-verification/send` | — | Bearer access |
+| POST | `/auth/email-verification/confirm` | `{ verification_code }` | Bearer access |
+| POST | `/auth/email-verification/resend` | — | Bearer access |
 | GET | `/auth/me` | — | Current user (`username`, `email`, `timezone`, …) |
 
-## Habit schedules (`/habit-schedule`)
+## Habit schedules (`/habit-schedules`)
 
 | Method | Path | Notes |
 |--------|------|-------|
-| PUT | `/habit-schedule/replace` | `{ habit_id, schedules[] }` — each schedule: `day_of_week` 0–6 (Mon=0), `target_time`, `is_active` |
-| GET | `/habit-schedule/get-all` | All schedules for the user |
+| PUT | `/habits/{habit_id}/schedules` | `{ habit_id, schedules[] }` — each schedule: `day_of_week` 0–6 (Mon=0), `target_time`, `is_active` |
+| GET | `/habit-schedules` | All schedules for the user |
 
 Today dashboard and completions require the habit to be scheduled on that date (`day_of_week`).
 
@@ -33,34 +33,34 @@ Today dashboard and completions require the habit to be scheduled on that date (
 
 | Method | Path | Notes |
 |--------|------|-------|
-| POST | `/habits/create` | Body: `HabitCreate` |
-| GET | `/habits/get-all` | Active habits |
-| GET | `/habits/get-archive` | Archived |
-| GET | `/habits/{id}` | Single habit |
-| PUT | `/habits/update` | Body: `HabitUpdate` (includes `id`) |
-| POST | `/habits/archive/{id}` | |
-| PUT | `/habits/restore/{id}` | |
-| DELETE | `/habits/delete/{id}` | |
+| POST | `/habits` | Body: `HabitCreate` |
+| GET | `/habits` | Active habits |
+| GET | `/habits/archived` | Archived |
+| GET | `/habits/{habit_id}` | Single habit |
+| PUT | `/habits/{habit_id}` | Body: `HabitUpdate` |
+| PATCH | `/habits/{habit_id}/archive` | |
+| PATCH | `/habits/{habit_id}/restore` | |
+| DELETE | `/habits/{habit_id}` | |
 
-**HabitCreate / HabitResponse fields:** `title`, `description`, `start_date`, `end_date`, `frequency_type` (`daily` | `weekly` | `monthly`), `frequency_value`, `target_value`, `target_unit` (`count` | `minutes` | `hours`). Flags `is_active`, `is_public`, `is_archived`, `is_completed` (booleans in responses). **Create** returns a message only (no `id`); resolve via `GET /habits/get-all`.
+**HabitCreate / HabitResponse fields:** `title`, `description`, `start_date`, `end_date`, `frequency_type` (`daily` | `weekly` | `monthly`), `frequency_value`, `target_value`, `target_unit` (`count` | `minutes` | `hours`). Flags `is_active`, `is_public`, `is_archived`, `is_completed` (booleans in responses). **Create** returns a message only (no `id`); resolve via `GET /habits`.
 
-## Completions (`/habit-completion`)
-
-| Method | Path | Notes |
-|--------|------|-------|
-| POST | `/habit-completion/complete` | `{ habit_id, completed_at, value` (int), `source }` |
-| POST | `/habit-completion/undo/{habit_completion_id}` | |
-| PUT | `/habit-completion/update` | |
-| GET | `/habit-completion/daily/{completion_date}` | |
-| GET | `/habit-completion/by-date-range?from_date=&to_date=` | |
-| GET | `/habit-completion/by-habit/{habit_id}` | |
-
-## Tracking (`/habit-tracking`)
+## Completions (`/habit-completions`)
 
 | Method | Path | Notes |
 |--------|------|-------|
-| POST | `/habit-tracking/skip-habit/{habit_id}` | |
-| POST | `/habit-tracking/undo-skip/{habit_id}` | |
+| POST | `/habit-completions` | `{ habit_id, completed_at, value` (int), `source }` |
+| DELETE | `/habit-completions/{completion_id}` | Undo completion |
+| PUT | `/habit-completions/{completion_id}` | Update completion |
+| GET | `/habit-completions/date/{completion_date}` | |
+| GET | `/habit-completions?from_date=&to_date=` | |
+| GET | `/habits/{habit_id}/completions` | |
+
+## Tracking (`/habit-events`)
+
+| Method | Path | Notes |
+|--------|------|-------|
+| POST | `/habits/{habit_id}/events/skip` | |
+| DELETE | `/habits/{habit_id}/events/skip` | Undo skip |
 
 ## Dashboard (`/dashboard`)
 
@@ -76,15 +76,15 @@ Today dashboard and completions require the habit to be scheduled on that date (
 
 **DayStatus:** `success` | `failure` | `skipped` | `not_scheduled` | `pending`
 
-**TodaysDashboardResponse:** `date`, `summary` (scheduled/completed/skipped/missed/pending, `completion_rate_today`), `habits[]` (`habit_id`, `title`, `day_status`, `current_streak`, `completion_id`, `value`), `highlights`.
+**TodayDashboardResponse:** `date`, `summary` (scheduled/completed/skipped/missed/pending, `completion_rate_today`), `habits[]` (`habit_id`, `title`, `day_status`, `current_streak`, `completion_id`, `value`), `highlights`.
 
 ## Streaks (`/streaks`)
 
-Per habit: `/streaks/habit/{habit_id}/current`, `/longest`, `/history`, `/completion-rate`, etc.
+Per habit: `/habits/{habit_id}/streaks/current`, `/longest`, `/history`, `/completion-rate`, etc.
 
 ## Settings (`/user-settings`)
 
-| GET/PUT | `/user-settings/` | Theme, language, date/time format, notifications, `first_day_of_week` |
+| GET/PUT | `/user-settings` | Theme, language, date/time format, notifications, `first_day_of_week` |
 
 ## Not available (do not call from UI)
 

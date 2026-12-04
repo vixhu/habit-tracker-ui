@@ -7,14 +7,14 @@ export type ScheduleEntry = {
 };
 
 export async function replaceHabitSchedules(habitId: number, schedules: ScheduleEntry[]) {
-  return api("/habit-schedule/replace", {
+  return api(`/habits/${habitId}/schedules`, {
     method: "PUT",
     body: JSON.stringify({ habit_id: habitId, schedules }),
   });
 }
 
-export async function listAllSchedules() {
+export async function listSchedules() {
   return api<
     { id: number; habit_id: number; day_of_week: number; target_time: string | null }[]
-  >("/habit-schedule/get-all");
+  >("/habit-schedules");
 }
